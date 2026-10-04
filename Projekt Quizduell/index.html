@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="de" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MINT Quizduell - 8. Klasse (Mathe & Physik)</title>
+  
+  <!-- Tailwind CSS: lokal eingebunden (kein externer CDN-Aufruf, DSGVO-konform) -->
+  <script src="tailwind.local.js"></script>
+  <!-- PeerJS for P2P multiplayer connection: lokal eingebunden (kein externer CDN-Aufruf, DSGVO-konform) -->
+  <script src="peerjs.local.js"></script>
+  <!-- QR-Code-Generierung: lokal eingebunden, läuft komplett im Browser (kein externer API-Aufruf) -->
+  <script src="qrcode.local.js"></script>
+  <!-- Hinweis: Auf externe Schriftarten- und Icon-CDNs (Google Fonts, FontAwesome) wurde bewusst verzichtet,
+       damit beim Seitenaufruf keine Nutzerdaten (IP-Adresse) an Drittanbieter übertragen werden. -->
+
+  <style>
+    /* Nunito: rundliche, freundliche Schrift im Stil bekannter Quiz-Apps - lokal eingebunden */
+    @font-face {
+      font-family: 'Nunito';
+      font-style: normal;
+      font-weight: 400 900;
+      font-display: swap;
+      src: url('nunito.local.woff2') format('woff2');
+    }
+    body {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Helles, freundliches Blau im Stil eines bekannten Quizduells statt dunklem Weltraum-Look */
+    .gradient-bg {
+      background: linear-gradient(165deg, #6EC6FF 0%, #2E9BF5 45%, #1565C0 100%);
+    }
+    /* Content-Karten: helle, freundliche Karten statt dunkler "Glas"-Panels */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 10px 26px rgba(13, 71, 161, 0.20);
+    }
+    /* Kopf- und Fußleiste: mattiertes Glas direkt auf dem Blau, bleibt daher dunkel/durchscheinend */
+    .topbar-panel {
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      border-color: rgba(255, 255, 255, 0.25) !important;
+    }
+    .btn-bounce {
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-bounce:active {
+      transform: scale(0.96);
+    }
+    .progress-bar-fill {
+      transition: width 1s linear;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.05); opacity: 0.4; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+    .pulse-animation {
+      animation: pulse-ring 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="gradient-bg text-slate-100 min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+  <!-- Top Navigation Header -->
+  <header class="w-full p-4 border-b border-white/20 topbar-panel sticky top-0 z-50">
+    <div class="max-w-4xl mx-auto flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center font-black text-xl shadow-lg shadow-orange-500/30">
+          ⚡
+        </div>
+        <div>
+          <h1 class="font-extrabold text-lg tracking-tight text-white leading-none">MINT QuizDuell</h1>
+          <span class="text-xs font-medium text-blue-100">8. Klasse: Mathe & Physik</span>
+        </div>
+      </div>
+
+      <!-- Controls & Level Indicator Badge -->
+      <div class="flex items-center gap-2">
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/20 text-white border border-white/30">
+          <span class="text-xs" aria-hidden="true">🎓</span> 8. Jahrgangsstufe
+        </span>
+        <button id="soundToggleBtn" onclick="toggleSound()" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition" title="Ton umschalten">
+          <span id="soundIcon" aria-hidden="true">🔊</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Interactive App Container -->
+  <main class="w-full max-w-4xl mx-auto p-4 flex-grow flex flex-col justify-center">
+
+    <!-- VIEW 1: LOBBY (Mode Selection) -->
+    <div id="viewLobby" class="space-y-6">
+      
+      <div class="text-center space-y-2 py-2">
+        <h2 class="text-3xl font-extrabold text-white drop-shadow-sm">
+          Das MINT-Duell
+        </h2>
+        <p class="text-blue-50 text-sm max-w-md mx-auto">
+          Fordere die KI heraus oder spiele im Klassenzimmer gegen eine Mitschülerin oder einen Mitschüler.
+        </p>
+      </div>
+
+      <!-- Nickname Box -->
+      <div class="glass-panel p-5 rounded-2xl max-w-md mx-auto space-y-3 shadow-xl">
+        <label for="nicknameInput" class="block text-xs font-bold text-slate-500 uppercase tracking-wider">
+          Dein Spielername
+        </label>
+        <div class="relative">
+          <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true">🧑‍🚀</span>
+          <input type="text" id="nicknameInput" maxlength="15"
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl py-3 pl-11 pr-4 text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400 transition"
+            placeholder="z. B. Mathe-Fuchs">
+        </div>
+      </div>
+
+      <!-- Mode Selection Cards Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto">
+        
+        <!-- Singleplayer Option -->
+        <div class="glass-panel p-5 rounded-2xl hover:border-emerald-400 transition flex flex-col justify-between space-y-4 shadow-xl">
+          <div class="space-y-2">
+            <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl font-bold">
+              <span aria-hidden="true">🤖</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">Einzelspieler</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              Tritt im Solomodus gegen den Computer mit wählbarer Schwierigkeit an.
+            </p>
+          </div>
+          <button onclick="showAIDifficultyModal()" class="w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-full shadow-lg shadow-emerald-500/30 btn-bounce flex items-center justify-center gap-2">
+            <span>Gegen KI</span>
+            <span aria-hidden="true">🎮</span>
+          </button>
+        </div>
+
+        <!-- Host Game Option -->
+        <div class="glass-panel p-5 rounded-2xl hover:border-sky-400 transition flex flex-col justify-between space-y-4 shadow-xl">
+          <div class="space-y-2">
+            <div class="w-12 h-12 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center text-xl font-bold">
+              <span aria-hidden="true">➕</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">Raum erstellen</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              Erzeuge einen 4-stelligen Raumcode für deinen Mitschüler.
+            </p>
+          </div>
+          <button onclick="createRoom()" class="w-full py-3 px-4 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-full shadow-lg shadow-sky-500/30 btn-bounce flex items-center justify-center gap-2">
+            <span>Raum öffnen</span>
+            <span aria-hidden="true">👥</span>
+          </button>
+        </div>
+
+        <!-- Join Game Option -->
+        <div class="glass-panel p-5 rounded-2xl hover:border-orange-400 transition flex flex-col justify-between space-y-4 shadow-xl">
+          <div class="space-y-2">
+            <div class="w-12 h-12 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-xl font-bold">
+              <span aria-hidden="true">🚪</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">Raum beitreten</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              Gib den 4-stelligen Code vom Gegner-Bildschirm ein.
+            </p>
+          </div>
+
+          <div class="space-y-2">
+            <input type="text" id="joinCodeInput" maxlength="6"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl py-2 px-3 text-center text-slate-800 font-mono font-bold tracking-widest text-base uppercase focus:outline-none focus:ring-2 focus:ring-orange-400 transition"
+              placeholder="Z. B. X7K2">
+            <button onclick="joinRoom()" class="w-full py-2.5 px-3 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-full shadow-lg shadow-orange-500/30 btn-bounce flex items-center justify-center gap-2 text-sm">
+              <span>Beitreten</span>
+              <span aria-hidden="true">➡️</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- App per QR-Code öffnen -->
+      <div class="glass-panel p-5 rounded-2xl max-w-md mx-auto text-center space-y-3 shadow-xl">
+        <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">📱 App direkt auf dem Handy öffnen</h3>
+        <div id="appQrCode" class="bg-white p-2 rounded-xl inline-block shadow-inner border border-slate-200"></div>
+        <p class="text-[11px] text-slate-500">Scanne diesen Code mit der Handykamera, um das MINT QuizDuell direkt zu öffnen.</p>
+      </div>
+
+    </div>
+
+    <!-- VIEW 1B: SINGLEPLAYER DIFFICULTY MODAL -->
+    <div id="viewAIDifficulty" class="hidden max-w-md mx-auto text-center space-y-6">
+      <div class="glass-panel p-8 rounded-3xl space-y-6 shadow-2xl">
+        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 border border-emerald-200 flex items-center justify-center text-3xl mx-auto shadow-lg shadow-emerald-500/10">
+          <span aria-hidden="true">🎚️</span>
+        </div>
+
+        <div class="space-y-1">
+          <h3 class="text-xl font-extrabold text-slate-800">KI-Schwierigkeit</h3>
+          <p class="text-xs text-slate-500">Wähle die Stärke deines virtuellen Gegners:</p>
+        </div>
+
+        <div class="space-y-3">
+          <!-- Easy -->
+          <button onclick="startSinglePlayer('easy')" class="w-full p-4 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-left flex items-center justify-between transition btn-bounce group">
+            <div>
+              <div class="font-bold text-emerald-700 text-sm">Leicht (KI-Neuling)</div>
+              <div class="text-[11px] text-slate-500">Macht gelegentlich Fehler & braucht mehr Zeit.</div>
+            </div>
+            <span class="text-slate-400 group-hover:text-emerald-600 transition" aria-hidden="true">›</span>
+          </button>
+
+          <!-- Medium -->
+          <button onclick="startSinglePlayer('medium')" class="w-full p-4 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-left flex items-center justify-between transition btn-bounce group">
+            <div>
+              <div class="font-bold text-amber-700 text-sm">Mittel (KI-Tutor)</div>
+              <div class="text-[11px] text-slate-500">Ausgewogenes Tempo & solide Trefferquote.</div>
+            </div>
+            <span class="text-slate-400 group-hover:text-amber-600 transition" aria-hidden="true">›</span>
+          </button>
+
+          <!-- Hard -->
+          <button onclick="startSinglePlayer('hard')" class="w-full p-4 rounded-xl bg-slate-50 hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-left flex items-center justify-between transition btn-bounce group">
+            <div>
+              <div class="font-bold text-rose-700 text-sm">Schwer (Quanten-Bot)</div>
+              <div class="text-[11px] text-slate-500">Sehr schnell und fast unfehlbar.</div>
+            </div>
+            <span class="text-slate-400 group-hover:text-rose-600 transition" aria-hidden="true">›</span>
+          </button>
+        </div>
+
+        <button onclick="showView('viewLobby')" class="text-xs text-slate-500 hover:text-slate-800 underline transition">
+          Zurück zur Hauptauswahl
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW 2: WAITING ROOM (Host waiting for opponent) -->
+    <div id="viewWaiting" class="hidden max-w-md mx-auto text-center space-y-6">
+      <div class="glass-panel p-8 rounded-3xl space-y-6 shadow-2xl relative overflow-hidden">
+        <div class="w-20 h-20 rounded-full bg-sky-100 border border-sky-200 flex items-center justify-center mx-auto pulse-animation">
+          <span class="text-3xl" aria-hidden="true">📶</span>
+        </div>
+
+        <div class="space-y-1">
+          <h3 class="text-xl font-bold text-slate-800">Warte auf Gegenspieler...</h3>
+          <p class="text-xs text-slate-500">Teile diesen Code mit deiner Mitschülerin oder deinem Mitschüler:</p>
+        </div>
+
+        <!-- Big Display Room Code -->
+        <div class="bg-sky-50 p-4 rounded-2xl border border-sky-200 inline-block shadow-inner">
+          <span id="displayRoomCode" class="font-mono text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-600 to-blue-700 tracking-widest">
+            ----
+          </span>
+        </div>
+
+        <!-- QR-Code zum direkten Beitreten -->
+        <div class="space-y-2">
+          <p class="text-[11px] text-slate-500 uppercase tracking-wider font-bold">Oder direkt per QR-Code beitreten</p>
+          <div id="roomQrCode" class="bg-white p-2 rounded-xl inline-block shadow-inner border border-slate-200"></div>
+        </div>
+
+        <p class="text-xs text-slate-500 italic">
+          Sobald das zweite Gerät beitritt, startet das Quizduell automatisch.
+        </p>
+
+        <button onclick="cancelWaiting()" class="text-xs text-slate-500 hover:text-red-500 underline transition">
+          Abbrechen
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW 3: CATEGORY SELECTION -->
+    <div id="viewCategory" class="hidden max-w-2xl mx-auto space-y-6">
+      <div class="text-center space-y-2">
+        <div id="categoryTurnBadge" class="inline-block px-4 py-1.5 rounded-full text-xs font-bold bg-white/25 text-white border border-white/40">
+          Du bist an der Reihe mit Wählen!
+        </div>
+        <h2 class="text-2xl font-bold text-white">Wähle die Kategorie für Runde <span id="currentRoundNum">1</span></h2>
+        <p class="text-xs text-blue-50">3 Fragen aus diesem Themenbereich werden euch beiden gestellt.</p>
+      </div>
+
+      <!-- Categories Grid -->
+      <div id="categoryGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- Dynamically injected category buttons -->
+      </div>
+    </div>
+
+    <!-- VIEW 4: QUESTION & GAMEPLAY -->
+    <div id="viewQuestion" class="hidden space-y-4 max-w-2xl mx-auto w-full">
+      
+      <!-- Scoreboard Top Bar -->
+      <div class="glass-panel p-4 rounded-2xl flex items-center justify-between shadow-lg">
+        <!-- Player 1 -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-sky-100 border border-sky-200 flex items-center justify-center font-bold text-sky-600 text-sm">
+            <span aria-hidden="true">🧑</span>
+          </div>
+          <div>
+            <div id="myScoreName" class="text-xs font-bold text-slate-500">Du</div>
+            <div id="myScoreVal" class="text-xl font-extrabold text-sky-600">0</div>
+          </div>
+        </div>
+
+        <!-- Center Round & Timer Info -->
+        <div class="text-center">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            Runde <span id="gameRoundText">1/3</span> • Fr. <span id="gameQuestionText">1/3</span>
+          </div>
+          <div id="timerDisplay" class="text-2xl font-black font-mono text-amber-600">
+            15s
+          </div>
+        </div>
+
+        <!-- Player 2 (Opponent) -->
+        <div class="flex items-center gap-3 text-right">
+          <div>
+            <div id="oppScoreName" class="text-xs font-bold text-slate-500">Gegner</div>
+            <div id="oppScoreVal" class="text-xl font-extrabold text-orange-500">0</div>
+          </div>
+          <div id="oppIconBox" class="w-10 h-10 rounded-full bg-orange-100 border border-orange-200 flex items-center justify-center font-bold text-orange-600 text-sm">
+            <span aria-hidden="true">🤖</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timer Progress Bar -->
+      <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden border border-slate-300">
+        <div id="timerProgressBar" class="bg-gradient-to-r from-amber-500 to-red-500 h-full w-full progress-bar-fill"></div>
+      </div>
+
+      <!-- Question Card -->
+      <div class="glass-panel p-6 rounded-3xl space-y-6 shadow-2xl relative">
+        <div class="flex justify-between items-center">
+          <span id="questionCategoryTag" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-700 border border-sky-200">
+            Kategorie
+          </span>
+          <span id="oppStatusBadge" class="text-xs text-slate-500 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> Gegner überlegt...
+          </span>
+        </div>
+
+        <!-- Question Text -->
+        <h3 id="questionText" class="text-lg sm:text-xl font-bold text-slate-800 leading-relaxed min-h-[60px] flex items-center">
+          Frage wird geladen...
+        </h3>
+
+        <!-- Options Grid -->
+        <div id="optionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Dynamically generated options buttons -->
+        </div>
+
+        <!-- Answer Feedback Overlay / Message -->
+        <div id="answerStatusMessage" class="hidden text-center py-2 px-4 rounded-xl font-bold text-sm bg-slate-900/90 border border-slate-700">
+          Antwort eingereicht! Warten auf Gegner...
+        </div>
+      </div>
+
+    </div>
+
+    <!-- VIEW 5: GAME OVER / RESULTS -->
+    <div id="viewGameOver" class="hidden max-w-md mx-auto text-center space-y-6">
+      <div class="glass-panel p-8 rounded-3xl space-y-6 shadow-2xl">
+        <div id="victoryIcon" class="w-20 h-20 rounded-full bg-amber-100 text-amber-600 border border-amber-200 flex items-center justify-center text-4xl mx-auto shadow-lg shadow-amber-500/10">
+          🏆
+        </div>
+
+        <div class="space-y-1">
+          <h2 id="winnerText" class="text-2xl font-black text-slate-800">Sieg für Du!</h2>
+          <p id="winnerSubtext" class="text-xs text-slate-500">Großartige Leistung im MINT-Quiz!</p>
+        </div>
+
+        <!-- Final Score Comparison -->
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex justify-around items-center">
+          <div>
+            <div id="finalMyName" class="text-xs text-slate-500 font-bold">Du</div>
+            <div id="finalMyScore" class="text-3xl font-black text-sky-600">0</div>
+          </div>
+          <div class="text-slate-400 font-bold text-xl">VS</div>
+          <div>
+            <div id="finalOppName" class="text-xs text-slate-500 font-bold">Gegner</div>
+            <div id="finalOppScore" class="text-3xl font-black text-orange-500">0</div>
+          </div>
+        </div>
+
+        <button onclick="restartLobby()" class="w-full py-3.5 px-4 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-full shadow-lg shadow-sky-500/30 btn-bounce flex items-center justify-center gap-2">
+          <span aria-hidden="true">🔁</span>
+          <span>Neues Spiel starten</span>
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Clean Footer -->
+  <footer class="w-full p-4 text-center border-t border-white/20 text-[11px] text-white/80 topbar-panel">
+    <div class="max-w-4xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+      <span>⚡ <strong>MINT QuizDuell</strong> • Mathe & Physik für die 8. Klasse</span>
+      <span>LehrplanPLUS Bayern / DE</span>
+    </div>
+  </footer>
+
+  <!-- Notification Toast Container -->
+  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 bg-white border border-sky-200 text-slate-800 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold hidden z-50 flex items-center gap-2">
+    <span class="text-sky-500" aria-hidden="true">ℹ</span>
+    <span id="toastMsg">Meldung</span>
+  </div>
+
+  <script>
+    /* ====================================================================
+     * FRAGENDATENBANK - 8. JAHRGANGSSTUFE MATHEMATIK & PHYSIK
+     * Ausgerichtet am aktuellen LehrplanPLUS Gymnasium Bayern (G9):
+     *  Mathematik: M8.1-M8.7 | Physik: Ph8.1 (Elektrischer Strom),
+     *  Ph8.2 (Optik), Ph8.3 (Mechanik: Dynamik & Kräfte)
+     * ==================================================================== */
+    const QUESTION_BANK = {
+      "Funktionen & Terme": [
+        { q: "Welche Bedingung muss eine Zuordnung erfüllen, damit sie eine Funktion ist?", options: ["Jedem x-Wert wird genau ein y-Wert zugeordnet", "Jedem y-Wert wird genau ein x-Wert zugeordnet", "x- und y-Werte müssen immer gleich groß sein", "Der Graph muss eine Gerade sein"], correct: 0 },
+        { q: "Eine Funktion f ist durch die Wertetabelle x: 1,2,3 → f(x): 3,5,7 gegeben. Welcher Term passt dazu?", options: ["f(x) = 2x + 1", "f(x) = x + 2", "f(x) = 3x", "f(x) = 2x - 1"], correct: 0 },
+        { q: "Welchen Funktionswert liefert f(x) = x² - 4 an der Stelle x = 3?", options: ["5", "9", "-4", "13"], correct: 0 },
+        { q: "An welcher Stelle schneidet der Graph von f(x) = 2x - 8 die x-Achse?", options: ["x = 4", "x = -8", "x = 2", "x = 8"], correct: 0 },
+        { q: "Wie prüft man rechnerisch, ob der Punkt P(2|5) auf dem Graphen von f(x) = 3x - 1 liegt?", options: ["Man setzt x = 2 ein und prüft, ob f(2) = 5 ergibt", "Man setzt y = 2 ein und löst nach x auf", "Man vergleicht nur die Steigung mit 5", "Man addiert x- und y-Wert und vergleicht mit 3"], correct: 0 },
+        { q: "Welche der folgenden Zuordnungen ist KEINE Funktion?", options: ["Kreis mit x² + y² = 25", "f(x) = 5x", "f(x) = x²", "f(x) = 1/x für x ≠ 0"], correct: 0 },
+        { q: "Der Graph von f schneidet die y-Achse im Punkt (0|6). Welchen Wert hat f(0)?", options: ["6", "0", "-6", "1/6"], correct: 0 },
+        { q: "Gegeben ist g(x) = -x + 3. Wie lautet g(-2)?", options: ["5", "1", "-5", "-1"], correct: 0 },
+        { q: "Wie nennt man den Term, mit dem man aus einem x-Wert den zugehörigen Funktionswert berechnet?", options: ["Funktionsterm", "Definitionsbereich", "Wertemenge", "Koeffizient"], correct: 0 }
+      ],
+      "Lineare Funktionen": [
+        { q: "Welche Bedeutung hat der Parameter m in der Funktionsgleichung y = mx + t?", options: ["m ist die Steigung der Geraden", "m ist der y-Achsenabschnitt", "m ist die Nullstelle", "m ist immer positiv"], correct: 0 },
+        { q: "Welche Steigung besitzt die Gerade y = -3x + 5?", options: ["m = -3", "m = 5", "m = 3", "m = -5"], correct: 0 },
+        { q: "Wo schneidet die Gerade y = 4x - 8 die x-Achse (Nullstelle)?", options: ["x = 2", "x = -8", "x = 4", "x = 8"], correct: 0 },
+        { q: "Zwei Geraden g: y = 2x + 1 und h: y = -x + 4 schneiden sich. An welcher Stelle liegt der Schnittpunkt (x-Wert)?", options: ["x = 1", "x = 3", "x = -1", "x = 0"], correct: 0 },
+        { q: "Zwei Geraden mit gleicher Steigung m, aber unterschiedlichem y-Achsenabschnitt t, verhalten sich zueinander wie?", options: ["Sie sind parallel und schneiden sich nie", "Sie schneiden sich in genau einem Punkt", "Sie sind identisch", "Sie stehen senkrecht zueinander"], correct: 0 },
+        { q: "Ein Handytarif kostet 10 € Grundgebühr plus 0,20 € je Minute. Welcher Term beschreibt die Kosten K(x) für x Minuten?", options: ["K(x) = 0,20x + 10", "K(x) = 10x + 0,20", "K(x) = 10x", "K(x) = 0,20x"], correct: 0 },
+        { q: "Löse die lineare Ungleichung 2x - 4 > 6 nach x auf.", options: ["x > 5", "x > 1", "x < 5", "x > 10"], correct: 0 },
+        { q: "Welcher Punkt liegt auf der Geraden y = -2x + 3?", options: ["(2 | -1)", "(0 | -3)", "(3 | 3)", "(-2 | -1)"], correct: 0 },
+        { q: "Eine Gerade verläuft durch die Punkte (0|2) und (2|6). Wie groß ist ihre Steigung m?", options: ["m = 2", "m = 4", "m = 1/2", "m = 6"], correct: 0 }
+      ],
+      "Gebrochen-rationale Funktionen": [
+        { q: "Welchen x-Wert darf man bei der Funktion f(x) = 4/(x-3) NICHT einsetzen?", options: ["x = 3", "x = 4", "x = 0", "x = -3"], correct: 0 },
+        { q: "Wie nennt man den x-Wert, für den eine gebrochen-rationale Funktion nicht definiert ist?", options: ["Definitionslücke", "Nullstelle", "Achsenschnittpunkt", "Koeffizient"], correct: 0 },
+        { q: "Welche Gerade ist die waagrechte Asymptote der Funktion f(x) = 2/(x+1) + 5?", options: ["y = 5", "y = 2", "x = -1", "y = -1"], correct: 0 },
+        { q: "Welche Gerade ist die senkrechte Asymptote (Definitionslücke) von f(x) = 3/(x+2) - 1?", options: ["x = -2", "x = 2", "x = -1", "x = 3"], correct: 0 },
+        { q: "Bei einer indirekten (antiproportionalen) Zuordnung gilt für x und y stets:", options: ["x · y = konstant", "x + y = konstant", "y / x = konstant", "y - x = konstant"], correct: 0 },
+        { q: "4 Maler streichen ein Haus in 6 Tagen. Wie viele Tage brauchen 3 Maler bei gleicher Arbeitsleistung?", options: ["8 Tage", "4,5 Tage", "6 Tage", "12 Tage"], correct: 0 },
+        { q: "Welche Funktion beschreibt eine indirekte Proportionalität?", options: ["f(x) = 12/x", "f(x) = 12x", "f(x) = x + 12", "f(x) = 12 - x"], correct: 0 },
+        { q: "Wie verändert sich der Graph von f(x) = 1/x, wenn man zu f(x) = 1/x + 3 übergeht?", options: ["Der Graph wird um 3 Einheiten nach oben verschoben", "Der Graph wird um 3 Einheiten nach rechts verschoben", "Der Graph wird gestreckt", "Der Graph wird gespiegelt"], correct: 0 },
+        { q: "Welchen maximalen Definitionsbereich besitzt f(x) = 5/(x-7)?", options: ["Alle reellen Zahlen außer x = 7", "Alle reellen Zahlen außer x = 5", "Alle reellen Zahlen außer x = 0", "Alle reellen Zahlen"], correct: 0 }
+      ],
+      "Bruchterme & Bruchgleichungen": [
+        { q: "Kürze den Bruchterm (6x) / (3x²) vollständig (x ≠ 0).", options: ["2/x", "2x", "1/x", "6/x"], correct: 0 },
+        { q: "Wie lautet 2/x + 3/x als ein Bruch (x ≠ 0)?", options: ["5/x", "5/(2x)", "6/x", "5/x²"], correct: 0 },
+        { q: "Vereinfache mit den Potenzgesetzen: a³ / a⁵ =", options: ["1/a²", "a²", "a⁸", "1/a⁸"], correct: 0 },
+        { q: "Wie lautet a⁻² als Bruch mit positivem Exponenten?", options: ["1/a²", "-a²", "1/a⁻²", "a²"], correct: 0 },
+        { q: "Löse die Bruchgleichung: 3/x = 6 (x ≠ 0). Wie groß ist x?", options: ["x = 0,5", "x = 2", "x = 18", "x = 3"], correct: 0 },
+        { q: "Löse die Bruchgleichung: 2/(x-1) = 4 (x ≠ 1). Wie groß ist x?", options: ["x = 1,5", "x = 0,5", "x = 3", "x = 2"], correct: 0 },
+        { q: "In der Formel U = 2πr soll nach r umgestellt werden. Wie lautet die umgestellte Formel?", options: ["r = U / (2π)", "r = 2πU", "r = U · 2π", "r = π / (2U)"], correct: 0 },
+        { q: "Welchen gemeinsamen Nenner benötigt man, um 1/(2x) und 1/(3x) zu addieren?", options: ["6x", "5x", "2x + 3x", "x"], correct: 0 },
+        { q: "Multipliziere die Bruchterme: (2/x) · (x/5) = (x ≠ 0)", options: ["2/5", "2x²/5x", "2/5x", "10/x"], correct: 0 }
+      ],
+      "Wahrscheinlichkeit (Laplace)": [
+        { q: "Wie berechnet man bei einem Laplace-Experiment die Wahrscheinlichkeit eines Ereignisses E?", options: ["P(E) = Anzahl günstiger Ergebnisse / Anzahl möglicher Ergebnisse", "P(E) = Anzahl möglicher Ergebnisse / Anzahl günstiger Ergebnisse", "P(E) = Anzahl aller Versuche · Ergebnisse", "P(E) = 1 - Anzahl günstiger Ergebnisse"], correct: 0 },
+        { q: "Wie groß ist die Wahrscheinlichkeit, beim einmaligen Würfeln (fairer Würfel) eine 5 zu würfeln?", options: ["1/6", "1/5", "5/6", "1/2"], correct: 0 },
+        { q: "Wie groß ist die Wahrscheinlichkeit, bei einem fairen Würfel eine gerade Zahl zu würfeln?", options: ["1/2", "1/3", "2/3", "1/6"], correct: 0 },
+        { q: "Was besagt das empirische Gesetz der großen Zahlen?", options: ["Die relative Häufigkeit nähert sich bei vielen Versuchen der Wahrscheinlichkeit an", "Bei wenigen Versuchen ist das Ergebnis immer exakt", "Zufallsexperimente werden mit der Zeit vorhersagbar", "Die absolute Häufigkeit bleibt immer konstant"], correct: 0 },
+        { q: "Ein Laplace-Experiment liegt vor, wenn...", options: ["...alle möglichen Ergebnisse gleich wahrscheinlich sind", "...das Ergebnis vorhersehbar ist", "...nur zwei Ergebnisse möglich sind", "...die Wahrscheinlichkeit über 50 % liegt"], correct: 0 },
+        { q: "Man wirft zwei faire Münzen. Wie viele mögliche Ergebnisse gibt es (Kopf/Zahl je Münze, mit Reihenfolge)?", options: ["4", "2", "8", "3"], correct: 0 },
+        { q: "Wie groß ist die Wahrscheinlichkeit, mit zwei fairen Münzen zweimal Kopf zu werfen?", options: ["1/4", "1/2", "1/3", "3/4"], correct: 0 },
+        { q: "In einer Urne liegen 3 rote und 2 blaue Kugeln. Wie groß ist die Wahrscheinlichkeit, eine rote Kugel zu ziehen?", options: ["3/5", "2/5", "1/2", "3/2"], correct: 0 },
+        { q: "Ein Baumdiagramm mit zwei Stufen zu je 3 möglichen Ergebnissen hat insgesamt wie viele Pfade (Ergebnisse)?", options: ["9", "6", "3", "12"], correct: 0 }
+      ],
+      "Lineare Gleichungssysteme": [
+        { q: "Löse das LGS mit dem Einsetzungsverfahren: y = 2x und x + y = 9. Wie groß ist x?", options: ["x = 3", "x = 9", "x = 6", "x = 2"], correct: 0 },
+        { q: "Löse das LGS: x + y = 10 und x - y = 4. Wie groß ist x (Additionsverfahren)?", options: ["x = 7", "x = 6", "x = 3", "x = 14"], correct: 0 },
+        { q: "Wie viele Lösungen besitzt ein LGS aus zwei Geraden, die sich in genau einem Punkt schneiden?", options: ["Genau eine Lösung", "Keine Lösung", "Unendlich viele Lösungen", "Zwei Lösungen"], correct: 0 },
+        { q: "Zwei Geraden eines LGS sind parallel und nicht identisch. Wie viele Lösungen hat das LGS?", options: ["Keine Lösung", "Genau eine Lösung", "Unendlich viele Lösungen", "Zwei Lösungen"], correct: 0 },
+        { q: "Zwei Gleichungen beschreiben dieselbe Gerade. Wie viele Lösungen hat das LGS?", options: ["Unendlich viele Lösungen", "Keine Lösung", "Genau eine Lösung", "Genau zwei Lösungen"], correct: 0 },
+        { q: "Beim Gleichsetzungsverfahren löst man zwei Gleichungen jeweils nach derselben Variablen auf und...", options: ["...setzt die beiden Terme gleich", "...addiert beide Gleichungen", "...multipliziert beide Gleichungen", "...zeichnet nur die Graphen"], correct: 0 },
+        { q: "Zwei Zahlen haben die Summe 20 und die Differenz 4. Wie lautet das passende LGS mit x und y?", options: ["x + y = 20 und x - y = 4", "x + y = 4 und x - y = 20", "x · y = 20 und x / y = 4", "x - y = 20 und x + y = 4"], correct: 0 },
+        { q: "An welcher Stelle schneiden sich die Geraden y = x + 2 und y = -x + 6?", options: ["(2 | 4)", "(4 | 2)", "(3 | 5)", "(1 | 3)"], correct: 0 },
+        { q: "Beim Additionsverfahren addiert oder subtrahiert man zwei Gleichungen so, dass...", options: ["...eine Variable herausfällt (wegfällt)", "...beide Variablen wegfallen", "...sich der y-Achsenabschnitt verdoppelt", "...die Steigung Null wird"], correct: 0 }
+      ],
+      "Kreis & Zylinder": [
+        { q: "Wie lautet die Formel für den Umfang U eines Kreises mit Radius r?", options: ["U = 2πr", "U = πr²", "U = πr", "U = 2πr²"], correct: 0 },
+        { q: "Wie lautet die Formel für den Flächeninhalt A eines Kreises mit Radius r?", options: ["A = πr²", "A = 2πr", "A = πr", "A = πd"], correct: 0 },
+        { q: "Ein Kreis hat den Radius r = 3 cm. Wie groß ist sein Flächeninhalt (π ≈ 3,14), gerundet auf ganze cm²?", options: ["≈ 28 cm²", "≈ 19 cm²", "≈ 9 cm²", "≈ 56 cm²"], correct: 0 },
+        { q: "Ein Kreis hat den Durchmesser d = 10 cm. Wie groß ist sein Umfang (π ≈ 3,14)?", options: ["≈ 31,4 cm", "≈ 15,7 cm", "≈ 62,8 cm", "≈ 78,5 cm"], correct: 0 },
+        { q: "Wie berechnet man das Volumen V eines Zylinders mit Grundkreisradius r und Höhe h?", options: ["V = πr² · h", "V = 2πr · h", "V = πr · h²", "V = 2πrh + 2πr²"], correct: 0 },
+        { q: "Wie berechnet man den Oberflächeninhalt O eines Zylinders mit Radius r und Höhe h?", options: ["O = 2πr² + 2πrh", "O = πr² · h", "O = 2πrh", "O = 4πr²"], correct: 0 },
+        { q: "Ein Zylinder hat r = 2 cm und h = 5 cm. Wie groß ist sein Volumen (π ≈ 3,14)?", options: ["≈ 62,8 cm³", "≈ 31,4 cm³", "≈ 40 cm³", "≈ 125,6 cm³"], correct: 0 },
+        { q: "Wie sieht das Netz (die Abwicklung) eines Zylinders aus?", options: ["Zwei Kreise und ein Rechteck", "Zwei Rechtecke und ein Kreis", "Drei Rechtecke", "Ein Kreis und ein Dreieck"], correct: 0 },
+        { q: "Ein Prisma hat eine Grundfläche mit 12 cm² Flächeninhalt und die Höhe des Prismas beträgt 5 cm. Wie groß ist das Volumen?", options: ["60 cm³", "17 cm³", "30 cm³", "120 cm³"], correct: 0 }
+      ],
+      "Elektrischer Strom": [
+        { q: "In welcher Einheit misst man die elektrische Stromstärke I?", options: ["Ampere (A)", "Volt (V)", "Ohm (Ω)", "Watt (W)"], correct: 0 },
+        { q: "In welcher Einheit misst man die elektrische Spannung U?", options: ["Volt (V)", "Ampere (A)", "Ohm (Ω)", "Joule (J)"], correct: 0 },
+        { q: "Wie lautet der Zusammenhang zwischen Spannung U, Widerstand R und Stromstärke I?", options: ["U = R · I", "I = R · U", "R = I · U", "U = I / R"], correct: 0 },
+        { q: "Wie schaltet man ein Amperemeter in einen Stromkreis, um die Stromstärke zu messen?", options: ["In Reihe (seriell)", "Parallel", "Es spielt keine Rolle", "Nur direkt an die Batterie"], correct: 0 },
+        { q: "Wie schaltet man ein Voltmeter, um die Spannung an einem Bauteil zu messen?", options: ["Parallel zum Bauteil", "In Reihe zum Bauteil", "Zwischen zwei Batterien", "Es wird nicht angeschlossen"], correct: 0 },
+        { q: "Zwei Widerstände R₁ = 2 Ω und R₂ = 3 Ω sind in Reihe geschaltet. Wie groß ist der Gesamtwiderstand?", options: ["5 Ω", "1,2 Ω", "6 Ω", "1 Ω"], correct: 0 },
+        { q: "Zwei Widerstände R₁ = 4 Ω und R₂ = 4 Ω sind parallel geschaltet. Wie groß ist der Gesamtwiderstand?", options: ["2 Ω", "8 Ω", "4 Ω", "16 Ω"], correct: 0 },
+        { q: "Was gilt für die Stromstärke in einer Reihenschaltung an jeder Stelle des Stromkreises?", options: ["Sie ist überall gleich groß", "Sie ist an jedem Bauteil unterschiedlich", "Sie ist nur an der Batterie messbar", "Sie nimmt in Stromrichtung ab"], correct: 0 },
+        { q: "Was gilt für die Spannung in einer Parallelschaltung an den einzelnen Zweigen?", options: ["An allen Zweigen liegt die gleiche Spannung an", "Die Spannungen addieren sich zur Gesamtspannung", "Nur ein Zweig hat Spannung", "Die Spannung ist überall unterschiedlich groß"], correct: 0 },
+        { q: "Erhöht man bei gleichbleibendem Widerstand die Spannung, was passiert mit der Stromstärke?", options: ["Sie steigt ebenfalls (proportional)", "Sie sinkt", "Sie bleibt konstant", "Sie wird null"], correct: 0 }
+      ],
+      "Optik: Spiegel & Reflexion": [
+        { q: "Wie breitet sich Licht in einem homogenen Medium (z. B. Luft) aus?", options: ["Geradlinig", "Wellenförmig gekrümmt", "Nur kreisförmig", "Gar nicht, es ist unsichtbar"], correct: 0 },
+        { q: "Wie lautet das Reflexionsgesetz?", options: ["Einfallswinkel = Ausfallswinkel", "Einfallswinkel = 2 × Ausfallswinkel", "Einfallswinkel + Ausfallswinkel = 90°", "Einfallswinkel ist immer 0°"], correct: 0 },
+        { q: "Welche Eigenschaften hat das Bild, das ein ebener Spiegel erzeugt?", options: ["Virtuell, seitenverkehrt und gleich groß wie der Gegenstand", "Reell, kopfstehend und vergrößert", "Virtuell und verkleinert", "Reell und seitenrichtig"], correct: 0 },
+        { q: "Wozu wird der Einfallswinkel bei der Reflexion gemessen?", options: ["Zum Einfallslot (Senkrechten zur Spiegelfläche)", "Zur Spiegeloberfläche selbst", "Er wird gar nicht gemessen", "Nur zur Horizontalen"], correct: 0 },
+        { q: "Ein Gegenstand steht 2 m vor einem ebenen Spiegel. Wie weit erscheint sein Spiegelbild hinter dem Spiegel?", options: ["2 m", "1 m", "4 m", "0 m"], correct: 0 },
+        { q: "Warum erscheint Schrift im Spiegelbild seitenverkehrt?", options: ["Weil der Spiegel links und rechts vertauscht (Bild ist gespiegelt)", "Weil Licht sich im Spiegel verlangsamt", "Weil der Spiegel das Bild dreht", "Weil unser Auge das Bild verkehrt wahrnimmt"], correct: 0 },
+        { q: "Was versteht man unter einem 'virtuellen Bild'?", options: ["Ein Bild, das nicht auf einem Schirm auffangbar ist, da sich keine echten Lichtstrahlen dort treffen", "Ein Bild, das nur am Computer sichtbar ist", "Ein Bild, das man auf einer Leinwand auffangen kann", "Ein vergrößertes reelles Bild"], correct: 0 },
+        { q: "Trifft ein Lichtstrahl senkrecht (im 0°-Winkel zum Lot) auf einen Spiegel, wie groß ist der Ausfallswinkel?", options: ["0°", "90°", "45°", "180°"], correct: 0 },
+        { q: "Welche Voraussetzung braucht man, damit man ein Objekt überhaupt sehen kann?", options: ["Licht muss vom Objekt ins Auge gelangen (z. B. durch Reflexion)", "Das Objekt muss selbst Wärme abgeben", "Das Auge muss Strahlen aussenden, die das Objekt treffen", "Es braucht nur Sauerstoff in der Luft"], correct: 0 },
+        { q: "Warum spiegelt sich in einer matten (rauen) Oberfläche kein scharfes Bild, obwohl Licht reflektiert wird?", options: ["Weil die Reflexion diffus (ungeordnet in alle Richtungen) erfolgt, statt gerichtet wie am glatten Spiegel", "Weil raue Oberflächen kein Licht reflektieren", "Weil das Reflexionsgesetz dort nicht gilt", "Weil raue Oberflächen Licht komplett absorbieren"], correct: 0 }
+      ],
+      "Optik: Linsen & Brechung": [
+        { q: "Was passiert mit einem Lichtstrahl, wenn er schräg von Luft in Wasser eintritt?", options: ["Er wird zum Lot hin gebrochen", "Er wird vom Lot weg gebrochen", "Er wird vollständig reflektiert", "Er breitet sich ohne Richtungsänderung weiter aus"], correct: 0 },
+        { q: "Welche Linsenform wirkt als Sammellinse (bündelt parallele Lichtstrahlen im Brennpunkt)?", options: ["Konvexe Linse (in der Mitte dicker als am Rand)", "Konkave Linse (in der Mitte dünner als am Rand)", "Planlinse (überall gleich dick)", "Jede Glasplatte"], correct: 0 },
+        { q: "Wie nennt man den Punkt, in dem eine Sammellinse parallel einfallendes Licht bündelt?", options: ["Brennpunkt", "Bildpunkt", "Nullpunkt", "Streupunkt"], correct: 0 },
+        { q: "Ein Gegenstand steht weiter als die Brennweite von einer Sammellinse entfernt. Welche Art von Bild entsteht (auf einem Schirm auffangbar)?", options: ["Ein reelles Bild", "Ein virtuelles Bild", "Gar kein Bild", "Nur ein Spiegelbild"], correct: 0 },
+        { q: "Welche Fehlsichtigkeit liegt vor, wenn das Bild vor der Netzhaut entsteht (der Augapfel ist zu lang)?", options: ["Kurzsichtigkeit (Myopie)", "Weitsichtigkeit (Hyperopie)", "Farbenblindheit", "Grauer Star"], correct: 0 },
+        { q: "Mit welcher Linsenart korrigiert man Kurzsichtigkeit?", options: ["Mit einer Zerstreuungslinse (Konkavlinse)", "Mit einer Sammellinse (Konvexlinse)", "Mit einem ebenen Spiegel", "Mit einer Prismenlinse"], correct: 0 },
+        { q: "Mit welcher Linsenart korrigiert man Weitsichtigkeit?", options: ["Mit einer Sammellinse (Konvexlinse)", "Mit einer Zerstreuungslinse (Konkavlinse)", "Gar nicht korrigierbar", "Mit einem Hohlspiegel"], correct: 0 },
+        { q: "Was versteht man unter Totalreflexion?", options: ["Beim Übergang in ein optisch dünneres Medium wird Licht ab einem Grenzwinkel vollständig reflektiert statt gebrochen", "Licht wird beim Eintritt in Glas vollständig absorbiert", "Ein Spiegel reflektiert 100 % des Lichts, ein anderer nur 50 %", "Zwei Lichtstrahlen löschen sich gegenseitig aus"], correct: 0 },
+        { q: "Welches Bauteil des Auges wirkt wie eine Sammellinse und bündelt das einfallende Licht?", options: ["Die Augenlinse", "Die Netzhaut", "Die Pupille", "Der Sehnerv"], correct: 0 },
+        { q: "Wodurch wird die Datenübertragung über Glasfaserkabel ermöglicht?", options: ["Durch Totalreflexion des Lichts im Inneren der Faser", "Durch Reflexion am Ende der Faser wie bei einem Spiegel", "Durch Brechung des Lichts aus der Faser heraus", "Durch elektrische Leitung im Glaskern"], correct: 0 }
+      ],
+      "Bewegung & Kraft (Dynamik)": [
+        { q: "Wie ist die Geschwindigkeit v definiert?", options: ["v = zurückgelegter Weg / benötigte Zeit", "v = Zeit / Weg", "v = Weg · Zeit", "v = Beschleunigung · Zeit²"], correct: 0 },
+        { q: "Ein Auto fährt 120 km in 2 Stunden. Wie groß ist die Durchschnittsgeschwindigkeit?", options: ["60 km/h", "240 km/h", "50 km/h", "120 km/h"], correct: 0 },
+        { q: "Rechne 72 km/h in m/s um.", options: ["20 m/s", "7,2 m/s", "72 m/s", "200 m/s"], correct: 0 },
+        { q: "Was bewirkt eine Kraft, die auf einen bewegten Körper in Bewegungsrichtung wirkt?", options: ["Sie erhöht den Betrag der Geschwindigkeit (der Körper wird schneller)", "Sie ändert nur die Farbe des Körpers", "Sie hat keinerlei Wirkung auf die Bewegung", "Sie hält den Körper sofort an"], correct: 0 },
+        { q: "Wirkt eine Kraft senkrecht zur Bewegungsrichtung eines Körpers, was passiert mit seiner Bewegung?", options: ["Die Bewegungsrichtung ändert sich (z. B. Kreisbewegung)", "Der Körper wird nur schneller", "Der Körper bleibt sofort stehen", "Es passiert überhaupt nichts"], correct: 0 },
+        { q: "Wie lautet eine Form des 2. Newton'schen Gesetzes, die Kraft, Zeit, Masse und Geschwindigkeitsänderung verknüpft?", options: ["F · Δt = m · Δv", "F = m + v", "F · v = m / t", "F = Δt / (m · v)"], correct: 0 },
+        { q: "Eine Kraft von F = 10 N wirkt für Δt = 2 s auf einen Körper der Masse m = 5 kg. Wie groß ist die Geschwindigkeitsänderung Δv?", options: ["4 m/s", "1 m/s", "10 m/s", "2 m/s"], correct: 0 },
+        { q: "Wie nennt man die Änderung der Geschwindigkeit pro Zeiteinheit?", options: ["Beschleunigung", "Geschwindigkeit", "Weg", "Kraftstoß"], correct: 0 },
+        { q: "Ein Körper bewegt sich mit konstanter Geschwindigkeit auf einer Geraden. Welche Kraft wirkt (netto) auf ihn?", options: ["Keine Kraft bzw. die Kräfte heben sich auf (Gleichgewicht)", "Eine sehr große Kraft in Bewegungsrichtung", "Eine Kraft senkrecht zur Bewegung", "Eine Kraft entgegen der Bewegungsrichtung, die ihn abbremst"], correct: 0 },
+        { q: "Wie kann man die Beschleunigung eines Fahrzeugs experimentell näherungsweise bestimmen?", options: ["Durch Messung der Geschwindigkeitsänderung in einem bestimmten Zeitintervall", "Durch alleiniges Messen der zurückgelegten Strecke", "Durch Wiegen des Fahrzeugs", "Durch Messen der Farbe der Bremslichter"], correct: 0 }
+      ],
+      "Kräfte & Gleichgewicht": [
+        { q: "Was ist der Unterschied zwischen Masse und Gewichtskraft eines Körpers?", options: ["Die Masse ist überall gleich, die Gewichtskraft hängt vom Ort (Schwerefeld) ab", "Masse und Gewichtskraft sind exakt dasselbe", "Die Gewichtskraft ist überall im Universum konstant", "Masse wird in Newton gemessen, Gewichtskraft in Kilogramm"], correct: 0 },
+        { q: "In welcher Einheit wird die Gewichtskraft F_G gemessen?", options: ["Newton (N)", "Kilogramm (kg)", "Joule (J)", "Pascal (Pa)"], correct: 0 },
+        { q: "Ein Körper mit der Masse m = 5 kg befindet sich auf der Erde (g ≈ 10 N/kg). Wie groß ist seine Gewichtskraft?", options: ["50 N", "5 N", "0,5 N", "500 N"], correct: 0 },
+        { q: "Zwei Kräfte von je 3 N ziehen in dieselbe Richtung an einem Körper. Wie groß ist die resultierende Kraft?", options: ["6 N", "3 N", "0 N", "9 N"], correct: 0 },
+        { q: "Zwei gleich große, entgegengesetzt gerichtete Kräfte wirken auf einen Körper. In welchem Zustand befindet sich der Körper?", options: ["Im Kräftegleichgewicht", "Er wird stark beschleunigt", "Er dreht sich sofort", "Er verdoppelt seine Masse"], correct: 0 },
+        { q: "Wie nennt man das Zerlegen einer Kraft in zwei Teilkräfte (z. B. entlang zweier Richtungen)?", options: ["Kräftezerlegung", "Kräfteaddition", "Kraftumkehr", "Massentrennung"], correct: 0 },
+        { q: "Was besagt das Hooke'sche Gesetz für eine Feder im elastischen (Hooke'schen) Bereich?", options: ["Die Verlängerung der Feder ist proportional zur wirkenden Kraft (F = D · s)", "Die Feder verlängert sich immer um denselben Betrag, egal wie groß die Kraft ist", "Die Kraft ist umgekehrt proportional zur Verlängerung", "Die Verlängerung hängt nicht von der Kraft ab"], correct: 0 },
+        { q: "Eine Feder mit Federkonstante D = 20 N/m wird um s = 0,1 m gedehnt. Wie groß ist die dafür nötige Kraft?", options: ["2 N", "20 N", "0,2 N", "200 N"], correct: 0 },
+        { q: "Was passiert, wenn eine Feder über ihren Hooke'schen Bereich hinaus gedehnt wird?", options: ["Sie verformt sich dauerhaft (bleibende Verformung) und das Gesetz gilt nicht mehr", "Sie zieht sich automatisch wieder auf die Ausgangslänge zurück", "Die Kraft wird plötzlich null", "Sie wird unzerstörbar"], correct: 0 },
+        { q: "Ein Körper hängt ruhig an einem Seil. In welchem Verhältnis stehen Gewichtskraft und Seilkraft?", options: ["Sie sind gleich groß und entgegengesetzt gerichtet (Gleichgewicht)", "Nur die Gewichtskraft wirkt", "Die Seilkraft ist immer größer als die Gewichtskraft", "Es wirkt gar keine Kraft, da der Körper ruht"], correct: 0 }
+      ]
+    };
+
+    // Passendes Symbol je Kategorie (statt eines generischen Ordner-Icons für alle)
+    const CATEGORY_ICONS = {
+      "Funktionen & Terme": "🧮",
+      "Lineare Funktionen": "📈",
+      "Gebrochen-rationale Funktionen": "🌀",
+      "Bruchterme & Bruchgleichungen": "½",
+      "Wahrscheinlichkeit (Laplace)": "🎲",
+      "Lineare Gleichungssysteme": "⚖️",
+      "Kreis & Zylinder": "⭕",
+      "Elektrischer Strom": "⚡",
+      "Optik: Spiegel & Reflexion": "🪞",
+      "Optik: Linsen & Brechung": "🔍",
+      "Bewegung & Kraft (Dynamik)": "🏃",
+      "Kräfte & Gleichgewicht": "🧲"
+    };
+
+    // Kreisförmiges Farbschema je Fach (wie bei bekannten Quiz-Apps): Mathe = Blau, Physik = Orange
+    const CATEGORY_BADGE_STYLE = {
+      "Funktionen & Terme": "bg-sky-100 text-sky-600",
+      "Lineare Funktionen": "bg-sky-100 text-sky-600",
+      "Gebrochen-rationale Funktionen": "bg-sky-100 text-sky-600",
+      "Bruchterme & Bruchgleichungen": "bg-sky-100 text-sky-600",
+      "Wahrscheinlichkeit (Laplace)": "bg-sky-100 text-sky-600",
+      "Lineare Gleichungssysteme": "bg-sky-100 text-sky-600",
+      "Kreis & Zylinder": "bg-sky-100 text-sky-600",
+      "Elektrischer Strom": "bg-orange-100 text-orange-600",
+      "Optik: Spiegel & Reflexion": "bg-orange-100 text-orange-600",
+      "Optik: Linsen & Brechung": "bg-orange-100 text-orange-600",
+      "Bewegung & Kraft (Dynamik)": "bg-orange-100 text-orange-600",
+      "Kräfte & Gleichgewicht": "bg-orange-100 text-orange-600"
+    };
+
+    /* ====================================================================
+     * APP STATE & VARIABLES
+     * ==================================================================== */
+    let peer = null;
+    let conn = null;
+    let isHost = false;
+    let isSinglePlayer = false;
+    let aiDifficulty = 'medium'; // 'easy', 'medium', 'hard'
+    let aiTimerTimeout = null;
+
+    let myNickname = "Player";
+    let oppNickname = "Gegner";
+    let roomCode = "";
+
+    // Game state
+    let myScore = 0;
+    let oppScore = 0;
+    let currentRound = 1;      // 1 to 3
+    let questionInRound = 1;   // 1 to 3
+    let currentCategory = "";
+    let activeQuestion = null;
+    let timerInterval = null;
+    let timeLeft = 15;
+    let mySelectedAnswer = null;
+    let oppSelectedAnswer = null;
+    let soundEnabled = true;
+
+    // Track used questions per game to ensure ZERO repetitions in a match
+    let usedQuestionTexts = new Set();
+    // Track used categories per game so the same category cannot be chosen twice in a match
+    let usedCategories = new Set();
+
+    // Web Audio Synthesizer for sound effects
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          osc.frequency.value = 400;
+          gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.05);
+        } else if (type === 'correct') {
+          osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+          osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+          gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.3);
+        } else if (type === 'wrong') {
+          osc.frequency.setValueAtTime(220, audioCtx.currentTime); // A3
+          osc.frequency.setValueAtTime(180, audioCtx.currentTime + 0.1);
+          gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.3);
+        } else if (type === 'tick') {
+          osc.frequency.value = 800;
+          gain.gain.setValueAtTime(0.02, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.03);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.03);
+        }
+      } catch (e) {
+        console.log("Audio play blocked");
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const icon = document.getElementById("soundIcon");
+      icon.innerText = soundEnabled ? "🔊" : "🔇";
+      showToast(soundEnabled ? "Ton aktiviert" : "Ton stummgeschaltet");
+    }
+
+    function showView(viewId) {
+      const views = ['viewLobby', 'viewAIDifficulty', 'viewWaiting', 'viewCategory', 'viewQuestion', 'viewGameOver'];
+      views.forEach(v => {
+        document.getElementById(v).classList.add('hidden');
+      });
+      document.getElementById(viewId).classList.remove('hidden');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastMsg").innerText = msg;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 3000);
+    }
+
+    function generateShortCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 4; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    function getNickname() {
+      const input = document.getElementById("nicknameInput").value.trim();
+      if (input) return input;
+      const randomNames = ["Mathe-Fuchs", "Quanten-Profi", "Physik-Genie", "Formel-Held", "Einstein-Fan"];
+      return randomNames[Math.floor(Math.random() * randomNames.length)];
+    }
+
+    /* ====================================================================
+     * SINGLEPLAYER & AI BOT LOGIC
+     * ==================================================================== */
+    function showAIDifficultyModal() {
+      playSound('click');
+      myNickname = getNickname();
+      showView("viewAIDifficulty");
+    }
+
+    function startSinglePlayer(difficulty) {
+      playSound('click');
+      isSinglePlayer = true;
+      isHost = true;
+      aiDifficulty = difficulty;
+
+      const aiNames = {
+        'easy': "KI-Neuling 🤖",
+        'medium': "KI-Tutor 🤖",
+        'hard': "Quanten-Bot 🤖"
+      };
+      oppNickname = aiNames[difficulty] || "KI-Gegner";
+
+      document.getElementById("oppIconBox").innerHTML = `<span aria-hidden="true">🤖</span>`;
+
+      startNewGame();
+    }
+
+    function scheduleAIAnswer() {
+      if (!isSinglePlayer || oppSelectedAnswer !== null) return;
+
+      // Determine accuracy and delay based on difficulty
+      let accuracy = 0.5; // easy
+      let minDelay = 6000;
+      let maxDelay = 12000;
+
+      if (aiDifficulty === 'medium') {
+        accuracy = 0.75;
+        minDelay = 4000;
+        maxDelay = 9000;
+      } else if (aiDifficulty === 'hard') {
+        accuracy = 0.92;
+        minDelay = 2000;
+        maxDelay = 6000;
+      }
+
+      const delay = Math.floor(Math.random() * (maxDelay - minDelay + 1)) + minDelay;
+
+      clearTimeout(aiTimerTimeout);
+      aiTimerTimeout = setTimeout(() => {
+        if (oppSelectedAnswer !== null) return; // already answered
+
+        // AI decides answer
+        const isCorrect = Math.random() < accuracy;
+        let chosenIdx = 0;
+
+        if (isCorrect) {
+          chosenIdx = activeQuestion.correctIndex;
+        } else {
+          // Choose wrong index
+          const wrongIndices = [0, 1, 2, 3].filter(i => i !== activeQuestion.correctIndex);
+          chosenIdx = wrongIndices[Math.floor(Math.random() * wrongIndices.length)];
+        }
+
+        oppSelectedAnswer = chosenIdx;
+        document.getElementById("oppStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> ${oppNickname} hat geantwortet!`;
+
+        if (mySelectedAnswer !== null) {
+          evaluateAnswers();
+        }
+      }, delay);
+    }
+
+    function handleAICategorySelection(offeredCategories) {
+      showCategorySelectionView(false, offeredCategories);
+
+      // AI selects category after 2 seconds delay (nur aus den 3 angebotenen Kategorien)
+      setTimeout(() => {
+        const randomCat = offeredCategories[Math.floor(Math.random() * offeredCategories.length)];
+        selectCategory(randomCat);
+      }, 2200);
+    }
+
+    /* ====================================================================
+     * PEERJS NETWORK & MULTIPLAYER LOGIC
+     * ==================================================================== */
+    function createRoom() {
+      playSound('click');
+      myNickname = getNickname();
+      roomCode = generateShortCode();
+      isHost = true;
+      isSinglePlayer = false;
+
+      document.getElementById("displayRoomCode").innerText = roomCode;
+      renderRoomQrCode(roomCode);
+      showView("viewWaiting");
+
+      // Initialize Host Peer with prefixed ID
+      const peerId = "MINTQUIZ-" + roomCode;
+      peer = new Peer(peerId);
+
+      peer.on('open', (id) => {
+        console.log("Room created with Peer ID:", id);
+      });
+
+      peer.on('connection', (connection) => {
+        conn = connection;
+        setupConnectionHandlers();
+      });
+
+      peer.on('error', (err) => {
+        console.error("PeerJS Error:", err);
+        showToast("Verbindungsfehler. Bitte erneut versuchen.");
+        cancelWaiting();
+      });
+    }
+
+    function joinRoom() {
+      playSound('click');
+      myNickname = getNickname();
+      isSinglePlayer = false;
+      const codeInput = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+
+      if (codeInput.length < 4) {
+        showToast("Bitte gültigen 4-stelligen Raumcode eingeben.");
+        return;
+      }
+
+      roomCode = codeInput;
+      isHost = false;
+
+      peer = new Peer();
+
+      peer.on('open', () => {
+        const hostPeerId = "MINTQUIZ-" + roomCode;
+        conn = peer.connect(hostPeerId);
+        setupConnectionHandlers();
+      });
+
+      peer.on('error', (err) => {
+        console.error("PeerJS Error:", err);
+        showToast("Raum nicht gefunden oder Verbindung gescheitert.");
+      });
+    }
+
+    function cancelWaiting() {
+      playSound('click');
+      if (peer) peer.destroy();
+      showView("viewLobby");
+    }
+
+    function setupConnectionHandlers() {
+      conn.on('open', () => {
+        console.log("Connected to peer!");
+        sendNetMsg({ type: 'HANDSHAKE', nickname: myNickname });
+      });
+
+      conn.on('data', (data) => {
+        handleNetMessage(data);
+      });
+
+      conn.on('close', () => {
+        showToast("Verbindung zum Gegenspieler getrennt.");
+        setTimeout(() => restartLobby(), 2000);
+      });
+    }
+
+    function sendNetMsg(msg) {
+      if (!isSinglePlayer && conn && conn.open) {
+        conn.send(msg);
+      }
+    }
+
+    function handleNetMessage(msg) {
+      if (isSinglePlayer) return; // Ignore net messages in singleplayer mode
+
+      switch(msg.type) {
+        case 'HANDSHAKE':
+          oppNickname = msg.nickname;
+          if (isHost) {
+            sendNetMsg({ type: 'HANDSHAKE_REPLY', nickname: myNickname });
+            startNewGame();
+          }
+          break;
+
+        case 'HANDSHAKE_REPLY':
+          oppNickname = msg.nickname;
+          break;
+
+        case 'START_CATEGORY_SELECTION':
+          currentRound = msg.round;
+          showCategorySelectionView(msg.activeChooser === 'me', msg.categories);
+          break;
+
+        case 'CATEGORY_CHOSEN':
+          currentCategory = msg.category;
+          usedCategories.add(msg.category);
+          if (isHost) {
+            prepareAndSendQuestion();
+          }
+          break;
+
+        case 'NEW_QUESTION':
+          activeQuestion = msg.question;
+          questionInRound = msg.questionNum;
+          currentCategory = msg.category;
+          startQuestionPhase();
+          break;
+
+        case 'SUBMIT_ANSWER':
+          oppSelectedAnswer = msg.answerIndex;
+          document.getElementById("oppStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> ${oppNickname} hat geantwortet!`;
+          
+          if (isHost && mySelectedAnswer !== null) {
+            evaluateAnswers();
+          }
+          break;
+
+        case 'REVEAL_RESULTS':
+          oppSelectedAnswer = msg.oppAnswer;
+          myScore = msg.yourScore;
+          oppScore = msg.myScore;
+          revealQuestionAnswer(msg.correctIndex);
+          break;
+
+        case 'GAME_OVER':
+          myScore = msg.yourScore;
+          oppScore = msg.myScore;
+          showGameOverView();
+          break;
+      }
+    }
+
+    /* ====================================================================
+     * GAMEPLAY FLOW & GAME LOGIC
+     * ==================================================================== */
+    function startNewGame() {
+      myScore = 0;
+      oppScore = 0;
+      currentRound = 1;
+      questionInRound = 1;
+      usedQuestionTexts.clear(); // Reset used questions tracker
+      usedCategories.clear();    // Reset used categories tracker
+
+      triggerCategorySelection();
+    }
+
+    function pickRandomCategories(pool, count) {
+      const shuffled = [...pool];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled.slice(0, count);
+    }
+
+    function triggerCategorySelection() {
+      // Round 1: Host chooses
+      // Round 2: Opponent chooses
+      // Round 3: Host chooses
+      const hostChooses = (currentRound % 2 !== 0);
+      const isMyTurn = (isHost && hostChooses) || (!isHost && !hostChooses);
+
+      // Wie im echten Quizduell: nur 3 zufällige Kategorien werden zur Auswahl angeboten
+      // (bereits in diesem Match gewählte Kategorien kommen nicht erneut infrage)
+      const availableCats = Object.keys(QUESTION_BANK).filter(c => !usedCategories.has(c));
+      const offeredCategories = pickRandomCategories(availableCats, 3);
+
+      if (isSinglePlayer && !isMyTurn) {
+        handleAICategorySelection(offeredCategories);
+      } else {
+        sendNetMsg({
+          type: 'START_CATEGORY_SELECTION',
+          round: currentRound,
+          activeChooser: isMyTurn ? 'opponent' : 'me',
+          categories: offeredCategories
+        });
+
+        showCategorySelectionView(isMyTurn, offeredCategories);
+      }
+    }
+
+    function showCategorySelectionView(isMyTurn, categories) {
+      showView("viewCategory");
+      document.getElementById("currentRoundNum").innerText = currentRound;
+
+      const badge = document.getElementById("categoryTurnBadge");
+      const grid = document.getElementById("categoryGrid");
+      grid.innerHTML = "";
+
+      if (isMyTurn) {
+        badge.className = "inline-block px-4 py-1.5 rounded-full text-xs font-bold bg-white text-sky-700 shadow-md animate-pulse";
+        badge.innerText = "Du darfst die Kategorie wählen!";
+      } else {
+        badge.className = "inline-block px-4 py-1.5 rounded-full text-xs font-bold bg-white/25 text-white border border-white/40";
+        badge.innerText = `${oppNickname} wählt die Kategorie...`;
+      }
+
+      // Wie im echten Quizduell: nur die 3 angebotenen Kategorien stehen zur Wahl
+      categories.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.disabled = !isMyTurn;
+        btn.className = `p-5 rounded-2xl glass-panel text-left flex flex-col justify-between space-y-3 transition border ${
+          isMyTurn
+            ? "hover:border-sky-400 hover:bg-sky-50 cursor-pointer btn-bounce"
+            : "opacity-60 cursor-not-allowed"
+        }`;
+
+        const badgeStyle = CATEGORY_BADGE_STYLE[cat] || "bg-sky-100 text-sky-600";
+        btn.innerHTML = `
+          <div class="w-12 h-12 rounded-full ${badgeStyle} flex items-center justify-center text-2xl">
+            <span aria-hidden="true">${CATEGORY_ICONS[cat] || "✨"}</span>
+          </div>
+          <div>
+            <div class="font-bold text-slate-800 text-sm">${cat}</div>
+            <div class="text-[10px] text-slate-500">8. Klasse MINT</div>
+          </div>
+        `;
+
+        btn.onclick = () => {
+          if (!isMyTurn) return;
+          playSound('click');
+          selectCategory(cat);
+        };
+
+        grid.appendChild(btn);
+      });
+    }
+
+    function selectCategory(category) {
+      currentCategory = category;
+      questionInRound = 1;
+      usedCategories.add(category); // Kategorie darf in diesem Match nicht erneut gewählt werden
+
+      sendNetMsg({
+        type: 'CATEGORY_CHOSEN',
+        category: category
+      });
+
+      if (isHost) {
+        prepareAndSendQuestion();
+      }
+    }
+
+    function prepareAndSendQuestion() {
+      // Pick question from selected category that hasn't been asked yet in this match
+      const pool = QUESTION_BANK[currentCategory] || [];
+      const unusedPool = pool.filter(q => !usedQuestionTexts.has(q.q));
+
+      // Fallback if category was fully exhausted: use entire pool
+      const availableQuestions = unusedPool.length > 0 ? unusedPool : pool;
+      
+      const qIndex = Math.floor(Math.random() * availableQuestions.length);
+      const q = availableQuestions[qIndex];
+
+      // Mark as used
+      usedQuestionTexts.add(q.q);
+
+      // Shuffle options but remember correct index
+      const shuffledOptions = q.options.map((opt, idx) => ({ text: opt, originalIdx: idx }));
+      for (let i = shuffledOptions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledOptions[i], shuffledOptions[j]] = [shuffledOptions[j], shuffledOptions[i]];
+      }
+
+      const correctNewIndex = shuffledOptions.findIndex(o => o.originalIdx === q.correct);
+
+      activeQuestion = {
+        questionText: q.q,
+        options: shuffledOptions.map(o => o.text),
+        correctIndex: correctNewIndex
+      };
+
+      sendNetMsg({
+        type: 'NEW_QUESTION',
+        question: activeQuestion,
+        questionNum: questionInRound,
+        category: currentCategory
+      });
+
+      startQuestionPhase();
+    }
+
+    function startQuestionPhase() {
+      mySelectedAnswer = null;
+      oppSelectedAnswer = null;
+      timeLeft = 15;
+
+      showView("viewQuestion");
+
+      // Update UI Header Score
+      document.getElementById("myScoreName").innerText = myNickname;
+      document.getElementById("oppScoreName").innerText = oppNickname;
+      document.getElementById("myScoreVal").innerText = myScore;
+      document.getElementById("oppScoreVal").innerText = oppScore;
+
+      document.getElementById("gameRoundText").innerText = `${currentRound}/3`;
+      document.getElementById("gameQuestionText").innerText = `${questionInRound}/3`;
+      document.getElementById("questionCategoryTag").innerText = currentCategory;
+      document.getElementById("questionText").innerText = activeQuestion.questionText;
+
+      document.getElementById("oppStatusBadge").innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> ${oppNickname} überlegt...`;
+      document.getElementById("answerStatusMessage").classList.add("hidden");
+
+      // Render Options
+      const optionsGrid = document.getElementById("optionsGrid");
+      optionsGrid.innerHTML = "";
+
+      activeQuestion.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.id = `opt-btn-${idx}`;
+        btn.className = "p-4 rounded-2xl glass-panel text-left font-semibold text-sm hover:border-sky-400 hover:bg-sky-50 transition btn-bounce flex items-center justify-between border border-slate-200 text-slate-800";
+
+        btn.innerHTML = `
+          <span>${optText}</span>
+          <span class="w-6 h-6 rounded-full border border-slate-300 flex items-center justify-center text-xs text-slate-500 font-mono">${String.fromCharCode(65 + idx)}</span>
+        `;
+
+        btn.onclick = () => submitAnswer(idx);
+        optionsGrid.appendChild(btn);
+      });
+
+      // Start Countdown Timer
+      clearInterval(timerInterval);
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerUI();
+        playSound('tick');
+
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          if (mySelectedAnswer === null) {
+            submitAnswer(-1); // Timeout penalty
+          }
+        }
+      }, 1000);
+
+      // Trigger AI Answer simulation if in singleplayer
+      if (isSinglePlayer) {
+        scheduleAIAnswer();
+      }
+    }
+
+    function updateTimerUI() {
+      document.getElementById("timerDisplay").innerText = `${timeLeft}s`;
+      const pct = (timeLeft / 15) * 100;
+      document.getElementById("timerProgressBar").style.width = `${pct}%`;
+    }
+
+    function submitAnswer(index) {
+      if (mySelectedAnswer !== null) return; // already answered
+      mySelectedAnswer = index;
+
+      playSound('click');
+
+      // Disable all option buttons visually
+      activeQuestion.options.forEach((_, idx) => {
+        const btn = document.getElementById(`opt-btn-${idx}`);
+        if (btn) {
+          btn.disabled = true;
+          btn.classList.add("opacity-50", "cursor-not-allowed");
+          if (idx === index) {
+            btn.classList.remove("opacity-50");
+            btn.classList.add("border-sky-500", "bg-sky-100");
+          }
+        }
+      });
+
+      document.getElementById("answerStatusMessage").classList.remove("hidden");
+
+      // Send to opponent
+      sendNetMsg({
+        type: 'SUBMIT_ANSWER',
+        answerIndex: index
+      });
+
+      if (isHost && oppSelectedAnswer !== null) {
+        evaluateAnswers();
+      }
+    }
+
+    function evaluateAnswers() {
+      clearInterval(timerInterval);
+      clearTimeout(aiTimerTimeout);
+
+      const correctIdx = activeQuestion.correctIndex;
+      let hostPoints = 0;
+      let guestPoints = 0;
+
+      // Calculate score points (Speed bonus if fast)
+      if (mySelectedAnswer === correctIdx) {
+        hostPoints = 100 + (timeLeft * 5);
+      }
+      if (oppSelectedAnswer === correctIdx) {
+        guestPoints = 100 + (timeLeft * 5);
+      }
+
+      myScore += hostPoints;
+      oppScore += guestPoints;
+
+      if (!isSinglePlayer) {
+        sendNetMsg({
+          type: 'REVEAL_RESULTS',
+          correctIndex: correctIdx,
+          oppAnswer: mySelectedAnswer,
+          myScore: oppScore,
+          yourScore: myScore
+        });
+      }
+
+      revealQuestionAnswer(correctIdx);
+    }
+
+    function revealQuestionAnswer(correctIdx) {
+      clearInterval(timerInterval);
+      clearTimeout(aiTimerTimeout);
+
+      // Sound feedback
+      if (mySelectedAnswer === correctIdx) {
+        playSound('correct');
+      } else {
+        playSound('wrong');
+      }
+
+      // Highlight options
+      activeQuestion.options.forEach((_, idx) => {
+        const btn = document.getElementById(`opt-btn-${idx}`);
+        if (btn) {
+          btn.disabled = true;
+
+          if (idx === correctIdx) {
+            // Correct answer GREEN
+            btn.className = "p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-emerald-800 font-bold text-sm flex items-center justify-between";
+            btn.innerHTML += `<span class="text-lg" aria-hidden="true">✅</span>`;
+          } else if (idx === mySelectedAnswer) {
+            // Wrong selected answer RED
+            btn.className = "p-4 rounded-2xl bg-rose-50 border-2 border-rose-500 text-rose-800 font-bold text-sm flex items-center justify-between";
+            btn.innerHTML += `<span class="text-lg" aria-hidden="true">❌</span>`;
+          }
+        }
+      });
+
+      // Update Header Scores
+      document.getElementById("myScoreVal").innerText = myScore;
+      document.getElementById("oppScoreVal").innerText = oppScore;
+
+      // Advance after 3.2 seconds
+      setTimeout(() => {
+        if (isHost) {
+          advanceGameFlow();
+        }
+      }, 3200);
+    }
+
+    function advanceGameFlow() {
+      questionInRound++;
+
+      if (questionInRound <= 3) {
+        // Next question in current category
+        prepareAndSendQuestion();
+      } else {
+        // Round ended
+        currentRound++;
+        if (currentRound <= 3) {
+          triggerCategorySelection();
+        } else {
+          // Game Over!
+          sendNetMsg({
+            type: 'GAME_OVER',
+            myScore: oppScore,
+            yourScore: myScore
+          });
+          showGameOverView();
+        }
+      }
+    }
+
+    function showGameOverView() {
+      showView("viewGameOver");
+
+      document.getElementById("finalMyName").innerText = myNickname;
+      document.getElementById("finalOppName").innerText = oppNickname;
+      document.getElementById("finalMyScore").innerText = myScore;
+      document.getElementById("finalOppScore").innerText = oppScore;
+
+      const title = document.getElementById("winnerText");
+      const icon = document.getElementById("victoryIcon");
+
+      if (myScore > oppScore) {
+        title.innerText = "🎉 Unschlagbarer Sieg!";
+        title.className = "text-2xl font-black text-emerald-600";
+        icon.innerText = "🏆";
+        playSound('correct');
+      } else if (oppScore > myScore) {
+        title.innerText = "Knappe Niederlage!";
+        title.className = "text-2xl font-black text-rose-600";
+        icon.innerText = "🥈";
+        playSound('wrong');
+      } else {
+        title.innerText = "Unentschieden!";
+        title.className = "text-2xl font-black text-amber-600";
+        icon.innerText = "🤝";
+      }
+    }
+
+    function restartLobby() {
+      playSound('click');
+      clearTimeout(aiTimerTimeout);
+      clearInterval(timerInterval);
+      if (peer) peer.destroy();
+      showView("viewLobby");
+    }
+
+    /* ====================================================================
+     * QR-CODES: App-Link & direkter Raum-Beitritt (rein lokal im Browser
+     * erzeugt, kein externer QR-API-Aufruf, DSGVO-konform)
+     * ==================================================================== */
+    function getAppBaseUrl() {
+      // Ohne Query-String/Hash, damit alte Raumcodes nie mitkopiert werden
+      return window.location.origin + window.location.pathname;
+    }
+
+    // Als lokale Datei (file://) geöffnet, ist die Adresse nur auf diesem Gerät gültig -
+    // ein QR-Code wäre dann für andere Handys nutzlos. Erst nach Hosting auf einem
+    // erreichbaren Server (Schulserver, GitHub Pages, ...) funktionieren die QR-Codes.
+    function isHostedOnline() {
+      return window.location.protocol === "http:" || window.location.protocol === "https:";
+    }
+
+    function renderAppQrCode() {
+      const container = document.getElementById("appQrCode");
+      if (!container) return;
+      container.innerHTML = "";
+      if (!isHostedOnline()) {
+        container.innerHTML = `<p class="text-[11px] text-amber-600 font-semibold max-w-[160px]">QR-Code erst verfügbar, sobald die Seite online (http/https) gehostet wird.</p>`;
+        return;
+      }
+      new QRCode(container, {
+        text: getAppBaseUrl(),
+        width: 120,
+        height: 120,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    function renderRoomQrCode(code) {
+      const container = document.getElementById("roomQrCode");
+      if (!container) return;
+      container.innerHTML = "";
+      if (!isHostedOnline()) {
+        container.innerHTML = `<p class="text-[11px] text-amber-600 font-semibold max-w-[180px]">QR-Beitritt erst verfügbar, sobald die Seite online (http/https) gehostet wird. Bitte Code manuell weitergeben.</p>`;
+        return;
+      }
+      new QRCode(container, {
+        text: `${getAppBaseUrl()}?room=${code}`,
+        width: 140,
+        height: 140,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    function checkRoomLinkInUrl() {
+      const roomParam = new URLSearchParams(window.location.search).get("room");
+      if (!roomParam) return;
+      document.getElementById("joinCodeInput").value = roomParam.toUpperCase();
+      showToast(`Raumcode ${roomParam.toUpperCase()} erkannt – Namen eingeben und beitreten!`);
+      document.getElementById("nicknameInput").focus();
+    }
+
+    renderAppQrCode();
+    checkRoomLinkInUrl();
+
+    /* Auto-focus code input on upper case */
+    document.getElementById("joinCodeInput").addEventListener("input", (e) => {
+      e.target.value = e.target.value.toUpperCase();
+    });
+  </script>
+</body>
+</html>

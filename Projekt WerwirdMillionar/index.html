@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wer wird Millionär? – Mathe 8. Klasse</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Fredoka', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: radial-gradient(ellipse at top, #0a1240 0%, #02021a 60%, #000010 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            user-select: none;
+        }
+        .text-shadow-gold {
+            text-shadow: 0 0 10px rgba(255, 204, 0, 0.6), 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        .answer-btn {
+            transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+        .answer-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+        .answer-btn:disabled {
+            cursor: not-allowed;
+        }
+        .ladder-row {
+            transition: background 0.3s ease, transform 0.3s ease;
+        }
+        .ladder-current {
+            background: linear-gradient(90deg, #ffcc00, #ff9900);
+            color: #1a1200;
+            transform: scale(1.05);
+            box-shadow: 0 0 18px rgba(255, 204, 0, 0.6);
+        }
+        .ladder-passed {
+            color: #ffcc00;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 10px rgba(255,204,0,0.4); }
+            50% { box-shadow: 0 0 25px rgba(255,204,0,0.85); }
+        }
+        .pulse-glow {
+            animation: pulseGlow 1.4s ease-in-out infinite;
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0a0b2e; }
+        ::-webkit-scrollbar-thumb { background: #ffcc00; border-radius: 4px; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen font-sans p-2 md:p-4">
+    <a href="../index.html" style="position:fixed;top:12px;left:12px;z-index:9999;background:rgba(15,23,42,0.85);color:#fff;padding:8px 14px;border-radius:999px;font-family:sans-serif;font-size:14px;text-decoration:none;border:1px solid rgba(255,255,255,0.25);box-shadow:0 2px 8px rgba(0,0,0,0.3);">← Menü</a>
+
+    <!-- Header -->
+    <header class="flex flex-wrap justify-between items-center bg-black/40 backdrop-blur border border-yellow-500/30 rounded-2xl p-3 md:p-4 mb-4 gap-3 shadow-xl">
+        <div class="flex items-center space-x-3">
+            <span class="text-3xl md:text-4xl">💎</span>
+            <div>
+                <h1 class="font-display text-xl md:text-3xl font-bold text-yellow-400 tracking-wide text-shadow-gold">
+                    WER WIRD MILLIONÄR?
+                </h1>
+                <p class="text-xs md:text-sm text-blue-200 font-medium">
+                    Mathe-Edition • 8. Klasse • LehrplanPLUS Gymnasium Bayern
+                </p>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <button onclick="toggleAudio()" id="audioBtn" class="flex items-center space-x-1.5 px-3 py-2 bg-blue-900/60 hover:bg-blue-800 border border-blue-400/40 rounded-xl text-xs md:text-sm font-semibold transition">
+                <span id="audioIcon">🔊</span> <span id="audioText">Ton An</span>
+            </button>
+            <button onclick="openTeacherSheet()" class="flex items-center space-x-1.5 px-3 py-2 bg-purple-900/60 hover:bg-purple-800 border border-purple-400/40 rounded-xl text-xs md:text-sm font-semibold transition">
+                <span>📑</span> <span>Spickzettel</span>
+            </button>
+            <button onclick="confirmReset()" class="flex items-center space-x-1.5 px-3 py-2 bg-red-900/60 hover:bg-red-800 border border-red-400/40 rounded-xl text-xs md:text-sm font-semibold transition">
+                <span>🔄</span> <span>Neu</span>
+            </button>
+            <button onclick="toggleFullscreen()" class="flex items-center space-x-1.5 px-3 py-2 bg-yellow-600/60 hover:bg-yellow-500 border border-yellow-400/40 rounded-xl text-xs md:text-sm font-semibold transition">
+                <span>⛶</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow w-full max-w-6xl mx-auto">
+
+        <!-- START SCREEN -->
+        <div id="startScreen" class="flex flex-col items-center justify-center text-center py-16 px-4">
+            <span class="text-6xl mb-4">💰</span>
+            <h2 class="font-display text-2xl md:text-4xl font-extrabold text-yellow-400 text-shadow-gold mb-3">
+                Bist du bereit, Millionär zu werden?
+            </h2>
+            <p class="text-blue-200 max-w-xl mb-6">
+                15 Fragen aus der Mathematik der 8. Klasse (Gymnasium Bayern) – von leicht bis richtig knifflig.
+                Bei jeder falschen Antwort verlierst du alles außer deinem zuletzt erreichten Sicherheitsbetrag.
+            </p>
+            <div class="mb-6 w-full max-w-sm">
+                <label class="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-1">Name des Kandidaten / der Kandidatin (optional)</label>
+                <input type="text" id="candidateNameInput" placeholder="z. B. Alex" class="w-full text-center p-3 bg-slate-900/80 border border-yellow-500/40 rounded-xl text-white placeholder-slate-500 outline-none focus:border-yellow-400">
+            </div>
+            <button onclick="startGame()" class="px-8 py-4 bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-slate-950 font-extrabold text-lg rounded-2xl shadow-xl transition transform hover:scale-105">
+                🎬 Spiel starten
+            </button>
+        </div>
+
+        <!-- GAME SCREEN -->
+        <div id="gameScreen" class="hidden flex-col lg:flex-row gap-4">
+            <div class="flex-1 flex flex-col gap-4">
+
+                <!-- Question Box -->
+                <div class="bg-black/50 backdrop-blur border-2 border-yellow-500/50 rounded-3xl p-5 md:p-6 shadow-2xl">
+                    <div class="flex items-center justify-between mb-3">
+                        <span id="levelBadge" class="px-3 py-1 bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 rounded-full text-xs md:text-sm font-bold uppercase tracking-wider">
+                            Frage 1 von 15
+                        </span>
+                        <span id="valueBadge" class="px-3 py-1 bg-blue-600/30 text-blue-100 border border-blue-400/40 rounded-full text-xs md:text-sm font-extrabold">
+                            50 €
+                        </span>
+                    </div>
+                    <div id="questionText" class="text-lg md:text-2xl font-semibold text-white leading-relaxed min-h-[4rem]">
+                        Fragetext lädt...
+                    </div>
+                </div>
+
+                <!-- Answers 2x2 -->
+                <div id="answersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- 4 answer buttons rendered by JS -->
+                </div>
+
+                <!-- Joker Row -->
+                <div class="flex flex-wrap items-center justify-center gap-3 bg-black/30 border border-blue-800/50 rounded-2xl p-3">
+                    <span class="text-xs font-bold text-blue-200 uppercase tracking-wider mr-1">Joker:</span>
+                    <button id="jokerFifty" onclick="useJokerFifty()" class="px-4 py-2 bg-indigo-800/70 hover:bg-indigo-700 border border-indigo-400/40 rounded-xl text-sm font-bold transition">
+                        50:50
+                    </button>
+                    <button id="jokerAudience" onclick="useJokerAudience()" class="px-4 py-2 bg-indigo-800/70 hover:bg-indigo-700 border border-indigo-400/40 rounded-xl text-sm font-bold transition">
+                        👥 Publikum
+                    </button>
+                    <button id="jokerPhone" onclick="useJokerPhone()" class="px-4 py-2 bg-indigo-800/70 hover:bg-indigo-700 border border-indigo-400/40 rounded-xl text-sm font-bold transition">
+                        📞 Telefon
+                    </button>
+                </div>
+
+                <!-- Joker Result Panel -->
+                <div id="jokerPanel" class="hidden bg-slate-900/80 border border-indigo-500/40 rounded-2xl p-4">
+                    <div id="jokerPanelContent"></div>
+                </div>
+
+                <!-- Action Row -->
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button id="lockBtn" onclick="lockAnswer()" disabled class="px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold rounded-xl text-base shadow-lg transition">
+                        ✅ Antwort sperren
+                    </button>
+                    <button id="continueBtn" onclick="nextQuestion()" class="hidden px-6 py-3 bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-slate-950 font-extrabold rounded-xl text-base shadow-lg transition">
+                        ➡️ Nächste Frage
+                    </button>
+                    <button id="giveUpBtn" onclick="giveUp()" class="px-6 py-3 bg-red-900/70 hover:bg-red-800 border border-red-500/40 text-red-100 font-bold rounded-xl text-sm transition">
+                        🏳️ Aufgeben & Geld mitnehmen
+                    </button>
+                </div>
+            </div>
+
+            <!-- Money Ladder -->
+            <aside class="lg:w-64 bg-black/40 border border-yellow-500/30 rounded-3xl p-3 md:p-4 shadow-2xl">
+                <div class="text-center text-xs font-bold text-yellow-400 uppercase tracking-widest mb-2">Gewinnstufen</div>
+                <div id="ladderList" class="flex flex-col-reverse gap-1"></div>
+            </aside>
+        </div>
+
+        <!-- END SCREEN -->
+        <div id="endScreen" class="hidden flex flex-col items-center justify-center text-center py-16 px-4">
+            <span id="endEmoji" class="text-7xl mb-4">🏆</span>
+            <h2 id="endTitle" class="font-display text-2xl md:text-4xl font-extrabold text-yellow-400 text-shadow-gold mb-3">
+                Ergebnis
+            </h2>
+            <p id="endText" class="text-blue-200 max-w-xl mb-2 text-lg">
+                ...
+            </p>
+            <div id="endAmount" class="text-3xl md:text-5xl font-extrabold text-emerald-400 my-6">
+                0 €
+            </div>
+            <button onclick="restartGame()" class="px-8 py-4 bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-slate-950 font-extrabold text-lg rounded-2xl shadow-xl transition transform hover:scale-105">
+                🔄 Neue Runde
+            </button>
+        </div>
+    </main>
+
+    <footer class="mt-4 text-center text-xs text-blue-300/70 py-2">
+        Bayerischer LehrplanPLUS • Gymnasium Jgst. 8 (Mathematik) • Wer-wird-Millionär-Edition
+    </footer>
+
+    <!-- Modal: Teacher Cheat-Sheet -->
+    <div id="teacherSheetModal" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 hidden flex items-center justify-center p-4 md:p-8">
+        <div class="bg-slate-900 border border-purple-500/40 rounded-3xl max-w-3xl w-full p-6 md:p-8 shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="flex justify-between items-center mb-4 border-b border-slate-800 pb-3">
+                <h2 class="font-display text-2xl font-bold text-purple-300 flex items-center gap-2">
+                    📑 Lehrer-Spickzettel: Alle Fragen & Lösungen
+                </h2>
+                <button onclick="closeTeacherSheet()" class="text-gray-400 hover:text-white text-2xl font-bold px-2">✕</button>
+            </div>
+            <div class="overflow-y-auto flex-grow pr-2 space-y-3" id="teacherSheetContent"></div>
+            <div class="mt-4 pt-3 border-t border-slate-800 flex justify-end">
+                <button onclick="closeTeacherSheet()" class="px-6 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl text-sm">
+                    Schließen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Reset Confirmation -->
+    <div id="resetModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-red-500/40 rounded-3xl max-w-md w-full p-6 shadow-2xl text-center">
+            <span class="text-4xl block mb-2">🔄</span>
+            <h2 class="font-display text-2xl font-bold text-yellow-400 mb-2">Neue Runde starten?</h2>
+            <p class="text-blue-200 text-sm mb-6">Die aktuelle Runde wird abgebrochen und der Fortschritt geht verloren.</p>
+            <div class="flex justify-center gap-3">
+                <button onclick="closeResetModal()" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-gray-300 rounded-xl text-sm font-semibold">Abbrechen</button>
+                <button onclick="executeReset()" class="px-5 py-2.5 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl text-sm shadow">Ja, neu starten</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ===================== SOUND ENGINE ===================== */
+        class SoundEngine {
+            constructor() { this.ctx = null; this.muted = false; }
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) this.ctx = new AudioContext();
+                }
+            }
+            playTone(freq, type = 'sine', duration = 0.2, startDelay = 0, vol = 0.15) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                setTimeout(() => {
+                    try {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = type;
+                        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start();
+                        osc.stop(this.ctx.currentTime + duration);
+                    } catch (e) {}
+                }, startDelay * 1000);
+            }
+            playClick() { this.playTone(700, 'sine', 0.06, 0); }
+            playSelect() { this.playTone(500, 'triangle', 0.1, 0); }
+            playSuspense() {
+                for (let i = 0; i < 6; i++) {
+                    this.playTone(200 + i * 40, 'sine', 0.15, i * 0.2, 0.08);
+                }
+            }
+            playCorrect() {
+                this.playTone(523.25, 'triangle', 0.15, 0);
+                this.playTone(659.25, 'triangle', 0.15, 0.12);
+                this.playTone(783.99, 'triangle', 0.15, 0.24);
+                this.playTone(1046.50, 'triangle', 0.35, 0.36);
+            }
+            playWrong() {
+                this.playTone(220, 'sawtooth', 0.25, 0);
+                this.playTone(160, 'sawtooth', 0.4, 0.2);
+            }
+            playJoker() {
+                this.playTone(880, 'square', 0.08, 0);
+                this.playTone(1100, 'square', 0.1, 0.09);
+            }
+            playMillion() {
+                [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+                    this.playTone(f, 'triangle', 0.4, i * 0.15, 0.18);
+                });
+            }
+        }
+        const sound = new SoundEngine();
+
+        function toggleAudio() {
+            sound.muted = !sound.muted;
+            document.getElementById('audioIcon').innerText = sound.muted ? '🔇' : '🔊';
+            document.getElementById('audioText').innerText = sound.muted ? 'Stumm' : 'Ton An';
+        }
+
+        /* ===================== GAME DATA ===================== */
+        /* 15 Fragen zur Mathematik der 8. Jahrgangsstufe (LehrplanPLUS Gymnasium Bayern),
+           aufsteigend schwieriger. options[correct] ist die richtige Antwort. */
+        const questions = [
+            { q: "Was ist 7 · 8?", options: ["54", "56", "58", "64"], correct: 1 },
+            { q: "Welches Symbol steht für „ist ungefähr gleich\"?", options: ["≈", "≠", "≤", "∞"], correct: 0 },
+            { q: "Eine lineare Funktion hat die Form y = m·x + t. Wie nennt man t?", options: ["Steigung", "y-Achsenabschnitt", "Nullstelle", "Definitionsbereich"], correct: 1 },
+            { q: "Löse die Gleichung: 3x = 12", options: ["x = 3", "x = 4", "x = 9", "x = 36"], correct: 1 },
+            { q: "Welchen Wert hat π gerundet auf zwei Nachkommastellen?", options: ["3,41", "3,14", "3,12", "3,16"], correct: 1 },
+            { q: "Kürze den Bruchterm 6x / (8x²) vollständig (x≠0).", options: ["3 / (4x)", "3x / 4", "6 / (8x)", "4 / (3x)"], correct: 0 },
+            { q: "Welche Gerade hat die Steigung m=-2 und geht durch den Punkt (0|5)?", options: ["y = -2x + 5", "y = 2x + 5", "y = -2x - 5", "y = 5x - 2"], correct: 0 },
+            { q: "Wie lautet die senkrechte Asymptote (Polstelle) der Funktion f(x) = 3/(x-4)?", options: ["x = 3", "x = -4", "x = 4", "y = 4"], correct: 2 },
+            { q: "Ein Würfel wird geworfen. Wie groß ist die Wahrscheinlichkeit für eine durch 3 teilbare Augenzahl?", options: ["1/6", "1/3", "1/2", "2/3"], correct: 1 },
+            { q: "Löse das lineare Gleichungssystem: x + y = 10 und x - y = 2", options: ["x=6, y=4", "x=4, y=6", "x=5, y=5", "x=8, y=2"], correct: 0 },
+            { q: "Berechne den Flächeninhalt eines Kreises mit Radius r=4 cm (π ≈ 3,14).", options: ["12,56 cm²", "25,12 cm²", "50,24 cm²", "100,48 cm²"], correct: 2 },
+            { q: "Wie lautet die waagrechte Asymptote der Funktion f(x) = 2/(x+1) + 3?", options: ["y = 2", "y = 3", "x = -1", "y = -1"], correct: 1 },
+            { q: "Löse die Bruchgleichung: 3/x = 1/2 (x≠0)", options: ["x = 1,5", "x = 6", "x = 1/6", "x = 2/3"], correct: 1 },
+            { q: "Ein Zylinder hat Radius r=3 cm und Höhe h=10 cm. Berechne sein Volumen (π ≈ 3,14).", options: ["94,2 cm³", "188,4 cm³", "282,6 cm³", "376,8 cm³"], correct: 2 },
+            { q: "Ein Zylinder hat die Mantelfläche M = 150,72 cm² und die Höhe h=8 cm (π ≈ 3,14). Wie groß ist der Radius r? (M = 2·π·r·h)", options: ["r = 2 cm", "r = 2,5 cm", "r = 3 cm", "r = 4 cm"], correct: 2 }
+        ];
+
+        const ladder = [50, 100, 200, 300, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 125000, 500000, 1000000];
+        const safetyNetLevels = [5, 10]; // 1-indexierte Stufen, bei denen der Betrag garantiert ist
+
+        function formatMoney(n) {
+            return n.toLocaleString('de-DE') + ' €';
+        }
+
+        /* ===================== GAME STATE ===================== */
+        let state = {
+            level: 1,          // 1-indexierte aktuelle Frage (1-15)
+            bankedAmount: 0,    // sicher gewonnener Betrag (Wert der letzten richtig beantworteten Frage)
+            selected: null,     // Index (0-3) der ausgewählten Antwort
+            locked: false,
+            removedOptions: [], // durch 50:50 entfernte Indizes
+            jokers: { fifty: true, audience: true, phone: true },
+            candidateName: ""
+        };
+
+        /* ===================== FLOW ===================== */
+        function startGame() {
+            const nameInput = document.getElementById('candidateNameInput');
+            state = {
+                level: 1,
+                bankedAmount: 0,
+                selected: null,
+                locked: false,
+                removedOptions: [],
+                jokers: { fifty: true, audience: true, phone: true },
+                candidateName: nameInput.value.trim() || 'Kandidat/in'
+            };
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            document.getElementById('gameScreen').classList.add('flex');
+            resetJokerButtons();
+            renderLadder();
+            loadQuestion();
+            sound.playClick();
+        }
+
+        function loadQuestion() {
+            const q = questions[state.level - 1];
+            state.selected = null;
+            state.locked = false;
+            state.removedOptions = [];
+
+            document.getElementById('levelBadge').textContent = `Frage ${state.level} von 15`;
+            document.getElementById('valueBadge').textContent = formatMoney(ladder[state.level - 1]);
+            document.getElementById('questionText').textContent = q.q;
+
+            document.getElementById('jokerPanel').classList.add('hidden');
+            document.getElementById('continueBtn').classList.add('hidden');
+            document.getElementById('giveUpBtn').classList.remove('hidden');
+            const lockBtn = document.getElementById('lockBtn');
+            lockBtn.disabled = true;
+            lockBtn.classList.remove('hidden');
+
+            renderAnswers();
+            renderLadder();
+        }
+
+        function renderAnswers() {
+            const q = questions[state.level - 1];
+            const grid = document.getElementById('answersGrid');
+            grid.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                const isRemoved = state.removedOptions.includes(idx);
+                btn.className = 'answer-btn text-left px-5 py-4 rounded-2xl border-2 font-semibold text-sm md:text-base flex items-center gap-3 ' +
+                    (isRemoved
+                        ? 'bg-slate-900/40 border-slate-800 text-slate-700 opacity-30 cursor-not-allowed'
+                        : 'bg-gradient-to-r from-blue-800 to-blue-900 border-blue-400/50 text-white hover:border-yellow-400');
+                btn.id = `ansBtn${idx}`;
+                btn.disabled = isRemoved;
+                btn.innerHTML = `<span class="w-7 h-7 flex-shrink-0 rounded-full bg-black/30 border border-white/30 flex items-center justify-center font-bold text-xs">${letters[idx]}</span><span>${opt}</span>`;
+                if (!isRemoved) {
+                    btn.onclick = () => selectAnswer(idx);
+                }
+                grid.appendChild(btn);
+            });
+        }
+
+        function selectAnswer(idx) {
+            if (state.locked) return;
+            state.selected = idx;
+            sound.playSelect();
+            [0, 1, 2, 3].forEach(i => {
+                const btn = document.getElementById(`ansBtn${i}`);
+                if (!btn || state.removedOptions.includes(i)) return;
+                if (i === idx) {
+                    btn.classList.remove('from-blue-800', 'to-blue-900', 'border-blue-400/50', 'text-white');
+                    btn.classList.add('from-amber-500', 'to-amber-600', 'border-yellow-300', 'text-slate-950', 'pulse-glow');
+                } else {
+                    btn.classList.remove('from-amber-500', 'to-amber-600', 'border-yellow-300', 'text-slate-950', 'pulse-glow');
+                    btn.classList.add('from-blue-800', 'to-blue-900', 'border-blue-400/50', 'text-white');
+                }
+            });
+            document.getElementById('lockBtn').disabled = false;
+        }
+
+        function lockAnswer() {
+            if (state.selected === null || state.locked) return;
+            state.locked = true;
+            document.getElementById('lockBtn').disabled = true;
+            document.getElementById('giveUpBtn').classList.add('hidden');
+            [0, 1, 2, 3].forEach(i => {
+                const btn = document.getElementById(`ansBtn${i}`);
+                if (btn) btn.disabled = true;
+            });
+            sound.playSuspense();
+            setTimeout(revealAnswer, 1500);
+        }
+
+        function revealAnswer() {
+            const q = questions[state.level - 1];
+            const correctBtn = document.getElementById(`ansBtn${q.correct}`);
+            if (correctBtn) {
+                correctBtn.classList.remove('from-blue-800', 'to-blue-900', 'from-amber-500', 'to-amber-600', 'border-blue-400/50', 'border-yellow-300', 'pulse-glow', 'text-slate-950');
+                correctBtn.classList.add('bg-gradient-to-r', 'from-emerald-500', 'to-emerald-600', 'border-emerald-300', 'text-white');
+            }
+
+            const wasCorrect = state.selected === q.correct;
+            if (!wasCorrect) {
+                const wrongBtn = document.getElementById(`ansBtn${state.selected}`);
+                if (wrongBtn) {
+                    wrongBtn.classList.remove('from-amber-500', 'to-amber-600', 'border-yellow-300', 'pulse-glow', 'text-slate-950');
+                    wrongBtn.classList.add('bg-gradient-to-r', 'from-red-600', 'to-red-700', 'border-red-300', 'text-white');
+                }
+            }
+
+            if (wasCorrect) {
+                sound.playCorrect();
+                state.bankedAmount = ladder[state.level - 1];
+                renderLadder();
+                if (state.level === 15) {
+                    setTimeout(() => showEndScreen(true, false), 1200);
+                } else {
+                    document.getElementById('continueBtn').classList.remove('hidden');
+                }
+            } else {
+                sound.playWrong();
+                setTimeout(() => showEndScreen(false, false), 1500);
+            }
+        }
+
+        function nextQuestion() {
+            state.level++;
+            sound.playClick();
+            loadQuestion();
+        }
+
+        function giveUp() {
+            sound.playClick();
+            showEndScreen(false, true);
+        }
+
+        function showEndScreen(won, gaveUp) {
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('flex');
+            document.getElementById('endScreen').classList.remove('hidden');
+
+            const emoji = document.getElementById('endEmoji');
+            const title = document.getElementById('endTitle');
+            const text = document.getElementById('endText');
+            const amountEl = document.getElementById('endAmount');
+
+            if (won) {
+                emoji.textContent = '🏆';
+                title.textContent = `Glückwunsch, ${state.candidateName}!`;
+                text.textContent = 'Alle 15 Fragen richtig beantwortet – du bist MILLIONÄR!';
+                amountEl.textContent = formatMoney(1000000);
+                sound.playMillion();
+                startFireworks();
+            } else if (gaveUp) {
+                emoji.textContent = '🏳️';
+                title.textContent = `${state.candidateName} hat aufgegeben`;
+                text.textContent = `Du hast bei Frage ${state.level} von 15 aufgehört und nimmst deinen sicheren Gewinn mit.`;
+                amountEl.textContent = formatMoney(state.bankedAmount);
+            } else {
+                emoji.textContent = '💥';
+                title.textContent = `Leider falsch, ${state.candidateName}!`;
+                const q = questions[state.level - 1];
+                text.textContent = `Die richtige Antwort war: „${q.options[q.correct]}\". Du gehst mit deinem letzten sicheren Betrag nach Hause.`;
+                amountEl.textContent = formatMoney(state.bankedAmount);
+            }
+        }
+
+        function restartGame() {
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+            const canvas = document.getElementById('fireworksCanvas');
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        /* ===================== MONEY LADDER ===================== */
+        function renderLadder() {
+            const list = document.getElementById('ladderList');
+            list.innerHTML = '';
+            ladder.forEach((amount, idx) => {
+                const levelNum = idx + 1;
+                const row = document.createElement('div');
+                const isCurrent = levelNum === state.level;
+                const isPassed = levelNum < state.level;
+                const isSafety = safetyNetLevels.includes(levelNum);
+
+                row.className = 'ladder-row flex items-center justify-between px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold ' +
+                    (isCurrent ? 'ladder-current' : isPassed ? 'ladder-passed bg-white/5' : 'text-blue-200/70');
+
+                row.innerHTML = `
+                    <span>${levelNum}${isSafety ? ' 🛡️' : ''}</span>
+                    <span>${formatMoney(amount)}</span>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        /* ===================== JOKER: 50:50 ===================== */
+        function useJokerFifty() {
+            if (!state.jokers.fifty || state.locked) return;
+            state.jokers.fifty = false;
+            document.getElementById('jokerFifty').disabled = true;
+            document.getElementById('jokerFifty').classList.add('opacity-30', 'cursor-not-allowed');
+            sound.playJoker();
+
+            const q = questions[state.level - 1];
+            const wrongIndices = [0, 1, 2, 3].filter(i => i !== q.correct && !state.removedOptions.includes(i));
+            // Zwei falsche Antworten zufällig entfernen
+            for (let i = wrongIndices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [wrongIndices[i], wrongIndices[j]] = [wrongIndices[j], wrongIndices[i]];
+            }
+            state.removedOptions.push(wrongIndices[0], wrongIndices[1]);
+            renderAnswers();
+
+            showJokerPanel(`<div class="text-indigo-200"><b>50:50-Joker:</b> Zwei falsche Antworten wurden entfernt. Es bleiben nur noch zwei Möglichkeiten übrig!</div>`);
+        }
+
+        /* ===================== JOKER: PUBLIKUM ===================== */
+        function useJokerAudience() {
+            if (!state.jokers.audience || state.locked) return;
+            state.jokers.audience = false;
+            document.getElementById('jokerAudience').disabled = true;
+            document.getElementById('jokerAudience').classList.add('opacity-30', 'cursor-not-allowed');
+            sound.playJoker();
+
+            const q = questions[state.level - 1];
+            const letters = ['A', 'B', 'C', 'D'];
+            const visibleIndices = [0, 1, 2, 3].filter(i => !state.removedOptions.includes(i));
+
+            // Gewichtete Zufallsverteilung: richtige Antwort bekommt die Mehrheit
+            let raw = visibleIndices.map(i => i === q.correct ? (45 + Math.random() * 25) : (Math.random() * 20));
+            const sum = raw.reduce((a, b) => a + b, 0);
+            let percents = raw.map(v => Math.round((v / sum) * 100));
+            // Rundungsdifferenz auf die richtige Antwort ausgleichen
+            const diff = 100 - percents.reduce((a, b) => a + b, 0);
+            const correctPos = visibleIndices.indexOf(q.correct);
+            percents[correctPos] += diff;
+
+            let bars = visibleIndices.map((optIdx, i) => `
+                <div class="flex items-center gap-2 mb-1.5">
+                    <span class="w-5 text-xs font-bold text-indigo-200">${letters[optIdx]}</span>
+                    <div class="flex-grow bg-slate-800 rounded-full h-4 overflow-hidden">
+                        <div class="bg-gradient-to-r from-indigo-400 to-indigo-600 h-4 rounded-full flex items-center justify-end pr-1.5 text-[10px] font-bold" style="width:${percents[i]}%">${percents[i]}%</div>
+                    </div>
+                </div>
+            `).join('');
+
+            showJokerPanel(`<div class="text-indigo-200 mb-2"><b>👥 Publikumsjoker:</b> So hat die Klasse abgestimmt:</div>${bars}`);
+        }
+
+        /* ===================== JOKER: TELEFON ===================== */
+        function useJokerPhone() {
+            if (!state.jokers.phone || state.locked) return;
+            state.jokers.phone = false;
+            document.getElementById('jokerPhone').disabled = true;
+            document.getElementById('jokerPhone').classList.add('opacity-30', 'cursor-not-allowed');
+            sound.playJoker();
+
+            const q = questions[state.level - 1];
+            const letters = ['A', 'B', 'C', 'D'];
+            const confidence = 60 + Math.floor(Math.random() * 31); // 60-90%
+
+            showJokerPanel(`
+                <div class="text-indigo-200"><b>📞 Telefonjoker:</b></div>
+                <div class="mt-2 bg-slate-950/60 border border-indigo-500/30 rounded-xl p-3 italic text-sm text-indigo-100">
+                    „Hmm, lass mich überlegen... Ich bin mir zu ${confidence}% sicher: Es ist Antwort <b>${letters[q.correct]}) ${q.options[q.correct]}</b>!"
+                </div>
+            `);
+        }
+
+        function showJokerPanel(html) {
+            const panel = document.getElementById('jokerPanel');
+            document.getElementById('jokerPanelContent').innerHTML = html;
+            panel.classList.remove('hidden');
+        }
+
+        function resetJokerButtons() {
+            ['jokerFifty', 'jokerAudience', 'jokerPhone'].forEach(id => {
+                const btn = document.getElementById(id);
+                btn.disabled = false;
+                btn.classList.remove('opacity-30', 'cursor-not-allowed');
+            });
+        }
+
+        /* ===================== TEACHER SHEET ===================== */
+        function openTeacherSheet() {
+            sound.playClick();
+            const container = document.getElementById('teacherSheetContent');
+            const letters = ['A', 'B', 'C', 'D'];
+            container.innerHTML = questions.map((q, idx) => `
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-sm">
+                    <div class="flex justify-between font-bold text-yellow-400 mb-1">
+                        <span>Frage ${idx + 1} (${formatMoney(ladder[idx])})</span>
+                    </div>
+                    <div class="text-gray-200 mb-1">${q.q}</div>
+                    <div class="text-emerald-300">✓ ${letters[q.correct]}) ${q.options[q.correct]}</div>
+                </div>
+            `).join('');
+            document.getElementById('teacherSheetModal').classList.remove('hidden');
+        }
+        function closeTeacherSheet() {
+            document.getElementById('teacherSheetModal').classList.add('hidden');
+        }
+
+        /* ===================== RESET ===================== */
+        function confirmReset() {
+            sound.playClick();
+            document.getElementById('resetModal').classList.remove('hidden');
+        }
+        function closeResetModal() {
+            document.getElementById('resetModal').classList.add('hidden');
+        }
+        function executeReset() {
+            sound.playClick();
+            document.getElementById('resetModal').classList.add('hidden');
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('flex');
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        }
+
+        /* ===================== FIREWORKS (bei Million) ===================== */
+        function startFireworks() {
+            let canvas = document.getElementById('fireworksCanvas');
+            if (!canvas) {
+                canvas = document.createElement('canvas');
+                canvas.id = 'fireworksCanvas';
+                canvas.className = 'fixed inset-0 pointer-events-none z-40';
+                document.body.appendChild(canvas);
+            }
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            let particles = [];
+            for (let i = 0; i < 120; i++) {
+                particles.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: (Math.random() - 0.5) * 14,
+                    color: `hsl(${Math.random() * 60 + 30}, 100%, 60%)`,
+                    radius: Math.random() * 4 + 2,
+                    alpha: 1
+                });
+            }
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.alpha -= 0.012;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    ctx.fill();
+                });
+                particles = particles.filter(p => p.alpha > 0);
+                if (particles.length > 0) requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        window.onload = function () {
+            renderLadder();
+        };
+    </script>
+</body>
+</html>

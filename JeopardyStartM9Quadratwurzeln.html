@@ -622,8 +622,8 @@
                     },
                     {
                         points: 500,
-                        q: "Ein rechteckiger Garten ist 12 m lang und 5 m breit. Wie lang ist die kürzeste direkte Verbindung (Luftlinie) von einer Ecke zur gegenüberliegenden Ecke?",
-                        a: "<b>13 m</b><br><span class='text-sm text-emerald-300'>12² + 5² = 144+25=169, und 169 ist die Quadratzahl von 13 (13²=169). Diesen Zusammenhang a²+b²=c² lernst du als „Satz des Pythagoras“ in der 9. Klasse genau kennen.</span>"
+                        q: "In einer Familie hat jeder Sohn genau 2 Schwestern, und jede Tochter hat genau 1 Bruder. Wie viele Söhne und wie viele Töchter hat die Familie?",
+                        a: "<b>1 Sohn und 2 Töchter</b><br><span class='text-sm text-emerald-300'>Aus Sicht eines Sohnes sind alle Schwestern die Töchter der Familie: also gibt es 2 Töchter. Aus Sicht einer Tochter ist der Bruder der einzige Sohn: also gibt es 1 Sohn.</span>"
                     }
                 ]
             },
@@ -744,9 +744,10 @@
                 const j = Math.floor(Math.random() * (i + 1));
                 [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
             }
-            // 4 Joker-Felder (doppelte Punkte) + 2 Sofortpunkte-Felder
+            // 4 Joker-Felder (doppelte Punkte für eine richtig beantwortete Frage)
+            // Keine Sofortpunkte-Felder: Punkte gibt es nur nach einer beantworteten Frage
             gameState.dailyDoubleCoords = new Set(candidates.slice(0, 4));
-            gameState.instantPointsCoords = new Set(candidates.slice(4, 6));
+            gameState.instantPointsCoords = new Set();
         }
 
         function renderGameBoard() {
