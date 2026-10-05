@@ -13,8 +13,8 @@
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
     <!-- Canvas Confetti for Goals -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <!-- QRCode Generator (rein clientseitig, keine Datenübertragung an Server) -->
-    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <!-- QRCode Generator: lokal eingebunden, läuft komplett im Browser -->
+    <script src="qrcode.local.js"></script>
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Teko:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap');
@@ -451,6 +451,15 @@
                 </p>
             </div>
 
+            <div class="flex flex-col items-center gap-2 pb-1">
+                <div class="bg-white rounded-2xl p-2.5 inline-flex items-center justify-center shadow-lg">
+                    <div id="qr-canvas-welcome"></div>
+                </div>
+                <p class="text-[11px] text-slate-400 text-center max-w-xs">
+                    Spielt ihr zu zweit an einem eigenen Gerät? Code scannen und direkt loslegen!
+                </p>
+            </div>
+
             <div class="space-y-4">
                 <!-- Team Red Setup -->
                 <div class="bg-slate-900/80 p-4 rounded-2xl border border-red-900/60 space-y-2">
@@ -552,14 +561,11 @@
                 </button>
             </div>
             <p class="text-xs text-slate-300">
-                Jedes Zweier-Team scannt den Code mit einem eigenen Gerät und spielt sein eigenes, unabhängiges Spiel – ganz ohne Internet-Abgleich, es werden keine Daten übertragen.
+                Jedes Team scannt den Code und eröffnet damit sein eigenes Spiel.
             </p>
-            <div class="bg-white rounded-2xl p-3 inline-block mx-auto shadow-lg">
-                <canvas id="qr-canvas"></canvas>
+            <div class="bg-white rounded-2xl p-3 inline-flex items-center justify-center mx-auto shadow-lg">
+                <div id="qr-canvas"></div>
             </div>
-            <p class="text-[11px] text-slate-400 break-all select-all bg-slate-900/60 rounded-xl px-3 py-2 border border-slate-800">
-                https://hrwimmer.github.io/Vertretungsmaterial/mathe_fu_ball_bruchrechnen.html
-            </p>
         </div>
     </div>
 
@@ -624,19 +630,26 @@
             document.getElementById('setup-modal').classList.remove('hidden');
         }
 
-        /* QR-Code Modal: zeigt einen Code zur fest hinterlegten Seiten-URL.
-           Rein clientseitig erzeugt (Bibliothek "qrcode"), es werden dabei
-           keinerlei Daten an einen Server übertragen. */
+        /* QR-Code: zeigt einen Code zur fest hinterlegten Seiten-URL. */
         const GAME_URL = "https://hrwimmer.github.io/Vertretungsmaterial/mathe_fu_ball_bruchrechnen.html";
+
+        function renderQrCodeInto(containerId) {
+            const container = document.getElementById(containerId);
+            if (!container || typeof QRCode === 'undefined') return;
+            container.innerHTML = "";
+            new QRCode(container, {
+                text: GAME_URL,
+                width: 180,
+                height: 180,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
 
         function openQRModal() {
             document.getElementById('qr-modal').classList.remove('hidden');
-            const canvas = document.getElementById('qr-canvas');
-            if (typeof QRCode !== 'undefined') {
-                QRCode.toCanvas(canvas, GAME_URL, { width: 220, margin: 1 }, function (error) {
-                    if (error) console.error(error);
-                });
-            }
+            renderQrCodeInto('qr-canvas');
         }
 
         function closeQRModal() {
@@ -1314,6 +1327,7 @@
             updateBallPositionUI();
             // Show Team Setup Overlay at launch
             openSetupModal();
+            renderQrCodeInto('qr-canvas-welcome');
         };
 
     </script>

@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mathe-Fußball: Wurzelrechnen Gymnasium</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- KaTeX CSS & JS for math formatting -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <!-- Canvas Confetti for Goals -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- QRCode Generator: lokal eingebunden, läuft komplett im Browser -->
+    <script src="qrcode.local.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Teko:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+
+        .font-display {
+            font-family: 'Teko', sans-serif;
+        }
+
+        /* Pitch Grass Gradient Pattern */
+        .pitch-bg {
+            background: linear-gradient(135deg, #15803d 0%, #166534 100%);
+            background-image: repeating-linear-gradient(
+                90deg,
+                #16a34a,
+                #16a34a 40px,
+                #15803d 40px,
+                #15803d 80px
+            );
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.88);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        /* Ball Smooth Pitch Transition */
+        .ball-transition {
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Glowing text effects */
+        .glow-red {
+            text-shadow: 0 0 15px rgba(239, 68, 68, 0.6);
+        }
+        .glow-blue {
+            text-shadow: 0 0 15px rgba(59, 130, 246, 0.6);
+        }
+        .glow-gold {
+            text-shadow: 0 0 15px rgba(234, 179, 8, 0.8);
+        }
+
+        /* KaTeX custom sizing in math box */
+        .katex-display {
+            margin: 0.4em 0 !important;
+            font-size: 1.5em !important;
+        }
+
+        .katex-big-result {
+            font-size: 1.8em !important;
+        }
+
+        @media (max-width: 640px) {
+            .katex-display {
+                font-size: 1.1em !important;
+            }
+            .katex-big-result {
+                font-size: 1.3em !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden selection:bg-emerald-500 selection:text-white">
+
+    <header class="bg-slate-900 border-b border-slate-800 shadow-xl sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
+
+            <!-- Logo & Title -->
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-emerald-500 to-green-400 p-2.5 rounded-xl shadow-lg shadow-emerald-950/50">
+                    <i class="fa-solid font-bold fa-futbol text-slate-950 text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-black tracking-wide text-white flex items-center gap-2">
+                        MATHE-FUSSBALL
+                        <span class="text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full uppercase">Gymnasium Edition</span>
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">Wurzelrechnen: Multiplikations- &amp; Divisionsregel, Beträge &amp; Vereinfachen</p>
+                </div>
+            </div>
+
+            <!-- Main Scoreboard -->
+            <div class="flex items-center bg-slate-950 rounded-2xl p-1.5 border border-slate-800 shadow-inner">
+                <!-- Team Red -->
+                <div class="flex items-center gap-3 px-4 py-1.5 rounded-xl bg-red-950/40 border border-red-900/50">
+                    <input type="text" id="teamA-name" value="Team Rot" class="bg-transparent font-bold text-red-400 w-24 sm:w-32 text-right focus:outline-none focus:border-b focus:border-red-500 text-sm sm:text-base">
+                    <span id="scoreA" class="font-display text-3xl sm:text-4xl font-bold text-red-500 glow-red">0</span>
+                </div>
+
+                <div class="px-3 font-display text-slate-500 text-xl font-bold">:</div>
+
+                <!-- Team Blue -->
+                <div class="flex items-center gap-3 px-4 py-1.5 rounded-xl bg-blue-950/40 border border-blue-900/50">
+                    <span id="scoreB" class="font-display text-3xl sm:text-4xl font-bold text-blue-500 glow-blue">0</span>
+                    <input type="text" id="teamB-name" value="Team Blau" class="bg-transparent font-bold text-blue-400 w-24 sm:w-32 text-left focus:outline-none focus:border-b focus:border-blue-500 text-sm sm:text-base">
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex items-center gap-2">
+                <button onclick="openQRModal()" title="QR-Code anzeigen – jedes Schülerpaar kann ein eigenes Spiel eröffnen" class="p-2.5 bg-emerald-800/60 hover:bg-emerald-700 text-emerald-200 rounded-xl transition border border-emerald-600/50">
+                    <i class="fa-solid fa-qrcode"></i>
+                </button>
+                <button onclick="openSetupModal()" title="Teamnamen ändern" class="p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition border border-slate-700">
+                    <i class="fa-solid fa-users"></i>
+                </button>
+                <button id="sound-btn" onclick="toggleSound()" title="Ton an/aus" class="p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition border border-slate-700">
+                    <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+                </button>
+                <button onclick="openSettingsModal()" title="Aufgabeneinstellungen" class="p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition border border-slate-700">
+                    <i class="fa-solid fa-sliders"></i>
+                </button>
+                <button onclick="resetMatch()" title="Spiel zurücksetzen" class="p-2.5 bg-red-900/40 hover:bg-red-800/60 text-red-300 rounded-xl transition border border-red-800/50">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6 w-full flex-grow flex flex-col gap-6">
+
+        <!-- FOOTBALL PITCH DISPLAY -->
+        <div class="glass-panel rounded-3xl p-4 sm:p-6 shadow-2xl relative overflow-hidden">
+
+            <!-- Pitch Header Info -->
+            <div class="flex justify-between items-center mb-3 text-xs sm:text-sm text-slate-300">
+                <span class="flex items-center gap-2 font-semibold">
+                    <span class="w-3 h-3 rounded-full bg-red-500 inline-block animate-pulse"></span>
+                    <span id="label-teamA">Team Rot</span> (Ziel: Rechtes Tor)
+                </span>
+                <span class="font-bold text-emerald-400 uppercase tracking-widest text-xs bg-emerald-950/80 px-3 py-1 rounded-full border border-emerald-800/60 shadow" id="field-status-text">
+                    Mittelpunkt (Anstoß)
+                </span>
+                <span class="flex items-center gap-2 font-semibold">
+                    (Ziel: Linkes Tor) <span id="label-teamB">Team Blau</span>
+                    <span class="w-3 h-3 rounded-full bg-blue-500 inline-block animate-pulse"></span>
+                </span>
+            </div>
+
+            <!-- Pitch Visual Container -->
+            <div class="relative w-full h-44 sm:h-56 pitch-bg rounded-2xl border-4 border-slate-200/20 shadow-inner overflow-hidden flex items-center justify-between px-2 sm:px-6">
+
+                <!-- Field Markings -->
+                <div class="absolute left-1/2 top-0 bottom-0 w-1 bg-white/40 -translate-x-1/2"></div>
+                <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 sm:w-32 sm:h-32 rounded-full border-2 border-white/40 pointer-events-none"></div>
+                <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-white/60"></div>
+
+                <!-- Left Penalty Area (Team Rot Goal) -->
+                <div class="absolute left-0 top-1/2 -translate-y-1/2 w-16 sm:w-24 h-28 sm:h-36 border-y-2 border-r-2 border-white/40 bg-white/5"></div>
+                <div class="absolute -left-3 top-1/2 -translate-y-1/2 w-5 h-20 sm:h-24 bg-red-500/30 border-2 border-red-400/80 rounded-r-md flex items-center justify-center">
+                    <span class="text-xs font-bold text-white -rotate-90">TOR ROT</span>
+                </div>
+
+                <!-- Right Penalty Area (Team Blau Goal) -->
+                <div class="absolute right-0 top-1/2 -translate-y-1/2 w-16 sm:w-24 h-28 sm:h-36 border-y-2 border-l-2 border-white/40 bg-white/5"></div>
+                <div class="absolute -right-3 top-1/2 -translate-y-1/2 w-5 h-20 sm:h-24 bg-blue-500/30 border-2 border-blue-400/80 rounded-l-md flex items-center justify-center">
+                    <span class="text-xs font-bold text-white rotate-90">TOR BLAU</span>
+                </div>
+
+                <!-- 7 POSITION MARKERS (-3, -2, -1, 0, +1, +2, +3) -->
+                <div class="w-full relative h-full flex justify-between items-center z-10 px-4 sm:px-8">
+
+                    <div class="flex flex-col items-center gap-1">
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-red-900/80 border-2 border-red-400 flex items-center justify-center text-xs font-bold shadow-lg">
+                            -3
+                        </div>
+                        <span class="text-[10px] sm:text-xs font-semibold text-red-200 bg-slate-900/70 px-1.5 py-0.5 rounded">Tor Rot</span>
+                    </div>
+
+                    <div class="flex flex-col items-center gap-1">
+                        <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-slate-900/60 border border-white/40 flex items-center justify-center text-xs font-bold">
+                            -2
+                        </div>
+                        <span class="text-[10px] sm:text-xs font-medium text-white/80 bg-slate-900/50 px-1 py-0.5 rounded hidden sm:inline">Strafraum</span>
+                    </div>
+
+                    <div class="flex flex-col items-center gap-1">
+                        <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-slate-900/60 border border-white/40 flex items-center justify-center text-xs font-bold">
+                            -1
+                        </div>
+                        <span class="text-[10px] sm:text-xs font-medium text-white/80 bg-slate-900/50 px-1 py-0.5 rounded hidden sm:inline">Mittelfeld</span>
+                    </div>
+
+                    <div class="flex flex-col items-center gap-1">
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-emerald-900/80 border-2 border-emerald-300 flex items-center justify-center text-xs font-bold shadow-lg">
+                            0
+                        </div>
+                        <span class="text-[10px] sm:text-xs font-semibold text-emerald-200 bg-slate-900/70 px-1.5 py-0.5 rounded">Mitte</span>
+                    </div>
+
+                    <div class="flex flex-col items-center gap-1">
+                        <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-slate-900/60 border border-white/40 flex items-center justify-center text-xs font-bold">
+                            +1
+                        </div>
+                        <span class="text-[10px] sm:text-xs font-medium text-white/80 bg-slate-900/50 px-1 py-0.5 rounded hidden sm:inline">Mittelfeld</span>
+                    </div>
+
+                    <div class="flex flex-col items-center gap-1">
+                        <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-slate-900/60 border border-white/40 flex items-center justify-center text-xs font-bold">
+                            +2
+                        </div>
+                        <span class="text-[10px] sm:text-xs font-medium text-white/80 bg-slate-900/50 px-1 py-0.5 rounded hidden sm:inline">Strafraum</span>
+                    </div>
+
+                    <div class="flex flex-col items-center gap-1">
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-900/80 border-2 border-blue-400 flex items-center justify-center text-xs font-bold shadow-lg">
+                            +3
+                        </div>
+                        <span class="text-[10px] sm:text-xs font-semibold text-blue-200 bg-slate-900/70 px-1.5 py-0.5 rounded">Tor Blau</span>
+                    </div>
+
+                </div>
+
+                <!-- Dynamic Animated Football Token -->
+                <div id="ball-token" class="absolute top-1/2 -translate-y-1/2 ball-transition z-20" style="left: 50%;">
+                    <div class="relative -translate-x-1/2 flex flex-col items-center group">
+                        <div class="absolute w-12 h-12 -top-1 bg-amber-400/40 rounded-full blur-md animate-pulse"></div>
+                        <div class="w-10 h-10 sm:w-12 sm:h-12 bg-white rounded-full border-2 border-slate-900 shadow-2xl flex items-center justify-center text-slate-900 text-xl sm:text-2xl transform group-hover:scale-110 transition">
+                            <i class="fa-solid fa-futbol"></i>
+                        </div>
+                        <div class="bg-amber-400 text-slate-950 font-black text-[10px] px-2 py-0.5 rounded-full shadow border border-amber-300 mt-1 whitespace-nowrap">
+                            BALL
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Task Display Box (Left / Top - 7 cols) -->
+            <div class="lg:col-span-7 glass-panel rounded-3xl p-6 flex flex-col justify-between shadow-xl relative overflow-hidden border-t-4 border-emerald-500">
+
+                <div>
+                    <!-- Task Header -->
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-950/80 px-3 py-1 rounded-lg border border-emerald-800/60 flex items-center gap-2">
+                            <i class="fa-solid fa-pen-ruler"></i>
+                            Aufgabe <span id="task-number-display">#1</span>
+                        </span>
+                        <span id="task-category-tag" class="text-xs font-semibold text-amber-300 bg-amber-950/60 border border-amber-800/60 px-3 py-1 rounded-lg">
+                            Wurzelgesetze
+                        </span>
+                    </div>
+
+                    <!-- Math Problem Container -->
+                    <div class="my-4 py-6 px-4 bg-slate-950/80 rounded-2xl border border-slate-800 flex flex-col items-center justify-center min-h-[150px] shadow-inner relative">
+                        <p class="text-xs text-slate-400 mb-3 font-medium text-center">
+                            Berechnet das Ergebnis auf euren Schmierzetteln:
+                        </p>
+                        <!-- KaTeX Formula Rendered Here -->
+                        <div id="math-expression-container" class="text-center text-slate-100 font-bold overflow-x-auto max-w-full py-2">
+                            <!-- Rendered Math -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Controls: Show Solution / Next Task -->
+                <div class="flex flex-wrap gap-3 pt-2">
+                    <button id="show-solution-btn" onclick="toggleSolution()" class="flex-1 min-w-[160px] bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold py-3 px-4 rounded-xl transition border border-amber-500/40 flex items-center justify-center gap-2 shadow-lg">
+                        <i class="fa-solid fa-eye"></i>
+                        <span id="solution-btn-text">Lösung prüfen</span>
+                    </button>
+
+                    <button onclick="nextTask()" class="flex-1 min-w-[160px] bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl transition shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-forward"></i>
+                        <span>Nächste Aufgabe</span>
+                    </button>
+                </div>
+
+                <!-- Collapsible Solution Steps Box with Continuous Equation & Highlighted Result -->
+                <div id="solution-box" class="hidden mt-4 p-5 bg-slate-900/95 border-2 border-amber-500/50 rounded-2xl shadow-2xl animate-fade-in space-y-4">
+
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                        <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-lightbulb"></i> Musterlösung & Rechenweg
+                        </h3>
+                        <span class="text-[11px] text-slate-400">Gymnasiale Darstellung</span>
+                    </div>
+
+                    <!-- 1. Continuous Equation Chain -->
+                    <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+                        <div class="text-[11px] text-slate-400 mb-1 font-semibold">Fortlaufende Gleichungskette:</div>
+                        <div id="solution-chain-container" class="text-center text-amber-200 overflow-x-auto py-1"></div>
+                    </div>
+
+                    <!-- 2. Step by Step Breakdown -->
+                    <div id="solution-content" class="text-slate-200 text-sm space-y-2 overflow-x-auto">
+                        <!-- Solution Steps -->
+                    </div>
+
+                    <!-- 3. Prominent Highlighted Final Result Box -->
+                    <div class="mt-3 p-4 bg-gradient-to-r from-emerald-950 via-slate-900 to-emerald-950 border-2 border-emerald-400/80 rounded-2xl shadow-xl flex flex-col items-center justify-center">
+                        <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-300 mb-1">
+                            ✨ Endergebnis ✨
+                        </span>
+                        <div id="final-result-highlight" class="text-center text-emerald-300 font-black py-1"></div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Referee Decision & Movement Panel (Right / Bottom - 5 cols) -->
+            <div class="lg:col-span-5 glass-panel rounded-3xl p-6 flex flex-col justify-between shadow-xl border-t-4 border-amber-500">
+
+                <div>
+                    <h2 class="text-lg font-bold text-white mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-whistle text-amber-400"></i>
+                        Schiedsrichter-Entscheidung
+                    </h2>
+                    <p class="text-xs text-slate-400 mb-4">
+                        Wer hat als Erstes die richtige Lösung vorgezeigt? Oder gab es einen Rechenfehler?
+                    </p>
+
+                    <!-- Decision Buttons Stack -->
+                    <div class="space-y-3">
+
+                        <!-- Team Red Correct -->
+                        <button onclick="handleRoundOutcome('A_CORRECT')" class="w-full bg-gradient-to-r from-red-950/80 to-slate-900 hover:from-red-900 hover:to-slate-800 border border-red-600/60 p-3.5 rounded-2xl flex items-center justify-between text-left transition group shadow-md">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-red-600/30 text-red-400 flex items-center justify-center font-bold text-lg group-hover:scale-110 transition">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-sm text-red-200"><span class="teamA-label-text">Team Rot</span> ist richtig!</div>
+                                    <div class="text-[11px] text-slate-400">Ball rückt +1 nach rechts (zum blauen Tor)</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-arrow-right text-red-400 text-lg group-hover:translate-x-1 transition"></i>
+                        </button>
+
+                        <!-- Team Blue Correct -->
+                        <button onclick="handleRoundOutcome('B_CORRECT')" class="w-full bg-gradient-to-r from-blue-950/80 to-slate-900 hover:from-blue-900 hover:to-slate-800 border border-blue-600/60 p-3.5 rounded-2xl flex items-center justify-between text-left transition group shadow-md">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-blue-600/30 text-blue-400 flex items-center justify-center font-bold text-lg group-hover:scale-110 transition">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-sm text-blue-200"><span class="teamB-label-text">Team Blau</span> ist richtig!</div>
+                                    <div class="text-[11px] text-slate-400">Ball rückt +1 nach links (zum roten Tor)</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-arrow-left text-blue-400 text-lg group-hover:-translate-x-1 transition"></i>
+                        </button>
+
+                        <div class="relative flex py-1 items-center">
+                            <div class="flex-grow border-t border-slate-800"></div>
+                            <span class="flex-shrink mx-3 text-[10px] text-slate-500 uppercase tracking-widest font-bold">Bei Rechenfehlern</span>
+                            <div class="flex-grow border-t border-slate-800"></div>
+                        </div>
+
+                        <!-- Team Red Wrong -->
+                        <button onclick="handleRoundOutcome('A_WRONG')" class="w-full bg-slate-900 hover:bg-red-950/50 border border-slate-800 hover:border-red-800/80 p-2.5 rounded-xl flex items-center justify-between text-left transition group text-xs text-slate-300">
+                            <span class="flex items-center gap-2">
+                                <i class="fa-solid fa-xmark text-red-500 font-bold"></i>
+                                <span><span class="teamA-label-text">Team Rot</span> liegt falsch!</span>
+                            </span>
+                            <span class="text-[10px] text-red-400 font-semibold bg-red-950/80 px-2 py-0.5 rounded border border-red-900">
+                                Ball -1 zum roten Tor
+                            </span>
+                        </button>
+
+                        <!-- Team Blue Wrong -->
+                        <button onclick="handleRoundOutcome('B_WRONG')" class="w-full bg-slate-900 hover:bg-blue-950/50 border border-slate-800 hover:border-blue-800/80 p-2.5 rounded-xl flex items-center justify-between text-left transition group text-xs text-slate-300">
+                            <span class="flex items-center gap-2">
+                                <i class="fa-solid fa-xmark text-blue-500 font-bold"></i>
+                                <span><span class="teamB-label-text">Team Blau</span> liegt falsch!</span>
+                            </span>
+                            <span class="text-[10px] text-blue-400 font-semibold bg-blue-950/80 px-2 py-0.5 rounded border border-blue-900">
+                                Ball +1 zum blauen Tor
+                            </span>
+                        </button>
+
+                    </div>
+                </div>
+
+                <!-- Match Log Summary -->
+                <div class="mt-4 pt-3 border-t border-slate-800/80">
+                    <div class="flex justify-between items-center text-xs text-slate-400">
+                        <span>Verlauf / Letzte Aktion:</span>
+                        <span id="last-action-text" class="italic text-slate-300">Anpfiff des Spiels</span>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- FOOTER INSTRUCTIONS -->
+        <div class="glass-panel rounded-3xl p-5 shadow-lg">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-circle-info text-emerald-400 text-xl"></i>
+                    <div class="text-xs text-slate-300">
+                        <span class="font-bold text-white">Spielregeln Gymnasium:</span> Beide Teams rechnen parallel auf dem Papier. Wer als Erstes fertig ist, zeigt die Lösung. Wer gewinnt, rückt mit dem Ball 1 Feld vor. Genau 3 gewonnene Duelle in Folge ergeben ein Tor! Bei Fehler wandert der Ball zum Gegner.
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 whitespace-nowrap text-xs text-slate-400">
+                    <span>Gespielte Aufgaben: <strong id="cards-count" class="text-white">0</strong></span>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-950 border-t border-slate-900 py-3 text-center text-xs text-slate-500">
+        <p>Mathe-Fußball &bull; Interaktives Unterrichtstool für Gymnasium & Realschule</p>
+    </footer>
+
+
+    <!-- INITIAL WELCOME & TEAM SETUP MODAL -->
+    <div id="setup-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="glass-panel max-w-lg w-full rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-emerald-500/50 space-y-6">
+
+            <div class="text-center space-y-2">
+                <div class="inline-block bg-gradient-to-tr from-emerald-500 to-green-400 p-3 rounded-2xl text-slate-950 text-3xl shadow-lg mb-1">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-black text-white tracking-wide">
+                    WILLKOMMEN ZUM MATHE-FUSSBALL!
+                </h2>
+                <p class="text-xs text-slate-300">
+                    Mittelstufe Gymnasium &bull; Gebt eure Teamnamen ein und startet das Spiel:
+                </p>
+            </div>
+
+            <div class="flex flex-col items-center gap-2 pb-1">
+                <div class="bg-white rounded-2xl p-2.5 inline-flex items-center justify-center shadow-lg">
+                    <div id="qr-canvas-welcome"></div>
+                </div>
+                <p class="text-[11px] text-slate-400 text-center max-w-xs">
+                    Spielt ihr zu zweit an einem eigenen Gerät? Code scannen und direkt loslegen!
+                </p>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Team Red Setup -->
+                <div class="bg-slate-900/80 p-4 rounded-2xl border border-red-900/60 space-y-2">
+                    <label class="block text-xs font-bold text-red-400 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-shirt"></i> Team 1 (Spielt nach rechts):
+                    </label>
+                    <input type="text" id="setup-teamA" value="" placeholder="Name eingeben, z. B. Klasse 9a" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-white font-bold placeholder:text-slate-500 placeholder:font-normal focus:outline-none focus:border-red-500 transition">
+                </div>
+
+                <!-- Team Blue Setup -->
+                <div class="bg-slate-900/80 p-4 rounded-2xl border border-blue-900/60 space-y-2">
+                    <label class="block text-xs font-bold text-blue-400 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-shirt"></i> Team 2 (Spielt nach links):
+                    </label>
+                    <input type="text" id="setup-teamB" value="" placeholder="Name eingeben, z. B. Klasse 9b" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-white font-bold placeholder:text-slate-500 placeholder:font-normal focus:outline-none focus:border-blue-500 transition">
+                </div>
+            </div>
+
+            <div class="pt-2">
+                <button onclick="confirmSetupAndStart()" class="w-full bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-slate-950 font-black py-4 rounded-2xl text-lg shadow-xl uppercase tracking-wider flex items-center justify-center gap-2 transition transform active:scale-95">
+                    <i class="fa-solid fa-whistle"></i>
+                    <span>Anpfiff & Spiel Starten</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="glass-panel max-w-lg w-full rounded-3xl p-6 shadow-2xl border border-slate-700 space-y-5">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-emerald-400"></i> Aufgabentypen & Schwierigkeit
+                </h3>
+                <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-sm">
+                <label class="flex items-center gap-3 p-3 bg-slate-900/60 rounded-xl cursor-pointer hover:bg-slate-900">
+                    <input type="checkbox" id="opt-mult" checked class="w-4 h-4 accent-emerald-500 rounded">
+                    <div>
+                        <div class="font-bold text-slate-200">Multiplikationsregel</div>
+                        <div class="text-xs text-slate-400">z. B. $\sqrt{3} \cdot \sqrt{12} = \sqrt{36} = 6$</div>
+                    </div>
+                </label>
+
+                <label class="flex items-center gap-3 p-3 bg-slate-900/60 rounded-xl cursor-pointer hover:bg-slate-900">
+                    <input type="checkbox" id="opt-div" checked class="w-4 h-4 accent-emerald-500 rounded">
+                    <div>
+                        <div class="font-bold text-slate-200">Divisionsregel</div>
+                        <div class="text-xs text-slate-400">z. B. $\sqrt{98} : \sqrt{2} = \sqrt{49} = 7$</div>
+                    </div>
+                </label>
+
+                <label class="flex items-center gap-3 p-3 bg-slate-900/60 rounded-xl cursor-pointer hover:bg-slate-900">
+                    <input type="checkbox" id="opt-partial" checked class="w-4 h-4 accent-emerald-500 rounded">
+                    <div>
+                        <div class="font-bold text-slate-200">Teilweises Radizieren</div>
+                        <div class="text-xs text-slate-400">z. B. $\sqrt{72} = \sqrt{36 \cdot 2} = 6\sqrt{2}$</div>
+                    </div>
+                </label>
+
+                <label class="flex items-center gap-3 p-3 bg-slate-900/60 rounded-xl cursor-pointer hover:bg-slate-900">
+                    <input type="checkbox" id="opt-abs" checked class="w-4 h-4 accent-emerald-500 rounded">
+                    <div>
+                        <div class="font-bold text-slate-200">Wurzel aus Quadraten (Betrag)</div>
+                        <div class="text-xs text-slate-400">z. B. $\sqrt{a^2} = |a|$</div>
+                    </div>
+                </label>
+
+                <label class="flex items-center gap-3 p-3 bg-slate-900/60 rounded-xl cursor-pointer hover:bg-slate-900">
+                    <input type="checkbox" id="opt-vars" checked class="w-4 h-4 accent-emerald-500 rounded">
+                    <div>
+                        <div class="font-bold text-slate-200">Terme mit Variablen vereinfachen</div>
+                        <div class="text-xs text-slate-400">z. B. $\sqrt{8x^3} \cdot \sqrt{2x} = 4x^2$</div>
+                    </div>
+                </label>
+            </div>
+
+            <div class="pt-2 flex justify-end gap-3">
+                <button onclick="closeSettingsModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2.5 rounded-xl transition">
+                    Übernehmen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR-CODE MODAL: jedes Schülerpaar kann über den Code sein eigenes, unabhängiges Spiel öffnen -->
+    <div id="qr-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center hidden p-4">
+        <div class="glass-panel max-w-sm w-full rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-emerald-500/50 space-y-5 text-center">
+            <div class="flex justify-between items-center">
+                <h2 class="text-xl font-black text-white flex items-center gap-2">
+                    <i class="fa-solid fa-qrcode text-emerald-400"></i> Eigenes Spiel starten
+                </h2>
+                <button onclick="closeQRModal()" class="text-slate-400 hover:text-white text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-300">
+                Jedes Team scannt den Code und eröffnet damit sein eigenes Spiel.
+            </p>
+            <div class="bg-white rounded-2xl p-3 inline-flex items-center justify-center mx-auto shadow-lg">
+                <div id="qr-canvas"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GOAL CELEBRATION OVERLAY -->
+    <div id="goal-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center hidden p-4">
+        <div class="text-center space-y-6 max-w-md w-full p-8 glass-panel rounded-3xl border-2 border-amber-400/60 shadow-2xl">
+            <div class="text-6xl text-amber-400 font-black">
+                <i class="fa-solid fa-trophy glow-gold"></i>
+            </div>
+            <h2 class="text-5xl font-black font-display tracking-wider text-white glow-gold uppercase">
+                TOR !!!
+            </h2>
+            <p id="goal-announcement-text" class="text-xl font-bold text-amber-300">
+                Team Rot erzielt einen Treffer!
+            </p>
+            <p class="text-xs text-slate-400">
+                Der Ball wird wieder am Mittelpunkt platziert. Weiter geht's mit der nächsten Aufgabe!
+            </p>
+            <div>
+                <button onclick="closeGoalModal()" class="w-full bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-black py-4 rounded-2xl text-lg shadow-xl uppercase tracking-wider">
+                    Anstoß weiterführen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ====================================================================
+           1. GAME STATE MANAGEMENT
+           ==================================================================== */
+        let currentBallPosition = 0; // -3 (Goal Rot) ... 0 (Mitte) ... +3 (Goal Blau)
+        let scoreTeamA = 0;
+        let scoreTeamB = 0;
+        let totalCardsPlayed = 0;
+        let isSoundEnabled = true;
+        let currentTask = null;
+        let isSolutionVisible = false;
+
+        const teamANameInput = document.getElementById('teamA-name');
+        const teamBNameInput = document.getElementById('teamB-name');
+
+        teamANameInput.addEventListener('input', updateTeamLabels);
+        teamBNameInput.addEventListener('input', updateTeamLabels);
+
+        function updateTeamLabels() {
+            const nameA = teamANameInput.value || 'Team Rot';
+            const nameB = teamBNameInput.value || 'Team Blau';
+
+            document.getElementById('label-teamA').textContent = nameA;
+            document.getElementById('label-teamB').textContent = nameB;
+
+            document.querySelectorAll('.teamA-label-text').forEach(el => el.textContent = nameA);
+            document.querySelectorAll('.teamB-label-text').forEach(el => el.textContent = nameB);
+        }
+
+        /* Setup Modal Handling */
+        function openSetupModal() {
+            document.getElementById('setup-modal').classList.remove('hidden');
+        }
+
+        /* QR-Code: zeigt einen Code zur fest hinterlegten Seiten-URL. */
+        const GAME_URL = "https://hrwimmer.github.io/Vertretungsmaterial/mathe_fu_ball_wurzelrechnen.html";
+
+        function renderQrCodeInto(containerId) {
+            const container = document.getElementById(containerId);
+            if (!container || typeof QRCode === 'undefined') return;
+            container.innerHTML = "";
+            new QRCode(container, {
+                text: GAME_URL,
+                width: 180,
+                height: 180,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        function openQRModal() {
+            document.getElementById('qr-modal').classList.remove('hidden');
+            renderQrCodeInto('qr-canvas');
+        }
+
+        function closeQRModal() {
+            document.getElementById('qr-modal').classList.add('hidden');
+        }
+
+        function confirmSetupAndStart() {
+            const nameA = document.getElementById('setup-teamA').value.trim() || 'Team Rot';
+            const nameB = document.getElementById('setup-teamB').value.trim() || 'Team Blau';
+
+            teamANameInput.value = nameA;
+            teamBNameInput.value = nameB;
+            updateTeamLabels();
+
+            document.getElementById('setup-modal').classList.add('hidden');
+            playSound('whistle');
+            nextTask();
+        }
+
+        /* ====================================================================
+           2. WEB AUDIO API SYNTHESIZER
+           ==================================================================== */
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioCtx();
+            }
+        }
+
+        function playSound(type) {
+            if (!isSoundEnabled) return;
+            try {
+                initAudio();
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'kick') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.exponentialRampToValueAtTime(30, now + 0.15);
+                    gain.gain.setValueAtTime(0.8, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'whistle') {
+                    const osc1 = audioCtx.createOscillator();
+                    const osc2 = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc1.type = 'sine';
+                    osc2.type = 'sine';
+                    osc1.frequency.setValueAtTime(2400, now);
+                    osc2.frequency.setValueAtTime(2800, now);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc1.connect(gain);
+                    osc2.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc1.start(now);
+                    osc2.start(now);
+                    osc1.stop(now + 0.35);
+                    osc2.stop(now + 0.35);
+                } else if (type === 'goal') {
+                    [261.63, 329.63, 392.00, 523.25].forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+                        gain.gain.setValueAtTime(0.4, now + idx * 0.1);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.5);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.1);
+                        osc.stop(now + idx * 0.1 + 0.5);
+                    });
+                } else if (type === 'wrong') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(140, now);
+                    osc.frequency.linearRampToValueAtTime(90, now + 0.3);
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                }
+            } catch (e) {
+                console.log("Audio playback error:", e);
+            }
+        }
+
+        function toggleSound() {
+            isSoundEnabled = !isSoundEnabled;
+            const icon = document.getElementById('sound-icon');
+            icon.className = isSoundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark text-slate-500';
+        }
+
+        /* ====================================================================
+           3. GYMNASIUM TASK GENERATOR: WURZELRECHNEN (9. KLASSE)
+           Erlaubt sind ausschließlich Multiplikationsregel (√a·√b=√(ab)),
+           Divisionsregel (√a:√b=√(a:b)) und √(a²)=|a|. Bewusst NICHT enthalten:
+           Addition/Subtraktion von Wurzeln (auch nicht gleichartiger Wurzeln),
+           Rationalmachen des Nenners, Wurzelziehen mit binomischen Formeln.
+           ==================================================================== */
+
+        /* 1. Multiplikationsregel: √a · √b = √(a·b) */
+        const MULT_TASKS = [
+            { cat: "Multiplikationsregel", exp: "\\sqrt{3} \\cdot \\sqrt{12}", chain: "\\sqrt{3} \\cdot \\sqrt{12} = \\sqrt{3 \\cdot 12} = \\sqrt{36} = 6", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{3} \\cdot \\sqrt{12} = \\sqrt{36}", "\\text{2. Wurzel ziehen: } \\sqrt{36} = 6"], res: "6" },
+            { cat: "Multiplikationsregel", exp: "\\sqrt{2} \\cdot \\sqrt{8}", chain: "\\sqrt{2} \\cdot \\sqrt{8} = \\sqrt{2 \\cdot 8} = \\sqrt{16} = 4", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{2} \\cdot \\sqrt{8} = \\sqrt{16}", "\\text{2. Wurzel ziehen: } \\sqrt{16} = 4"], res: "4" },
+            { cat: "Multiplikationsregel", exp: "\\sqrt{5} \\cdot \\sqrt{20}", chain: "\\sqrt{5} \\cdot \\sqrt{20} = \\sqrt{5 \\cdot 20} = \\sqrt{100} = 10", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{5} \\cdot \\sqrt{20} = \\sqrt{100}", "\\text{2. Wurzel ziehen: } \\sqrt{100} = 10"], res: "10" },
+            { cat: "Multiplikationsregel", exp: "\\sqrt{6} \\cdot \\sqrt{24}", chain: "\\sqrt{6} \\cdot \\sqrt{24} = \\sqrt{6 \\cdot 24} = \\sqrt{144} = 12", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{6} \\cdot \\sqrt{24} = \\sqrt{144}", "\\text{2. Wurzel ziehen: } \\sqrt{144} = 12"], res: "12" },
+            { cat: "Multiplikationsregel", exp: "\\sqrt{7} \\cdot \\sqrt{28}", chain: "\\sqrt{7} \\cdot \\sqrt{28} = \\sqrt{7 \\cdot 28} = \\sqrt{196} = 14", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{7} \\cdot \\sqrt{28} = \\sqrt{196}", "\\text{2. Wurzel ziehen: } \\sqrt{196} = 14"], res: "14" },
+            { cat: "Multiplikationsregel", exp: "\\sqrt{8} \\cdot \\sqrt{18}", chain: "\\sqrt{8} \\cdot \\sqrt{18} = \\sqrt{8 \\cdot 18} = \\sqrt{144} = 12", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{8} \\cdot \\sqrt{18} = \\sqrt{144}", "\\text{2. Wurzel ziehen: } \\sqrt{144} = 12"], res: "12" },
+            { cat: "Multiplikationsregel", exp: "\\sqrt{10} \\cdot \\sqrt{40}", chain: "\\sqrt{10} \\cdot \\sqrt{40} = \\sqrt{10 \\cdot 40} = \\sqrt{400} = 20", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{10} \\cdot \\sqrt{40} = \\sqrt{400}", "\\text{2. Wurzel ziehen: } \\sqrt{400} = 20"], res: "20" },
+            { cat: "Multiplikationsregel", exp: "\\sqrt{11} \\cdot \\sqrt{99}", chain: "\\sqrt{11} \\cdot \\sqrt{99} = \\sqrt{11 \\cdot 99} = \\sqrt{1089} = 33", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{11} \\cdot \\sqrt{99} = \\sqrt{1089}", "\\text{2. Wurzel ziehen: } \\sqrt{1089} = 33"], res: "33" }
+        ];
+
+        /* 2. Divisionsregel: √a : √b = √(a:b) */
+        const DIV_TASKS = [
+            { cat: "Divisionsregel", exp: "\\sqrt{98} : \\sqrt{2}", chain: "\\sqrt{98} : \\sqrt{2} = \\sqrt{98 : 2} = \\sqrt{49} = 7", steps: ["\\text{1. Divisionsregel anwenden: } \\sqrt{98} : \\sqrt{2} = \\sqrt{49}", "\\text{2. Wurzel ziehen: } \\sqrt{49} = 7"], res: "7" },
+            { cat: "Divisionsregel", exp: "\\sqrt{75} : \\sqrt{3}", chain: "\\sqrt{75} : \\sqrt{3} = \\sqrt{75 : 3} = \\sqrt{25} = 5", steps: ["\\text{1. Divisionsregel anwenden: } \\sqrt{75} : \\sqrt{3} = \\sqrt{25}", "\\text{2. Wurzel ziehen: } \\sqrt{25} = 5"], res: "5" },
+            { cat: "Divisionsregel", exp: "\\sqrt{200} : \\sqrt{2}", chain: "\\sqrt{200} : \\sqrt{2} = \\sqrt{200 : 2} = \\sqrt{100} = 10", steps: ["\\text{1. Divisionsregel anwenden: } \\sqrt{200} : \\sqrt{2} = \\sqrt{100}", "\\text{2. Wurzel ziehen: } \\sqrt{100} = 10"], res: "10" },
+            { cat: "Divisionsregel", exp: "\\sqrt{72} : \\sqrt{8}", chain: "\\sqrt{72} : \\sqrt{8} = \\sqrt{72 : 8} = \\sqrt{9} = 3", steps: ["\\text{1. Divisionsregel anwenden: } \\sqrt{72} : \\sqrt{8} = \\sqrt{9}", "\\text{2. Wurzel ziehen: } \\sqrt{9} = 3"], res: "3" },
+            { cat: "Divisionsregel", exp: "\\sqrt{180} : \\sqrt{5}", chain: "\\sqrt{180} : \\sqrt{5} = \\sqrt{180 : 5} = \\sqrt{36} = 6", steps: ["\\text{1. Divisionsregel anwenden: } \\sqrt{180} : \\sqrt{5} = \\sqrt{36}", "\\text{2. Wurzel ziehen: } \\sqrt{36} = 6"], res: "6" },
+            { cat: "Divisionsregel", exp: "\\sqrt{128} : \\sqrt{2}", chain: "\\sqrt{128} : \\sqrt{2} = \\sqrt{128 : 2} = \\sqrt{64} = 8", steps: ["\\text{1. Divisionsregel anwenden: } \\sqrt{128} : \\sqrt{2} = \\sqrt{64}", "\\text{2. Wurzel ziehen: } \\sqrt{64} = 8"], res: "8" },
+            { cat: "Divisionsregel", exp: "\\sqrt{245} : \\sqrt{5}", chain: "\\sqrt{245} : \\sqrt{5} = \\sqrt{245 : 5} = \\sqrt{49} = 7", steps: ["\\text{1. Divisionsregel anwenden: } \\sqrt{245} : \\sqrt{5} = \\sqrt{49}", "\\text{2. Wurzel ziehen: } \\sqrt{49} = 7"], res: "7" },
+            { cat: "Divisionsregel", exp: "\\sqrt{500} : \\sqrt{5}", chain: "\\sqrt{500} : \\sqrt{5} = \\sqrt{500 : 5} = \\sqrt{100} = 10", steps: ["\\text{1. Divisionsregel anwenden: } \\sqrt{500} : \\sqrt{5} = \\sqrt{100}", "\\text{2. Wurzel ziehen: } \\sqrt{100} = 10"], res: "10" }
+        ];
+
+        /* 3. Teilweises Radizieren: größten Quadratfaktor herausziehen */
+        const PARTIAL_TASKS = [
+            { cat: "Teilweises Radizieren", exp: "\\sqrt{72}", chain: "\\sqrt{72} = \\sqrt{36 \\cdot 2} = \\sqrt{36} \\cdot \\sqrt{2} = 6\\sqrt{2}", steps: ["\\text{1. Größten Quadratfaktor finden: } 72 = 36 \\cdot 2", "\\text{2. Multiplikationsregel rückwärts anwenden: } \\sqrt{36} \\cdot \\sqrt{2} = 6\\sqrt{2}"], res: "6\\sqrt{2}" },
+            { cat: "Teilweises Radizieren", exp: "\\sqrt{50}", chain: "\\sqrt{50} = \\sqrt{25 \\cdot 2} = \\sqrt{25} \\cdot \\sqrt{2} = 5\\sqrt{2}", steps: ["\\text{1. Größten Quadratfaktor finden: } 50 = 25 \\cdot 2", "\\text{2. Multiplikationsregel rückwärts anwenden: } \\sqrt{25} \\cdot \\sqrt{2} = 5\\sqrt{2}"], res: "5\\sqrt{2}" },
+            { cat: "Teilweises Radizieren", exp: "\\sqrt{98}", chain: "\\sqrt{98} = \\sqrt{49 \\cdot 2} = \\sqrt{49} \\cdot \\sqrt{2} = 7\\sqrt{2}", steps: ["\\text{1. Größten Quadratfaktor finden: } 98 = 49 \\cdot 2", "\\text{2. Multiplikationsregel rückwärts anwenden: } \\sqrt{49} \\cdot \\sqrt{2} = 7\\sqrt{2}"], res: "7\\sqrt{2}" },
+            { cat: "Teilweises Radizieren", exp: "\\sqrt{180}", chain: "\\sqrt{180} = \\sqrt{36 \\cdot 5} = \\sqrt{36} \\cdot \\sqrt{5} = 6\\sqrt{5}", steps: ["\\text{1. Größten Quadratfaktor finden: } 180 = 36 \\cdot 5", "\\text{2. Multiplikationsregel rückwärts anwenden: } \\sqrt{36} \\cdot \\sqrt{5} = 6\\sqrt{5}"], res: "6\\sqrt{5}" },
+            { cat: "Teilweises Radizieren", exp: "\\sqrt{45}", chain: "\\sqrt{45} = \\sqrt{9 \\cdot 5} = \\sqrt{9} \\cdot \\sqrt{5} = 3\\sqrt{5}", steps: ["\\text{1. Größten Quadratfaktor finden: } 45 = 9 \\cdot 5", "\\text{2. Multiplikationsregel rückwärts anwenden: } \\sqrt{9} \\cdot \\sqrt{5} = 3\\sqrt{5}"], res: "3\\sqrt{5}" },
+            { cat: "Teilweises Radizieren", exp: "\\sqrt{128}", chain: "\\sqrt{128} = \\sqrt{64 \\cdot 2} = \\sqrt{64} \\cdot \\sqrt{2} = 8\\sqrt{2}", steps: ["\\text{1. Größten Quadratfaktor finden: } 128 = 64 \\cdot 2", "\\text{2. Multiplikationsregel rückwärts anwenden: } \\sqrt{64} \\cdot \\sqrt{2} = 8\\sqrt{2}"], res: "8\\sqrt{2}" },
+            { cat: "Teilweises Radizieren", exp: "\\sqrt{200}", chain: "\\sqrt{200} = \\sqrt{100 \\cdot 2} = \\sqrt{100} \\cdot \\sqrt{2} = 10\\sqrt{2}", steps: ["\\text{1. Größten Quadratfaktor finden: } 200 = 100 \\cdot 2", "\\text{2. Multiplikationsregel rückwärts anwenden: } \\sqrt{100} \\cdot \\sqrt{2} = 10\\sqrt{2}"], res: "10\\sqrt{2}" },
+            { cat: "Teilweises Radizieren", exp: "\\sqrt{75}", chain: "\\sqrt{75} = \\sqrt{25 \\cdot 3} = \\sqrt{25} \\cdot \\sqrt{3} = 5\\sqrt{3}", steps: ["\\text{1. Größten Quadratfaktor finden: } 75 = 25 \\cdot 3", "\\text{2. Multiplikationsregel rückwärts anwenden: } \\sqrt{25} \\cdot \\sqrt{3} = 5\\sqrt{3}"], res: "5\\sqrt{3}" },
+            { cat: "Teilweises Radizieren", exp: "\\sqrt{48}", chain: "\\sqrt{48} = \\sqrt{16 \\cdot 3} = \\sqrt{16} \\cdot \\sqrt{3} = 4\\sqrt{3}", steps: ["\\text{1. Größten Quadratfaktor finden: } 48 = 16 \\cdot 3", "\\text{2. Multiplikationsregel rückwärts anwenden: } \\sqrt{16} \\cdot \\sqrt{3} = 4\\sqrt{3}"], res: "4\\sqrt{3}" }
+        ];
+
+        /* 4. Wurzel aus Quadraten: √(a²) = |a| */
+        const ABS_TASKS = [
+            { cat: "Betrag beim Wurzelziehen", exp: "\\sqrt{x^2}", chain: "\\sqrt{x^2} = |x|", steps: ["\\text{x kann positiv oder negativ sein, das Ergebnis einer Wurzel aber nie negativ.}", "\\text{Deshalb bleibt der Betrag stehen: } \\sqrt{x^2} = |x| \\quad (\\text{nicht einfach } x!)"], res: "|x|" },
+            { cat: "Betrag beim Wurzelziehen", exp: "\\sqrt{16a^2}", chain: "\\sqrt{16a^2} = \\sqrt{16} \\cdot \\sqrt{a^2} = 4 \\cdot |a| = 4|a|", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{16a^2} = \\sqrt{16} \\cdot \\sqrt{a^2}", "\\text{2. Beide Wurzeln ziehen (mit Betrag bei } a\\text{): } 4 \\cdot |a| = 4|a|"], res: "4|a|" },
+            { cat: "Betrag beim Wurzelziehen", exp: "\\sqrt{49b^2}", chain: "\\sqrt{49b^2} = \\sqrt{49} \\cdot \\sqrt{b^2} = 7 \\cdot |b| = 7|b|", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{49b^2} = \\sqrt{49} \\cdot \\sqrt{b^2}", "\\text{2. Beide Wurzeln ziehen (mit Betrag bei } b\\text{): } 7 \\cdot |b| = 7|b|"], res: "7|b|" },
+            { cat: "Betrag beim Wurzelziehen", exp: "\\sqrt{(-9)^2}", chain: "\\sqrt{(-9)^2} = \\sqrt{81} = 9", steps: ["\\text{Erst quadrieren: } (-9)^2 = 81", "\\text{Dann die Wurzel ziehen: } \\sqrt{81} = 9 \\quad (\\text{nicht } -9, \\text{denn eine Wurzel ist nie negativ!})"], res: "9" },
+            { cat: "Betrag beim Wurzelziehen", exp: "\\sqrt{25x^2}", chain: "\\sqrt{25x^2} = \\sqrt{25} \\cdot \\sqrt{x^2} = 5 \\cdot |x| = 5|x|", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{25x^2} = \\sqrt{25} \\cdot \\sqrt{x^2}", "\\text{2. Beide Wurzeln ziehen (mit Betrag bei } x\\text{): } 5 \\cdot |x| = 5|x|"], res: "5|x|" },
+            { cat: "Betrag beim Wurzelziehen", exp: "\\sqrt{(-12)^2}", chain: "\\sqrt{(-12)^2} = \\sqrt{144} = 12", steps: ["\\text{Erst quadrieren: } (-12)^2 = 144", "\\text{Dann die Wurzel ziehen: } \\sqrt{144} = 12 \\quad (\\text{nicht } -12!)"], res: "12" },
+            { cat: "Betrag beim Wurzelziehen", exp: "\\sqrt{36y^2}", chain: "\\sqrt{36y^2} = \\sqrt{36} \\cdot \\sqrt{y^2} = 6 \\cdot |y| = 6|y|", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{36y^2} = \\sqrt{36} \\cdot \\sqrt{y^2}", "\\text{2. Beide Wurzeln ziehen (mit Betrag bei } y\\text{): } 6 \\cdot |y| = 6|y|"], res: "6|y|" },
+            { cat: "Betrag beim Wurzelziehen", exp: "\\sqrt{(-7)^2}", chain: "\\sqrt{(-7)^2} = \\sqrt{49} = 7", steps: ["\\text{Erst quadrieren: } (-7)^2 = 49", "\\text{Dann die Wurzel ziehen: } \\sqrt{49} = 7 \\quad (\\text{nicht } -7!)"], res: "7" },
+            { cat: "Betrag beim Wurzelziehen", exp: "\\sqrt{100m^2}", chain: "\\sqrt{100m^2} = \\sqrt{100} \\cdot \\sqrt{m^2} = 10 \\cdot |m| = 10|m|", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{100m^2} = \\sqrt{100} \\cdot \\sqrt{m^2}", "\\text{2. Beide Wurzeln ziehen (mit Betrag bei } m\\text{): } 10 \\cdot |m| = 10|m|"], res: "10|m|" }
+        ];
+
+        /* 5. Terme mit Variablen: Kombination aus Mult./Div.-Regel und Betrag */
+        const VAR_TASKS = [
+            { cat: "Terme mit Variablen", exp: "\\sqrt{8x^3} \\cdot \\sqrt{2x}", chain: "\\sqrt{8x^3} \\cdot \\sqrt{2x} = \\sqrt{16x^4} = 4x^2", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{8x^3} \\cdot \\sqrt{2x} = \\sqrt{16x^4}", "\\text{2. Wurzel ziehen: } \\sqrt{16x^4} = 4x^2 \\quad (\\text{kein Betrag nötig, da } x^2 \\text{ nie negativ ist})"], res: "4x^2" },
+            { cat: "Terme mit Variablen", exp: "\\sqrt{45a^2b}", chain: "\\sqrt{45a^2b} = \\sqrt{9a^2 \\cdot 5b} = \\sqrt{9a^2} \\cdot \\sqrt{5b} = 3|a|\\sqrt{5b}", steps: ["\\text{1. Größten Quadratfaktor herausziehen: } 45a^2b = 9a^2 \\cdot 5b", "\\text{2. Multiplikationsregel + Betrag: } \\sqrt{9a^2} \\cdot \\sqrt{5b} = 3|a| \\cdot \\sqrt{5b}"], res: "3|a|\\sqrt{5b}" },
+            { cat: "Terme mit Variablen", exp: "\\sqrt{50x^4} : \\sqrt{2x^2}", chain: "\\sqrt{50x^4} : \\sqrt{2x^2} = \\sqrt{25x^2} = 5|x|", steps: ["\\text{1. Divisionsregel anwenden: } \\sqrt{50x^4} : \\sqrt{2x^2} = \\sqrt{25x^2}", "\\text{2. Wurzel ziehen (mit Betrag, da } x \\text{ einfach vorkommt): } \\sqrt{25x^2} = 5|x|"], res: "5|x|" },
+            { cat: "Terme mit Variablen", exp: "\\sqrt{12x^3} \\cdot \\sqrt{3x}", chain: "\\sqrt{12x^3} \\cdot \\sqrt{3x} = \\sqrt{36x^4} = 6x^2", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{12x^3} \\cdot \\sqrt{3x} = \\sqrt{36x^4}", "\\text{2. Wurzel ziehen: } \\sqrt{36x^4} = 6x^2 \\quad (\\text{kein Betrag nötig, da } x^2 \\text{ nie negativ ist})"], res: "6x^2" },
+            { cat: "Terme mit Variablen", exp: "\\sqrt{50a^2b^4}", chain: "\\sqrt{50a^2b^4} = \\sqrt{25a^2 \\cdot 2b^4} = \\sqrt{25a^2} \\cdot \\sqrt{2b^4} = 5|a| \\cdot b^2\\sqrt{2}", steps: ["\\text{1. Größten Quadratfaktor je Teil herausziehen: } 50a^2b^4 = 25a^2 \\cdot 2b^4", "\\text{2. Wurzeln ziehen: } \\sqrt{25a^2} \\cdot \\sqrt{2b^4} = 5|a| \\cdot b^2\\sqrt{2} \\quad (\\text{bei } b^4 \\text{ kein Betrag nötig})"], res: "5|a|b^2\\sqrt{2}" },
+            { cat: "Terme mit Variablen", exp: "\\sqrt{18x^3} \\cdot \\sqrt{2x}", chain: "\\sqrt{18x^3} \\cdot \\sqrt{2x} = \\sqrt{36x^4} = 6x^2", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{18x^3} \\cdot \\sqrt{2x} = \\sqrt{36x^4}", "\\text{2. Wurzel ziehen: } \\sqrt{36x^4} = 6x^2 \\quad (\\text{kein Betrag nötig})"], res: "6x^2" },
+            { cat: "Terme mit Variablen", exp: "\\sqrt{20a^3} \\cdot \\sqrt{5a}", chain: "\\sqrt{20a^3} \\cdot \\sqrt{5a} = \\sqrt{100a^4} = 10a^2", steps: ["\\text{1. Multiplikationsregel anwenden: } \\sqrt{20a^3} \\cdot \\sqrt{5a} = \\sqrt{100a^4}", "\\text{2. Wurzel ziehen: } \\sqrt{100a^4} = 10a^2 \\quad (\\text{kein Betrag nötig})"], res: "10a^2" },
+            { cat: "Terme mit Variablen", exp: "\\sqrt{8x^5} : \\sqrt{2x}", chain: "\\sqrt{8x^5} : \\sqrt{2x} = \\sqrt{4x^4} = 2x^2", steps: ["\\text{1. Divisionsregel anwenden: } \\sqrt{8x^5} : \\sqrt{2x} = \\sqrt{4x^4}", "\\text{2. Wurzel ziehen: } \\sqrt{4x^4} = 2x^2 \\quad (\\text{kein Betrag nötig})"], res: "2x^2" }
+        ];
+
+        /* Fisher-Yates Shuffle */
+        function shuffleArray(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        /* Baut eine neu gemischte "Runde" über alle aktivierten Aufgabentypen:
+           jede Liste wird einzeln gemischt, dann wird reihum (round robin) je eine
+           Aufgabe aus jedem Typ gezogen. So sind die Typen über die ganze Partie
+           gut durchmischt (nicht nur am Anfang ein Typ gehäuft), und jede Aufgabe
+           kommt erst dann ein zweites Mal dran, wenn wirklich der komplette,
+           möglichst große Aufgaben-Pool einmal durchgespielt wurde. */
+        let taskQueue = [];
+        let queueIndex = 0;
+
+        function buildTaskQueue() {
+            const useMult = document.getElementById('opt-mult').checked;
+            const useDiv = document.getElementById('opt-div').checked;
+            const usePartial = document.getElementById('opt-partial').checked;
+            const useAbs = document.getElementById('opt-abs').checked;
+            const useVars = document.getElementById('opt-vars').checked;
+
+            const lists = [];
+            if (useMult) lists.push(shuffleArray(MULT_TASKS));
+            if (useDiv) lists.push(shuffleArray(DIV_TASKS));
+            if (usePartial) lists.push(shuffleArray(PARTIAL_TASKS));
+            if (useAbs) lists.push(shuffleArray(ABS_TASKS));
+            if (useVars) lists.push(shuffleArray(VAR_TASKS));
+
+            if (lists.length === 0) lists.push(shuffleArray(MULT_TASKS));
+
+            const merged = [];
+            const maxLen = Math.max(...lists.map(l => l.length));
+            for (let round = 0; round < maxLen; round++) {
+                // Reihenfolge der Typen pro Runde ebenfalls mischen, damit es nicht
+                // immer "Typ A, Typ B, Typ C..." in derselben Reihenfolge ist.
+                const typeOrder = shuffleArray(lists.map((_, idx) => idx));
+                typeOrder.forEach(idx => {
+                    if (lists[idx][round]) merged.push(lists[idx][round]);
+                });
+            }
+
+            taskQueue = merged;
+            queueIndex = 0;
+        }
+
+        function generateMathTask() {
+            if (queueIndex >= taskQueue.length) {
+                buildTaskQueue();
+            }
+            return taskQueue[queueIndex++];
+        }
+
+        /* ====================================================================
+           4. UI RENDERING & DISPLAY UPDATES
+           ==================================================================== */
+
+        function renderCurrentTask() {
+            if (!currentTask) return;
+
+            // Render Math expression
+            const container = document.getElementById('math-expression-container');
+            container.innerHTML = "";
+            try {
+                katex.render(currentTask.exp, container, {
+                    displayMode: true,
+                    throwOnError: false
+                });
+            } catch (e) {
+                container.textContent = currentTask.exp;
+            }
+
+            document.getElementById('task-category-tag').textContent = currentTask.cat;
+
+            // Continuous Equation Chain
+            const chainContainer = document.getElementById('solution-chain-container');
+            chainContainer.innerHTML = "";
+            katex.render(currentTask.chain, chainContainer, { displayMode: true, throwOnError: false });
+
+            // Step-by-Step Breakdown
+            const solContent = document.getElementById('solution-content');
+            solContent.innerHTML = "";
+
+            currentTask.steps.forEach(step => {
+                const p = document.createElement('div');
+                p.className = "py-1.5 border-b border-slate-800/80";
+                katex.render(step, p, { displayMode: true, throwOnError: false });
+                solContent.appendChild(p);
+            });
+
+            // Highlighted Final Result
+            const finalResContainer = document.getElementById('final-result-highlight');
+            finalResContainer.innerHTML = "";
+            katex.render(currentTask.res, finalResContainer, { displayMode: true, throwOnError: false });
+
+            // Reset solution button state
+            isSolutionVisible = false;
+            document.getElementById('solution-box').classList.add('hidden');
+            document.getElementById('solution-btn-text').textContent = "Lösung prüfen";
+        }
+
+        function toggleSolution() {
+            isSolutionVisible = !isSolutionVisible;
+            const solBox = document.getElementById('solution-box');
+            const btnText = document.getElementById('solution-btn-text');
+
+            if (isSolutionVisible) {
+                solBox.classList.remove('hidden');
+                btnText.textContent = "Lösung ausblenden";
+            } else {
+                solBox.classList.add('hidden');
+                btnText.textContent = "Lösung prüfen";
+            }
+        }
+
+        function nextTask() {
+            totalCardsPlayed++;
+            document.getElementById('cards-count').textContent = totalCardsPlayed;
+            document.getElementById('task-number-display').textContent = `#${totalCardsPlayed}`;
+            currentTask = generateMathTask();
+            renderCurrentTask();
+            playSound('kick');
+        }
+
+        function updateBallPositionUI() {
+            const ballToken = document.getElementById('ball-token');
+            const statusText = document.getElementById('field-status-text');
+
+            const percentage = 50 + (currentBallPosition * 14);
+            ballToken.style.left = `${percentage}%`;
+
+            const nameA = teamANameInput.value || 'Team Rot';
+            const nameB = teamBNameInput.value || 'Team Blau';
+
+            if (currentBallPosition === 0) {
+                statusText.textContent = "Mittelpunkt (Anstoß)";
+                statusText.className = "font-bold text-emerald-400 uppercase tracking-widest text-xs bg-emerald-950/80 px-3 py-1 rounded-full border border-emerald-800/60 shadow";
+            } else if (currentBallPosition === 1) {
+                statusText.textContent = `Ball in Hälfte von ${nameB} (+1)`;
+                statusText.className = "font-bold text-red-400 uppercase tracking-widest text-xs bg-red-950/80 px-3 py-1 rounded-full border border-red-800/60 shadow";
+            } else if (currentBallPosition === 2) {
+                statusText.textContent = `Gefahr! Ball vor dem Tor von ${nameB} (+2)`;
+                statusText.className = "font-bold text-red-400 uppercase tracking-widest text-xs bg-red-950/80 px-3 py-1 rounded-full border border-red-800/60 shadow animate-pulse";
+            } else if (currentBallPosition === -1) {
+                statusText.textContent = `Ball in Hälfte von ${nameA} (-1)`;
+                statusText.className = "font-bold text-blue-400 uppercase tracking-widest text-xs bg-blue-950/80 px-3 py-1 rounded-full border border-blue-800/60 shadow";
+            } else if (currentBallPosition === -2) {
+                statusText.textContent = `Gefahr! Ball vor dem Tor von ${nameA} (-2)`;
+                statusText.className = "font-bold text-blue-400 uppercase tracking-widest text-xs bg-blue-950/80 px-3 py-1 rounded-full border border-blue-800/60 shadow animate-pulse";
+            }
+        }
+
+        /* ====================================================================
+           5. GAMEPLAY RULES & SCORE EVALUATION LOGIC
+           ==================================================================== */
+
+        function handleRoundOutcome(outcome) {
+            const nameA = teamANameInput.value || 'Team Rot';
+            const nameB = teamBNameInput.value || 'Team Blau';
+            const lastAction = document.getElementById('last-action-text');
+
+            if (outcome === 'A_CORRECT') {
+                currentBallPosition++;
+                lastAction.textContent = `⚽ ${nameA} ist richtig! Ball rückt vor.`;
+                playSound('kick');
+            } else if (outcome === 'B_CORRECT') {
+                currentBallPosition--;
+                lastAction.textContent = `⚽ ${nameB} ist richtig! Ball rückt vor.`;
+                playSound('kick');
+            } else if (outcome === 'A_WRONG') {
+                currentBallPosition--;
+                lastAction.textContent = `❌ Rechenfehler von ${nameA}! Ball rückt zurück.`;
+                playSound('wrong');
+            } else if (outcome === 'B_WRONG') {
+                currentBallPosition++;
+                lastAction.textContent = `❌ Rechenfehler von ${nameB}! Ball rückt zurück.`;
+                playSound('wrong');
+            }
+
+            if (currentBallPosition > 3) currentBallPosition = 3;
+            if (currentBallPosition < -3) currentBallPosition = -3;
+
+            updateBallPositionUI();
+
+            if (currentBallPosition === 3) {
+                scoreTeamA++;
+                document.getElementById('scoreA').textContent = scoreTeamA;
+                triggerGoalCelebration(nameA);
+            } else if (currentBallPosition === -3) {
+                scoreTeamB++;
+                document.getElementById('scoreB').textContent = scoreTeamB;
+                triggerGoalCelebration(nameB);
+            } else {
+                setTimeout(() => {
+                    nextTask();
+                }, 600);
+            }
+        }
+
+        function triggerGoalCelebration(scoringTeamName) {
+            playSound('goal');
+
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 130,
+                    spread: 85,
+                    origin: { y: 0.6 }
+                });
+            }
+
+            document.getElementById('goal-announcement-text').textContent = `${scoringTeamName} erzielt ein fantastisches Tor! 🎉`;
+            document.getElementById('goal-modal').classList.remove('hidden');
+        }
+
+        function closeGoalModal() {
+            document.getElementById('goal-modal').classList.add('hidden');
+            currentBallPosition = 0;
+            updateBallPositionUI();
+            playSound('whistle');
+            nextTask();
+        }
+
+        function resetMatch() {
+            if (confirm("Möchtest du das aktuelle Spiel und den Spielstand wirklich zurücksetzen?")) {
+                currentBallPosition = 0;
+                scoreTeamA = 0;
+                scoreTeamB = 0;
+                totalCardsPlayed = 0;
+                buildTaskQueue();
+                document.getElementById('scoreA').textContent = '0';
+                document.getElementById('scoreB').textContent = '0';
+                document.getElementById('cards-count').textContent = '0';
+                document.getElementById('last-action-text').textContent = "Spiel zurückgesetzt";
+                updateBallPositionUI();
+                nextTask();
+            }
+        }
+
+        function openSettingsModal() {
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+            // Aufgabentypen können sich geändert haben -> frisch gemischten Pool aufbauen
+            buildTaskQueue();
+            nextTask();
+        }
+
+        /* INITIALIZATION ON LOAD */
+        window.onload = function() {
+            updateTeamLabels();
+            buildTaskQueue();
+            currentTask = generateMathTask();
+            renderCurrentTask();
+            updateBallPositionUI();
+            // Show Team Setup Overlay at launch
+            openSetupModal();
+            renderQrCodeInto('qr-canvas-welcome');
+        };
+
+    </script>
+</body>
+</html>
