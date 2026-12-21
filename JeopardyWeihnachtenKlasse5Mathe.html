@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mathe Jeopardy – Weihnachten Klasse 5 Mathe</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Fredoka', 'sans-serif'],
+                    },
+                    colors: {
+                        jeopardy: {
+                            blue: '#060ce9',
+                            darkblue: '#02025e',
+                            gold: '#ffcc00',
+                            accent: '#3366ff',
+                            card: '#111827'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #021a0f 0%, #042b17 45%, #04140c 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            user-select: none;
+        }
+        .text-shadow-gold {
+            text-shadow: 0 0 10px rgba(255, 204, 0, 0.6), 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        .card-flip {
+            transition: transform 0.4s ease, box-shadow 0.3s ease;
+        }
+        .card-flip:hover:not(.disabled) {
+            transform: scale(1.03);
+            box-shadow: 0 0 20px rgba(255, 204, 0, 0.4);
+        }
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            color: #ffffff;
+            opacity: 0.75;
+            pointer-events: none;
+            z-index: 0;
+            animation: fall linear infinite;
+        }
+        @keyframes fall {
+            to { transform: translateY(110vh); }
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #04140c;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ffcc00;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen font-sans p-2 md:p-4">
+    <a href="index.html" style="position:fixed;top:12px;left:12px;z-index:9999;background:rgba(15,23,42,0.85);color:#fff;padding:8px 14px;border-radius:999px;font-family:sans-serif;font-size:14px;text-decoration:none;border:1px solid rgba(255,255,255,0.25);box-shadow:0 2px 8px rgba(0,0,0,0.3);">← Menü</a>
+
+    <div id="snowLayer"></div>
+
+    <!-- Header Controls & Title -->
+    <header class="flex flex-wrap justify-between items-center bg-black/40 backdrop-blur border border-yellow-500/30 rounded-2xl p-3 md:p-4 mb-4 gap-3 shadow-xl relative z-10">
+        <div class="flex items-center space-x-3">
+            <span class="text-3xl md:text-4xl">🎄</span>
+            <div>
+                <h1 class="font-display text-2xl md:text-3xl font-bold text-yellow-400 tracking-wide text-shadow-gold">
+                    WEIHNACHTS-JEOPARDY
+                </h1>
+                <p class="text-xs md:text-sm text-emerald-200 font-medium">
+                    5. Klasse Mathe • Weihnachtswissen trifft Zahlen & Rechnen • Gymnasium Bayern
+                </p>
+            </div>
+        </div>
+
+        <!-- Action Toolbar -->
+        <div class="flex flex-wrap items-center gap-2">
+            <button onclick="toggleAudio()" id="audioBtn" class="flex items-center space-x-1.5 px-3 py-2 bg-emerald-900/60 hover:bg-emerald-800 border border-emerald-400/40 rounded-xl text-xs md:text-sm font-semibold transition">
+                <span id="audioIcon">🔊</span> <span id="audioText">Ton An</span>
+            </button>
+            <button onclick="openTeacherSheet()" class="flex items-center space-x-1.5 px-3 py-2 bg-purple-900/60 hover:bg-purple-800 border border-purple-400/40 rounded-xl text-xs md:text-sm font-semibold transition">
+                <span>📑</span> <span>Spickzettel</span>
+            </button>
+            <button onclick="openTeamModal()" class="flex items-center space-x-1.5 px-3 py-2 bg-rose-900/60 hover:bg-rose-800 border border-rose-400/40 rounded-xl text-xs md:text-sm font-semibold transition">
+                <span>⚙️</span> <span>Teams</span>
+            </button>
+            <button onclick="startGame()" class="flex items-center space-x-1.5 px-3 py-2 bg-amber-600/70 hover:bg-amber-500 border border-amber-400/40 rounded-xl text-xs md:text-sm font-semibold transition" title="Reihenfolge auslosen &amp; Spiel starten">
+                <span>▶️</span> <span>Start</span>
+            </button>
+            <button onclick="confirmReset()" class="flex items-center space-x-1.5 px-3 py-2 bg-red-900/60 hover:bg-red-800 border border-red-400/40 rounded-xl text-xs md:text-sm font-semibold transition">
+                <span>🔄</span> <span>Neu</span>
+            </button>
+            <button onclick="toggleFullscreen()" class="flex items-center space-x-1.5 px-3 py-2 bg-yellow-600/60 hover:bg-yellow-500 border border-yellow-400/40 rounded-xl text-xs md:text-sm font-semibold transition">
+                <span>⛶</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Team Scoreboard Section -->
+    <section id="scoreboard" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 md:gap-3 mb-4 relative z-10">
+        <!-- Team cards generated dynamically -->
+    </section>
+
+    <!-- Main Game Matrix -->
+    <main class="flex-grow flex flex-col justify-center overflow-x-auto py-2 relative z-10">
+        <div id="gameBoard" class="grid gap-1.5 md:gap-3 w-full h-full min-w-[1400px] lg:min-w-0">
+            <!-- Categories and Cards will be generated by JS -->
+        </div>
+    </main>
+
+    <!-- Footer Status -->
+    <footer class="mt-4 text-center text-xs text-emerald-300/70 py-2 relative z-10">
+        Bayerischer LehrplanPLUS • Gymnasium Jgst. 5 • Zahlen & Teilbarkeit, Runden & negative Zahlen, Addition & Subtraktion – weihnachtlich verpackt 🎁
+    </footer>
+
+    <!-- Modal: Question Display -->
+    <div id="questionModal" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 hidden flex flex-col items-center justify-center p-4 md:p-8">
+        <div class="bg-gradient-to-b from-emerald-950 to-slate-900 border-2 border-yellow-400/60 rounded-3xl max-w-4xl w-full p-6 md:p-8 shadow-2xl relative flex flex-col max-h-[90vh] overflow-y-auto">
+
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center mb-4 border-b border-emerald-800/60 pb-3">
+                <div class="flex items-center flex-wrap gap-2">
+                    <span id="modalCategory" class="px-3 py-1 bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 rounded-full text-xs md:text-sm font-bold uppercase tracking-wider">
+                        Kategorie
+                    </span>
+                    <span id="modalPoints" class="px-3 py-1 bg-emerald-600/30 text-emerald-200 border border-emerald-400/40 rounded-full text-xs md:text-sm font-extrabold">
+                        300 Punkte
+                    </span>
+                    <span id="currentTurnBadge" class="hidden px-3 py-1 bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 rounded-full text-xs md:text-sm font-extrabold">
+                        🎯 Team ist dran
+                    </span>
+                    <span id="dailyDoubleBadge" class="hidden px-3 py-1 bg-gradient-to-r from-red-500 to-amber-500 text-white font-extrabold text-xs md:text-sm rounded-full animate-pulse shadow-lg">
+                        🔥 JOKER-FRAGE (Doppelte Punkte!)
+                    </span>
+                    <span id="instantPointsBadge" class="hidden px-3 py-1 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold text-xs md:text-sm rounded-full animate-pulse shadow-lg">
+                        🎁 SOFORT-PUNKTE-FELD!
+                    </span>
+                </div>
+                <button onclick="closeQuestionModal()" class="text-gray-400 hover:text-white text-2xl font-bold px-2 py-1">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Timer Display Bar -->
+            <div id="timerContainer" class="w-full bg-slate-800 rounded-full h-2.5 mb-6 overflow-hidden hidden">
+                <div id="timerBar" class="bg-gradient-to-r from-emerald-400 via-yellow-400 to-red-500 h-2.5 rounded-full transition-all duration-1000 ease-linear w-full"></div>
+            </div>
+
+            <!-- Question Task Container -->
+            <div class="my-auto py-4 text-center">
+                <div id="questionText" class="text-xl md:text-3xl font-semibold text-white leading-relaxed md:leading-loose">
+                    Fragetext lädt...
+                </div>
+
+                <!-- Solution Box (Initially hidden) -->
+                <div id="solutionBox" class="hidden mt-6 p-4 md:p-6 bg-emerald-950/60 border border-emerald-500/50 rounded-2xl text-left transition-all">
+                    <div class="text-xs uppercase font-bold text-emerald-400 mb-1 tracking-widest">
+                        ✓ Richtige Lösung & Erklärung:
+                    </div>
+                    <div id="solutionText" class="text-lg md:text-2xl font-bold text-emerald-100 leading-normal">
+                        Lösungstext...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="mt-6 pt-4 border-t border-emerald-800/60 flex flex-col gap-4">
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button id="showSolutionBtn" onclick="revealSolution()" class="px-6 py-3 bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-slate-950 font-extrabold rounded-xl text-base shadow-lg transition transform hover:scale-105">
+                        💡 Lösung anzeigen
+                    </button>
+                    <button id="startTimerBtn" onclick="startTimer()" class="px-4 py-3 bg-emerald-800 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition flex items-center space-x-1">
+                        ⏱️ <span>30s Timer</span>
+                    </button>
+                </div>
+
+                <!-- Award Points to Team Section -->
+                <div id="awardSection" class="hidden flex flex-col items-center gap-2 pt-2 border-t border-emerald-900/50">
+                    <span class="text-xs text-emerald-200 font-semibold uppercase tracking-wider">
+                        Punkte vergeben an:
+                    </span>
+                    <div id="awardTeamButtons" class="flex flex-wrap justify-center gap-2">
+                        <!-- Dynamic team buttons inserted here -->
+                    </div>
+                    <button onclick="closeQuestionModal()" class="mt-2 text-xs text-gray-400 hover:text-gray-200 underline">
+                        Keine Punkte vergeben / Schließen
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Modal: Teams Config -->
+    <div id="teamModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-emerald-500/40 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <h2 class="font-display text-2xl font-bold text-yellow-400 mb-4 flex items-center gap-2">
+                👥 Teams verwalten
+            </h2>
+
+            <div class="space-y-4 mb-6">
+                <div id="teamInputs" class="space-y-3">
+                    <!-- Dynamic Team Inputs -->
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center pt-3 border-t border-slate-800">
+                <button onclick="addTeamInput()" class="px-3 py-2 bg-emerald-900/80 hover:bg-emerald-800 text-emerald-200 rounded-xl text-xs font-bold transition">
+                    + Team hinzufügen
+                </button>
+                <div class="space-x-2">
+                    <button onclick="closeTeamModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-gray-300 rounded-xl text-sm font-semibold">
+                        Abbrechen
+                    </button>
+                    <button onclick="saveTeams()" class="px-5 py-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-bold rounded-xl text-sm shadow">
+                        Speichern
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Teacher Cheat-Sheet / Print View -->
+    <div id="teacherSheetModal" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 hidden flex items-center justify-center p-4 md:p-8">
+        <div class="bg-slate-900 border border-purple-500/40 rounded-3xl max-w-5xl w-full p-6 md:p-8 shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="flex justify-between items-center mb-4 border-b border-slate-800 pb-3">
+                <h2 class="font-display text-2xl font-bold text-purple-300 flex items-center gap-2">
+                    📑 Lehrer-Spickzettel & Musterlösungen
+                </h2>
+                <button onclick="closeTeacherSheet()" class="text-gray-400 hover:text-white text-2xl font-bold px-2">✕</button>
+            </div>
+
+            <div class="overflow-y-auto flex-grow pr-2 space-y-6" id="teacherSheetContent">
+                <!-- Dynamically filled with all Q&A -->
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-800 flex justify-end">
+                <button onclick="closeTeacherSheet()" class="px-6 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl text-sm">
+                    Schließen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Victory Overlay Screen -->
+    <div id="victoryOverlay" class="fixed inset-0 bg-black/95 backdrop-blur-lg z-50 hidden flex flex-col items-center justify-center p-6 text-center">
+        <canvas id="fireworksCanvas" class="absolute inset-0 pointer-events-none"></canvas>
+        <div class="relative z-10 max-w-2xl bg-slate-900/80 border-2 border-yellow-400 p-8 rounded-3xl shadow-2xl">
+            <span class="text-6xl animate-bounce block mb-4">🏆</span>
+            <h2 class="font-display text-3xl md:text-5xl font-extrabold text-yellow-400 text-shadow-gold mb-2">
+                SPIEL BEENDET!
+            </h2>
+            <p class="text-emerald-200 text-lg mb-6">Frohe Weihnachten, Gewinner-Team!</p>
+
+            <div id="winnerText" class="text-2xl md:text-4xl font-extrabold text-emerald-400 mb-8">
+                Team Name - 0 Punkte
+            </div>
+
+            <div class="flex justify-center gap-4">
+                <button onclick="closeVictory()" class="px-6 py-3 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-extrabold rounded-2xl text-base shadow-xl">
+                    Ergebnisse ansehen
+                </button>
+                <button onclick="confirmReset()" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-2xl text-base shadow-xl">
+                    Neues Spiel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Reset Confirmation -->
+    <div id="resetModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-red-500/40 rounded-3xl max-w-md w-full p-6 shadow-2xl text-center">
+            <span class="text-4xl block mb-2">🔄</span>
+            <h2 class="font-display text-2xl font-bold text-yellow-400 mb-2">
+                Neues Spiel starten?
+            </h2>
+            <p class="text-emerald-200 text-sm mb-6">
+                Möchtest du das Jeopardy-Spiel wirklich zurücksetzen? Alle Punkte und aufgedeckte Karten gehen verloren.
+            </p>
+
+            <div class="flex justify-center gap-3">
+                <button onclick="closeResetModal()" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-gray-300 rounded-xl text-sm font-semibold">
+                    Abbrechen
+                </button>
+                <button onclick="executeReset()" class="px-5 py-2.5 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl text-sm shadow">
+                    Ja, Neustart
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification (z.B. für "Team ist dran") -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl text-xs md:text-sm font-semibold flex items-center gap-2 border border-yellow-500/40 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <span id="toastIcon">🔔</span>
+        <span id="toastMsg">Meldung</span>
+    </div>
+
+    <script>
+        /* Web Audio API Sound Generator (No external files required) */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) this.ctx = new AudioContext();
+                }
+            }
+
+            playTone(freq, type = 'sine', duration = 0.2, startDelay = 0) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                setTimeout(() => {
+                    try {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = type;
+                        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                        gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start();
+                        osc.stop(this.ctx.currentTime + duration);
+                    } catch(e){}
+                }, startDelay * 1000);
+            }
+
+            playCorrect() {
+                this.playTone(523.25, 'triangle', 0.15, 0);   // C5
+                this.playTone(659.25, 'triangle', 0.15, 0.12); // E5
+                this.playTone(783.99, 'triangle', 0.15, 0.24); // G5
+                this.playTone(1046.50, 'triangle', 0.3, 0.36); // C6
+            }
+
+            playWrong() {
+                this.playTone(220, 'sawtooth', 0.2, 0);
+                this.playTone(185, 'sawtooth', 0.35, 0.15);
+            }
+
+            playClick() {
+                this.playTone(800, 'sine', 0.05, 0);
+            }
+
+            playTick() {
+                this.playTone(1000, 'sine', 0.03, 0);
+            }
+
+            playDailyDouble() {
+                this.playTone(440, 'square', 0.12, 0);
+                this.playTone(554.37, 'square', 0.12, 0.1);
+                this.playTone(659.25, 'square', 0.12, 0.2);
+                this.playTone(880, 'square', 0.4, 0.3);
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        function toggleAudio() {
+            sound.muted = !sound.muted;
+            document.getElementById('audioIcon').innerText = sound.muted ? '🔇' : '🔊';
+            document.getElementById('audioText').innerText = sound.muted ? 'Stumm' : 'Ton An';
+        }
+
+        /* Schneeflocken-Hintergrund (rein dekorativ) */
+        (function spawnSnow() {
+            const layer = document.getElementById('snowLayer');
+            const flakes = ['❅', '❆', '❄'];
+            for (let i = 0; i < 28; i++) {
+                const f = document.createElement('span');
+                f.className = 'snowflake';
+                f.textContent = flakes[Math.floor(Math.random() * flakes.length)];
+                f.style.left = Math.random() * 100 + 'vw';
+                f.style.fontSize = (Math.random() * 14 + 10) + 'px';
+                f.style.animationDuration = (Math.random() * 10 + 8) + 's';
+                f.style.animationDelay = (Math.random() * 10) + 's';
+                layer.appendChild(f);
+            }
+        })();
+
+        /* Jeopardy Game Data: Weihnachts-Jeopardy für die 5. Klasse.
+           Mischung aus Weihnachts-Allgemeinwissen und den aktuellen Mathe-Themen
+           der 5. Klasse (Zahlen & Teilbarkeit, Runden & negative Zahlen,
+           Addition & Subtraktion inkl. Rechengesetze), weihnachtlich verpackt. */
+        const jeopardyData = [
+            {
+                category: "🎄 Weihnachtsbräuche",
+                description: "Rund um Weihnachten in Deutschland",
+                questions: [
+                    {
+                        points: 100,
+                        q: "Wie heißt der Tag vor dem 1. Weihnachtsfeiertag, an dem bei uns meist die Bescherung stattfindet?",
+                        a: "<b>Heiligabend (24. Dezember)</b>"
+                    },
+                    {
+                        points: 200,
+                        q: "Wie viele Kerzen hat ein klassischer Adventskranz?",
+                        a: "<b>4 Kerzen</b><br><span class='text-sm text-emerald-300'>Eine für jeden der vier Advents-Sonntage.</span>"
+                    },
+                    {
+                        points: 300,
+                        q: "An welchem Datum feiert man in Deutschland den Nikolaustag, an dem oft die Stiefel gefüllt werden?",
+                        a: "<b>6. Dezember</b>"
+                    },
+                    {
+                        points: 400,
+                        q: "Wie heißt das kleine Fenster, das man an jedem Tag im Dezember bei einem Adventskalender öffnet?",
+                        a: "<b>Türchen (Kalendertürchen)</b>"
+                    },
+                    {
+                        points: 500,
+                        q: "Aus welchem Land stammt der Brauch des Adventskalenders ursprünglich?",
+                        a: "<b>Deutschland</b><br><span class='text-sm text-emerald-300'>Erste gedruckte Adventskalender gab es dort schon Ende des 19. Jahrhunderts.</span>"
+                    }
+                ]
+            },
+            {
+                category: "🦌 Der Weihnachtsmann & Co.",
+                description: "Weihnachtsmann, Rentiere & Wichtel",
+                questions: [
+                    {
+                        points: 100,
+                        q: "Mit welchem Fahrzeug reist der Weihnachtsmann der Legende nach durch die Luft?",
+                        a: "<b>Mit dem Schlitten</b>"
+                    },
+                    {
+                        points: 200,
+                        q: "Wie viele Rentiere ziehen in der bekannten Geschichte den Schlitten des Weihnachtsmanns (ohne das berühmte rotnasige Rentier mitzuzählen)?",
+                        a: "<b>8 Rentiere</b>"
+                    },
+                    {
+                        points: 300,
+                        q: "Wie heißt das rotnasige Rentier, das in der bekannten Geschichte den Schlitten bei Nebel anführt?",
+                        a: "<b>Rudolph</b>"
+                    },
+                    {
+                        points: 400,
+                        q: "In welcher Himmelsrichtung/Gegend soll der Weihnachtsmann der Legende nach wohnen?",
+                        a: "<b>Am Nordpol</b>"
+                    },
+                    {
+                        points: 500,
+                        q: "Wie werden die kleinen Helfer genannt, die dem Weihnachtsmann der Legende nach beim Bau der Geschenke helfen?",
+                        a: "<b>Wichtel (bzw. Elfen)</b>"
+                    }
+                ]
+            },
+            {
+                category: "🔢 Zahlen & Teilbarkeit",
+                description: "Teiler, Primzahlen & Quersumme",
+                questions: [
+                    {
+                        points: 100,
+                        q: "Nenne alle Teiler der Zahl <span class='text-2xl font-mono text-yellow-300'>12</span>.",
+                        a: "<b>1, 2, 3, 4, 6, 12</b>"
+                    },
+                    {
+                        points: 200,
+                        q: "Ist die Zahl 1 eine Primzahl? Begründe kurz.",
+                        a: "<b>Nein.</b><br><span class='text-sm text-emerald-300'>Eine Primzahl braucht genau zwei verschiedene Teiler (1 und sich selbst). Die 1 hat aber nur einen Teiler – sich selbst.</span>"
+                    },
+                    {
+                        points: 300,
+                        q: "Bestimme die Quersumme der Zahl <span class='text-2xl font-mono text-yellow-300'>2026</span>.",
+                        a: "<b>10</b><br><span class='text-sm text-emerald-300'>2+0+2+6 = 10.</span>"
+                    },
+                    {
+                        points: 400,
+                        q: "Nenne die Teilbarkeitsregel für 3 und prüfe damit, ob <span class='text-2xl font-mono text-yellow-300'>2026</span> durch 3 teilbar ist.",
+                        a: "<b>2026 ist NICHT durch 3 teilbar.</b><br><span class='text-sm text-emerald-300'>Regel: Eine Zahl ist durch 3 teilbar, wenn ihre Quersumme durch 3 teilbar ist. Quersumme von 2026 ist 10, und 10 ist nicht durch 3 teilbar.</span>"
+                    },
+                    {
+                        points: 500,
+                        q: "Finde die kleinste Primzahl, die größer als 20 ist.",
+                        a: "<b>23</b><br><span class='text-sm text-emerald-300'>21 = 3·7 und 22 = 2·11 sind keine Primzahlen, 23 hat außer 1 und sich selbst keinen weiteren Teiler.</span>"
+                    }
+                ]
+            },
+            {
+                category: "➕➖ Rechnen wie die Wichtel",
+                description: "Addition, Subtraktion & Rechengesetze",
+                questions: [
+                    {
+                        points: 100,
+                        q: "Ein Wichtel packt 245 Geschenke ein, ein zweiter Wichtel packt noch 178 Geschenke dazu. Wie viele Geschenke sind es insgesamt?",
+                        a: "<b>423 Geschenke</b><br><span class='text-sm text-emerald-300'>245 + 178 = 423.</span>"
+                    },
+                    {
+                        points: 200,
+                        q: "Wie heißt das Gesetz, das besagt, dass man bei einer Addition die Summanden vertauschen darf (a + b = b + a)?",
+                        a: "<b>Kommutativgesetz</b>"
+                    },
+                    {
+                        points: 300,
+                        q: "Rechne schriftlich: <span class='text-2xl font-mono text-yellow-300'>3867 + 4578</span>. Nenne auch kurz, wie man bei der schriftlichen Addition vorgeht.",
+                        a: "<b>8445</b><br><span class='text-sm text-emerald-300'>Man schreibt die Zahlen stellenrichtig untereinander und addiert von rechts (Einer) nach links, bei einem Übertrag wird eine kleine 1 zur nächsten Spalte dazugezählt.</span>"
+                    },
+                    {
+                        points: 400,
+                        q: "Was ist ein Überschlag und wozu nutzt man ihn? Mache einen Überschlag für <span class='text-2xl font-mono text-yellow-300'>597 + 412</span>.",
+                        a: "<b>Überschlag ≈ 1000</b><br><span class='text-sm text-emerald-300'>Ein Überschlag ist eine grobe Schätzung des Ergebnisses durch Runden, um das genaue Ergebnis zu kontrollieren: 597 ≈ 600 und 412 ≈ 400, also 600 + 400 = 1000.</span>"
+                    },
+                    {
+                        points: 500,
+                        q: "Wie heißt das Gesetz, das erlaubt, bei einer Addition mit drei Zahlen die Klammern zu verschieben: <span class='text-2xl font-mono text-yellow-300'>(a+b)+c = a+(b+c)</span>?",
+                        a: "<b>Assoziativgesetz</b>"
+                    }
+                ]
+            },
+            {
+                category: "❄️ Minusgrade & Runden",
+                description: "Negative Zahlen, Runden & Zahlengerade",
+                questions: [
+                    {
+                        points: 100,
+                        q: "Welche Zahl ist größer: <span class='text-2xl font-mono text-yellow-300'>−3</span> oder <span class='text-2xl font-mono text-yellow-300'>−7</span>?",
+                        a: "<b>−3 ist größer</b><br><span class='text-sm text-emerald-300'>Auf der Zahlengeraden liegt −3 weiter rechts, also näher an der Null, als −7.</span>"
+                    },
+                    {
+                        points: 200,
+                        q: "Runde die Zahl <span class='text-2xl font-mono text-yellow-300'>2847</span> auf die Hunderter.",
+                        a: "<b>2800</b><br><span class='text-sm text-emerald-300'>Die Zehnerziffer (4) entscheidet: Sie ist kleiner als 5, also wird abgerundet.</span>"
+                    },
+                    {
+                        points: 300,
+                        q: "Am Morgen zeigt das Thermometer vor der Christmette −5 °C. Bis Mittag wird es um 8 °C wärmer. Welche Temperatur zeigt das Thermometer dann?",
+                        a: "<b>3 °C</b><br><span class='text-sm text-emerald-300'>−5 + 8 = 3.</span>"
+                    },
+                    {
+                        points: 400,
+                        q: "Was versteht man unter dem Betrag einer Zahl? Gib den Betrag von <span class='text-2xl font-mono text-yellow-300'>−9</span> an.",
+                        a: "<b>|−9| = 9</b><br><span class='text-sm text-emerald-300'>Der Betrag ist der Abstand einer Zahl zur Null auf der Zahlengeraden – das Vorzeichen wird dabei weggelassen.</span>"
+                    },
+                    {
+                        points: 500,
+                        q: "Ordne der Größe nach, von klein nach groß: <span class='text-2xl font-mono text-yellow-300'>−8, 3, −2, 0, −10</span>",
+                        a: "<b>−10, −8, −2, 0, 3</b><br><span class='text-sm text-emerald-300'>Je weiter links eine Zahl auf der Zahlengeraden liegt, desto kleiner ist sie.</span>"
+                    }
+                ]
+            },
+            {
+                category: "🎁 Weihnachts-Sachaufgaben",
+                description: "Textaufgaben mit Plätzchen, Geschenken & Co.",
+                questions: [
+                    {
+                        points: 100,
+                        q: "Eine Familie isst an jedem der 24 Adventstage genau 3 Plätzchen. Wie viele Plätzchen isst die Familie insgesamt im Advent?",
+                        a: "<b>72 Plätzchen</b><br><span class='text-sm text-emerald-300'>24 · 3 = 72.</span>"
+                    },
+                    {
+                        points: 200,
+                        q: "Ein Weihnachtsmarkt verkauft am Freitag 368 Becher Kinderpunsch und am Samstag 452 Becher. Wie viele Becher wurden an beiden Tagen zusammen verkauft?",
+                        a: "<b>820 Becher</b><br><span class='text-sm text-emerald-300'>368 + 452 = 820.</span>"
+                    },
+                    {
+                        points: 300,
+                        q: "Für den Christbaumschmuck der Schule stehen 500 € zur Verfügung. Es werden 235 € für Kugeln und 178 € für Lichterketten ausgegeben. Wie viel Geld bleibt übrig?",
+                        a: "<b>87 €</b><br><span class='text-sm text-emerald-300'>500 − 235 − 178 = 87.</span>"
+                    },
+                    {
+                        points: 400,
+                        q: "Der Weihnachtsmann hat 5280 Geschenke für Stadt A und 3764 Geschenke für Stadt B eingeplant. Wie viele Geschenke sind das insgesamt, und wie viele mehr bekommt Stadt A als Stadt B?",
+                        a: "<b>Insgesamt 9044, Stadt A bekommt 1516 mehr</b><br><span class='text-sm text-emerald-300'>Summe: 5280 + 3764 = 9044. Differenz: 5280 − 3764 = 1516.</span>"
+                    },
+                    {
+                        points: 500,
+                        q: "Eine Weihnachtsbäckerei hat 1200 Plätzchen gebacken. Am Vormittag wurden 486 verkauft, am Nachmittag weitere 357. Wie viele Plätzchen sind am Ende noch übrig?",
+                        a: "<b>357 Plätzchen</b><br><span class='text-sm text-emerald-300'>1200 − 486 − 357 = 357.</span>"
+                    }
+                ]
+            },
+            {
+                category: "🕯️ Advent & Kalender",
+                description: "Adventszeit, Kalender & Datums-Rechnen",
+                questions: [
+                    {
+                        points: 100,
+                        q: "Wie viele Adventssonntage gibt es in der Adventszeit?",
+                        a: "<b>4</b>"
+                    },
+                    {
+                        points: 200,
+                        q: "Wie viele Türchen hat ein klassischer Adventskalender, der am 1. Dezember beginnt und bis Heiligabend geht?",
+                        a: "<b>24 Türchen</b>"
+                    },
+                    {
+                        points: 300,
+                        q: "Wie viele Tage hat der Monat Dezember?",
+                        a: "<b>31 Tage</b>"
+                    },
+                    {
+                        points: 400,
+                        q: "Der 1. Advent ist am 29. November. Jeder weitere Advent folgt genau 7 Tage später. An welchem Datum ist der 4. Advent?",
+                        a: "<b>20. Dezember</b><br><span class='text-sm text-emerald-300'>29. Nov. + 7 = 6. Dez. (2. Advent), + 7 = 13. Dez. (3. Advent), + 7 = 20. Dez. (4. Advent).</span>"
+                    },
+                    {
+                        points: 500,
+                        q: "Ein Adventskalender hat 24 Türchen. Am 10. Dezember hat ein Kind bereits alle Türchen bis einschließlich diesem Tag geöffnet. Wie viele Türchen muss es noch öffnen?",
+                        a: "<b>14 Türchen</b><br><span class='text-sm text-emerald-300'>24 − 10 = 14.</span>"
+                    }
+                ]
+            },
+            {
+                category: "🦘 Weihnachtsknobeleien",
+                description: "Logikrätsel im Känguru-Stil",
+                questions: [
+                    {
+                        points: 100,
+                        q: "Drei Rentiere ziehen gemeinsam einen Schlitten. Jedes Rentier hat 4 Hufe. Wie viele Hufe sind das insgesamt?",
+                        a: "<b>12 Hufe</b><br><span class='text-sm text-emerald-300'>3 · 4 = 12.</span>"
+                    },
+                    {
+                        points: 200,
+                        q: "Ein Wichtel verteilt 42 Bonbons gleichmäßig an 6 Kinder. Wie viele Bonbons bekommt jedes Kind?",
+                        a: "<b>7 Bonbons</b><br><span class='text-sm text-emerald-300'>42 : 6 = 7.</span>"
+                    },
+                    {
+                        points: 300,
+                        q: "Finde die Regel und setze die weihnachtliche Zahlenfolge fort: <span class='text-2xl font-mono text-yellow-300'>2, 4, 8, 16, ___</span>",
+                        a: "<b>32</b><br><span class='text-sm text-emerald-300'>Jede Zahl wird verdoppelt: 16 · 2 = 32.</span>"
+                    },
+                    {
+                        points: 400,
+                        q: "Am Weihnachtsbaum hängen abwechselnd rote und goldene Kugeln, beginnend mit einer roten Kugel an Position 1. Welche Farbe hat die Kugel an Position 23?",
+                        a: "<b>Rot</b><br><span class='text-sm text-emerald-300'>Alle ungeraden Positionen (1, 3, 5, …) sind rot, da mit Rot begonnen wurde. 23 ist ungerade.</span>"
+                    },
+                    {
+                        points: 500,
+                        q: "Fünf Wichtel begrüßen sich am Weihnachtsabend gegenseitig mit genau einem Händeschütteln. Wie viele Händeschüttel-Vorgänge gibt es insgesamt?",
+                        a: "<b>10</b><br><span class='text-sm text-emerald-300'>Rechnung: (5 · 4) : 2 = 10 (jedes Paar wird nur einmal gezählt).</span>"
+                    }
+                ]
+            }
+        ];
+
+        /* State Variables */
+        let gameState = {
+            teams: [
+                { name: "Team Rentier", score: 0, color: "from-red-600 to-rose-800" },
+                { name: "Team Wichtel", score: 0, color: "from-emerald-600 to-teal-700" },
+                { name: "Team Schneemann", score: 0, color: "from-sky-500 to-blue-700" },
+                { name: "Team Engel", score: 0, color: "from-amber-500 to-yellow-700" }
+            ],
+            usedQuestions: new Set(),
+            currentQ: null,
+            dailyDoubleCoords: new Set(),
+            instantPointsCoords: new Set(),
+            timerInterval: null,
+            timeLeft: 30,
+            gameStarted: false,
+            turnOrder: [],
+            turnIndex: 0
+        };
+
+        /* Initialize Game on Load */
+        window.onload = function() {
+            setRandomSpecialFields();
+            renderScoreboard();
+            renderGameBoard();
+        };
+
+        /* TEAM TURN ROTATION: bei "Start" wird eine zufällige Reihenfolge ausgelost;
+           sobald eine Frage abgeschlossen ist, rückt automatisch das nächste Team nach;
+           war jedes Team einmal dran, wird für die nächste Runde neu ausgelost. */
+        function shuffleArray(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function generateNewTurnOrder() {
+            gameState.turnOrder = shuffleArray(gameState.teams.map((_, idx) => idx));
+            gameState.turnIndex = 0;
+        }
+
+        function startGame() {
+            if (gameState.teams.length < 2) {
+                showToast('Mindestens 2 Teams nötig, um zu starten!', 'fa-triangle-exclamation');
+                return;
+            }
+            sound.playDailyDouble();
+            generateNewTurnOrder();
+            gameState.gameStarted = true;
+            renderScoreboard();
+            announceCurrentTurn();
+        }
+
+        function advanceTurn() {
+            if (!gameState.gameStarted || gameState.turnOrder.length === 0) return;
+            gameState.turnIndex++;
+            if (gameState.turnIndex >= gameState.turnOrder.length) {
+                generateNewTurnOrder();
+            }
+            renderScoreboard();
+            announceCurrentTurn();
+        }
+
+        function announceCurrentTurn() {
+            if (!gameState.gameStarted || gameState.turnOrder.length === 0) return;
+            const team = gameState.teams[gameState.turnOrder[gameState.turnIndex]];
+            if (team) {
+                showToast(`🎯 ${team.name} ist dran!`, 'fa-bullseye');
+            }
+        }
+
+        function setRandomSpecialFields() {
+            const candidates = [];
+            jeopardyData.forEach((cat, catIdx) => {
+                for (let qIdx = 2; qIdx < cat.questions.length; qIdx++) { // 300, 400 or 500 pts
+                    candidates.push(`${catIdx}-${qIdx}`);
+                }
+            });
+            for (let i = candidates.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+            }
+            // 4 Joker-Felder (doppelte Punkte für eine richtig beantwortete Frage)
+            // Keine Sofortpunkte-Felder: Punkte gibt es nur nach einer beantworteten Frage
+            gameState.dailyDoubleCoords = new Set(candidates.slice(0, 4));
+            gameState.instantPointsCoords = new Set();
+        }
+
+        function renderGameBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            board.style.gridTemplateColumns = `repeat(${jeopardyData.length}, minmax(0, 1fr))`;
+
+            // Render Category Headers
+            jeopardyData.forEach((cat, cIdx) => {
+                const catHeader = document.createElement('div');
+                catHeader.className = "bg-gradient-to-b from-emerald-900 to-emerald-950 border-2 border-yellow-500/50 rounded-2xl p-2 md:p-3 flex flex-col justify-center items-center text-center shadow-lg min-h-[70px]";
+                catHeader.innerHTML = `
+                    <div class="font-display font-extrabold text-xs md:text-sm text-yellow-400 tracking-wide leading-tight">${cat.category}</div>
+                    <div class="text-[10px] md:text-xs text-emerald-200/80 mt-1 hidden sm:block">${cat.description}</div>
+                `;
+                board.appendChild(catHeader);
+            });
+
+            // Render 5 Rows of Questions (100, 200, 300, 400, 500)
+            for (let qIdx = 0; qIdx < 5; qIdx++) {
+                for (let cIdx = 0; cIdx < jeopardyData.length; cIdx++) {
+                    const qData = jeopardyData[cIdx].questions[qIdx];
+                    const qKey = `${cIdx}-${qIdx}`;
+                    const isUsed = gameState.usedQuestions.has(qKey);
+
+                    const card = document.createElement('button');
+                    card.className = `card-flip rounded-2xl border-2 flex items-center justify-center font-display font-extrabold text-xl md:text-3xl py-4 md:py-6 shadow-md transition-all ${
+                        isUsed
+                        ? 'bg-slate-900/60 border-slate-800 text-slate-600 cursor-not-allowed disabled'
+                        : 'bg-gradient-to-b from-red-700 to-emerald-900 border-yellow-400/70 text-yellow-400 hover:text-white cursor-pointer'
+                    }`;
+
+                    if (isUsed) {
+                        card.innerHTML = `<span class="text-slate-700 text-lg md:text-2xl">✓</span>`;
+                    } else {
+                        card.innerHTML = `<span class="text-shadow-gold">${qData.points}</span>`;
+                        card.onclick = () => openQuestion(cIdx, qIdx);
+                    }
+
+                    board.appendChild(card);
+                }
+            }
+        }
+
+        function renderScoreboard() {
+            const container = document.getElementById('scoreboard');
+            container.innerHTML = '';
+
+            gameState.teams.forEach((team, idx) => {
+                const teamCard = document.createElement('div');
+                const isCurrentTurn = gameState.gameStarted && gameState.turnOrder[gameState.turnIndex] === idx;
+                teamCard.className = `bg-gradient-to-br ${team.color} border-2 ${isCurrentTurn ? 'border-yellow-300 ring-4 ring-yellow-300/40' : 'border-white/20'} rounded-2xl p-3 shadow-lg flex flex-col justify-between relative overflow-hidden`;
+                teamCard.innerHTML = `
+                    ${isCurrentTurn ? '<div class="absolute -top-1 -right-1 bg-yellow-400 text-slate-950 text-[9px] font-black px-2 py-0.5 rounded-bl-lg rounded-tr-2xl shadow z-10">🎯 AM ZUG</div>' : ''}
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-display font-bold text-sm md:text-base text-white truncate max-w-[120px]">${team.name}</span>
+                        <div class="flex gap-1">
+                            <button onclick="adjustScore(${idx}, -100)" class="w-6 h-6 bg-black/30 hover:bg-black/50 text-white rounded-full text-xs font-bold transition flex items-center justify-center">-</button>
+                            <button onclick="adjustScore(${idx}, 100)" class="w-6 h-6 bg-black/30 hover:bg-black/50 text-white rounded-full text-xs font-bold transition flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                    <div class="font-display text-2xl md:text-3xl font-extrabold text-yellow-300 text-shadow-gold">
+                        ${team.score} <span class="text-xs font-normal text-white/80">Pkt</span>
+                    </div>
+                `;
+                container.appendChild(teamCard);
+            });
+        }
+
+        function openQuestion(catIdx, qIdx) {
+            sound.playClick();
+            const qKey = `${catIdx}-${qIdx}`;
+            const catData = jeopardyData[catIdx];
+            const qData = catData.questions[qIdx];
+
+            const isDailyDouble = gameState.dailyDoubleCoords.has(qKey);
+            const isInstant = gameState.instantPointsCoords.has(qKey);
+            const actualPoints = isDailyDouble ? qData.points * 2 : qData.points;
+
+            gameState.currentQ = {
+                key: qKey,
+                catIdx,
+                qIdx,
+                points: actualPoints,
+                qData,
+                autoUsed: isInstant
+            };
+
+            document.getElementById('modalCategory').innerText = catData.category;
+            document.getElementById('modalPoints').innerText = `${actualPoints} Punkte`;
+            document.getElementById('questionText').innerHTML = qData.q;
+            document.getElementById('solutionText').innerHTML = qData.a;
+
+            const turnBadge = document.getElementById('currentTurnBadge');
+            const currentTurnTeam = (gameState.gameStarted && gameState.turnOrder.length > 0)
+                ? gameState.teams[gameState.turnOrder[gameState.turnIndex]]
+                : null;
+            if (currentTurnTeam) {
+                turnBadge.textContent = `🎯 ${currentTurnTeam.name} ist dran`;
+                turnBadge.classList.remove('hidden');
+            } else {
+                turnBadge.classList.add('hidden');
+            }
+
+            // Daily Double / Sofortpunkte Badge toggle
+            const ddBadge = document.getElementById('dailyDoubleBadge');
+            const instantBadge = document.getElementById('instantPointsBadge');
+            if (isInstant) {
+                ddBadge.classList.add('hidden');
+                instantBadge.classList.remove('hidden');
+                sound.playDailyDouble();
+            } else if (isDailyDouble) {
+                ddBadge.classList.remove('hidden');
+                instantBadge.classList.add('hidden');
+                sound.playDailyDouble();
+            } else {
+                ddBadge.classList.add('hidden');
+                instantBadge.classList.add('hidden');
+            }
+
+            // Reset modal state
+            document.getElementById('solutionBox').classList.add('hidden');
+            document.getElementById('timerContainer').classList.add('hidden');
+            resetTimer();
+
+            // Render Team Award Buttons
+            renderAwardButtons(actualPoints);
+
+            if (isInstant) {
+                // Sofort-Punkte-Feld: keine Frage, Punkte werden direkt vergeben
+                document.getElementById('questionText').classList.add('hidden');
+                document.getElementById('showSolutionBtn').classList.add('hidden');
+                document.getElementById('startTimerBtn').classList.add('hidden');
+                document.getElementById('awardSection').classList.remove('hidden');
+            } else {
+                document.getElementById('questionText').classList.remove('hidden');
+                document.getElementById('showSolutionBtn').classList.remove('hidden');
+                document.getElementById('startTimerBtn').classList.remove('hidden');
+                document.getElementById('awardSection').classList.add('hidden');
+            }
+
+            document.getElementById('questionModal').classList.remove('hidden');
+        }
+
+        function renderAwardButtons(points) {
+            const btnContainer = document.getElementById('awardTeamButtons');
+            btnContainer.innerHTML = '';
+
+            gameState.teams.forEach((team, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `px-4 py-2 bg-gradient-to-r ${team.color} text-white font-bold rounded-xl text-xs md:text-sm shadow hover:brightness-125 transition transform hover:scale-105 flex items-center space-x-1`;
+                btn.innerHTML = `<span>+${points} Pkt:</span> <span>${team.name}</span>`;
+                btn.onclick = () => awardPoints(idx, points);
+                btnContainer.appendChild(btn);
+            });
+        }
+
+        function revealSolution() {
+            sound.playCorrect();
+            document.getElementById('solutionBox').classList.remove('hidden');
+            document.getElementById('awardSection').classList.remove('hidden');
+            document.getElementById('showSolutionBtn').classList.add('hidden');
+            stopTimer();
+        }
+
+        function awardPoints(teamIdx, points) {
+            sound.playCorrect();
+            gameState.teams[teamIdx].score += points;
+            closeQuestionModal();
+            renderScoreboard();
+            checkGameCompletion();
+        }
+
+        function adjustScore(teamIdx, delta) {
+            sound.playClick();
+            gameState.teams[teamIdx].score += delta;
+            renderScoreboard();
+        }
+
+        function markQuestionAsUsed() {
+            if (gameState.currentQ && !gameState.usedQuestions.has(gameState.currentQ.key)) {
+                gameState.usedQuestions.add(gameState.currentQ.key);
+                renderGameBoard();
+                try {
+                    advanceTurn();
+                } catch (e) {
+                    console.error('Fehler beim Weiterschalten der Team-Reihenfolge:', e);
+                }
+            }
+        }
+
+        function closeQuestionModal() {
+            // Fenster IMMER sofort schließen, unabhängig davon, was danach passiert
+            document.getElementById('questionModal').classList.add('hidden');
+            stopTimer();
+            if (gameState.currentQ && (gameState.currentQ.autoUsed || !document.getElementById('solutionBox').classList.contains('hidden'))) {
+                markQuestionAsUsed();
+            }
+        }
+
+        function startTimer() {
+            sound.playClick();
+            resetTimer();
+            document.getElementById('timerContainer').classList.remove('hidden');
+
+            const timerBar = document.getElementById('timerBar');
+            timerBar.style.width = '100%';
+            timerBar.classList.remove('animate-pulse');
+
+            let duration = 30;
+            gameState.timeLeft = duration;
+
+            gameState.timerInterval = setInterval(() => {
+                gameState.timeLeft--;
+                const pct = (gameState.timeLeft / duration) * 100;
+                timerBar.style.width = `${pct}%`;
+
+                if (gameState.timeLeft <= 5 && gameState.timeLeft > 0) {
+                    sound.playTick();
+                }
+
+                if (gameState.timeLeft <= 0) {
+                    stopTimer();
+                    sound.playWrong();
+                    // Zeit abgelaufen: Timer-Balken blinkt, Lösung muss manuell aufgerufen werden
+                    timerBar.classList.add('animate-pulse');
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (gameState.timerInterval) {
+                clearInterval(gameState.timerInterval);
+                gameState.timerInterval = null;
+            }
+        }
+
+        function resetTimer() {
+            stopTimer();
+            const timerBar = document.getElementById('timerBar');
+            if (timerBar) timerBar.style.width = '100%';
+        }
+
+        function openTeamModal() {
+            sound.playClick();
+            const container = document.getElementById('teamInputs');
+            container.innerHTML = '';
+
+            gameState.teams.forEach((team, idx) => {
+                const div = document.createElement('div');
+                div.className = "flex items-center gap-2";
+                div.innerHTML = `
+                    <input type="text" value="${team.name}" id="teamInput_${idx}" class="flex-grow bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm font-semibold focus:outline-none focus:border-yellow-400">
+                    ${gameState.teams.length > 2 ? `<button onclick="removeTeamInput(${idx})" class="text-red-400 hover:text-red-300 px-2 font-bold text-lg">✕</button>` : ''}
+                `;
+                container.appendChild(div);
+            });
+
+            document.getElementById('teamModal').classList.remove('hidden');
+        }
+
+        function closeTeamModal() {
+            document.getElementById('teamModal').classList.add('hidden');
+        }
+
+        /* Liest die aktuell im Dialog eingegebenen Namen aus, bevor das Array verändert wird */
+        function syncCurrentTeamInputs() {
+            gameState.teams.forEach((team, idx) => {
+                const input = document.getElementById(`teamInput_${idx}`);
+                if (input && input.value.trim() !== '') {
+                    team.name = input.value.trim();
+                }
+            });
+        }
+
+        function addTeamInput() {
+            if (gameState.teams.length >= 12) return;
+            syncCurrentTeamInputs(); // Bestehende Eingaben sichern
+            const colors = [
+                "from-purple-600 to-indigo-800",
+                "from-cyan-600 to-blue-800",
+                "from-orange-500 to-red-700",
+                "from-teal-600 to-emerald-800",
+                "from-fuchsia-600 to-pink-800",
+                "from-violet-600 to-purple-900",
+                "from-rose-600 to-red-800",
+                "from-lime-600 to-green-800"
+            ];
+            gameState.teams.push({
+                name: `Team ${gameState.teams.length + 1}`,
+                score: 0,
+                color: colors[gameState.teams.length % colors.length]
+            });
+            openTeamModal();
+        }
+
+        function removeTeamInput(idx) {
+            if (gameState.teams.length <= 2) return;
+            syncCurrentTeamInputs(); // Bestehende Eingaben sichern
+            gameState.teams.splice(idx, 1);
+            openTeamModal();
+        }
+
+        function saveTeams() {
+            sound.playClick();
+            syncCurrentTeamInputs();
+            if (gameState.gameStarted) {
+                gameState.gameStarted = false;
+                showToast('Teams geändert – bitte "Start" erneut drücken, um die Reihenfolge neu auszulosen.', 'fa-triangle-exclamation');
+            }
+            renderScoreboard();
+            closeTeamModal();
+        }
+
+        function openTeacherSheet() {
+            sound.playClick();
+            const container = document.getElementById('teacherSheetContent');
+            container.innerHTML = '';
+
+            jeopardyData.forEach((cat) => {
+                const catBox = document.createElement('div');
+                catBox.className = "bg-slate-800/80 border border-slate-700 rounded-2xl p-4";
+
+                let qRows = cat.questions.map(q => `
+                    <div class="py-2 border-b border-slate-700/60 last:border-0 text-sm">
+                        <div class="flex justify-between font-bold text-yellow-400 mb-1">
+                            <span>${q.points} Punkte</span>
+                        </div>
+                        <div class="text-gray-200 mb-1"><b>Frage:</b> ${q.q}</div>
+                        <div class="text-emerald-300"><b>Lösung:</b> ${q.a}</div>
+                    </div>
+                `).join('');
+
+                catBox.innerHTML = `
+                    <h3 class="font-display font-bold text-lg text-purple-300 border-b border-purple-500/30 pb-2 mb-3">
+                        ${cat.category} <span class="text-xs text-gray-400 font-normal">(${cat.description})</span>
+                    </h3>
+                    <div class="space-y-2">${qRows}</div>
+                `;
+                container.appendChild(catBox);
+            });
+
+            document.getElementById('teacherSheetModal').classList.remove('hidden');
+        }
+
+        function closeTeacherSheet() {
+            document.getElementById('teacherSheetModal').classList.add('hidden');
+        }
+
+        function checkGameCompletion() {
+            if (gameState.usedQuestions.size >= (jeopardyData.length * 5)) {
+                setTimeout(showVictory, 800);
+            }
+        }
+
+        function showVictory() {
+            // Find winner team
+            let sorted = [...gameState.teams].sort((a, b) => b.score - a.score);
+            let winner = sorted[0];
+
+            document.getElementById('winnerText').innerHTML = `${winner.name}<br><span class="text-yellow-300 text-3xl">${winner.score} Punkte</span>`;
+            document.getElementById('victoryOverlay').classList.remove('hidden');
+            startFireworks();
+        }
+
+        function closeVictory() {
+            document.getElementById('victoryOverlay').classList.add('hidden');
+        }
+
+        function confirmReset() {
+            sound.playClick();
+            document.getElementById('resetModal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('resetModal').classList.add('hidden');
+        }
+
+        function executeReset() {
+            sound.playClick();
+            gameState.usedQuestions.clear();
+            gameState.teams.forEach(t => t.score = 0);
+            gameState.gameStarted = false;
+            gameState.turnOrder = [];
+            gameState.turnIndex = 0;
+            setRandomSpecialFields();
+            renderScoreboard();
+            renderGameBoard();
+            closeResetModal();
+            closeVictory();
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        }
+
+        /* Toast Notification Helper (u.a. für "Team ist dran"-Meldungen) */
+        function showToast(msg, icon) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            const iconMap = {
+                'fa-triangle-exclamation': '⚠️',
+                'fa-bullseye': '🎯'
+            };
+            document.getElementById('toastMsg').textContent = msg;
+            document.getElementById('toastIcon').textContent = iconMap[icon] || '🔔';
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(showToast._hideTimer);
+            showToast._hideTimer = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2800);
+        }
+
+        /* Simple Canvas Fireworks Animation */
+        function startFireworks() {
+            const canvas = document.getElementById('fireworksCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            let particles = [];
+            for (let i = 0; i < 100; i++) {
+                particles.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2,
+                    vx: (Math.random() - 0.5) * 12,
+                    vy: (Math.random() - 0.5) * 12,
+                    color: `hsl(${Math.random() * 360}, 100%, 60%)`,
+                    radius: Math.random() * 4 + 2,
+                    alpha: 1
+                });
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach((p, idx) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.alpha -= 0.015;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    ctx.fill();
+                });
+                particles = particles.filter(p => p.alpha > 0);
+                if (particles.length > 0) {
+                    requestAnimationFrame(animate);
+                }
+            }
+            animate();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="de" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Klassen-Roulette - Wahrscheinlichkeit live (8. Klasse)</title>
+
+  <!-- Tailwind CSS: lokal eingebunden (kein externer CDN-Aufruf, DSGVO-konform) -->
+  <script src="tailwind.local.js"></script>
+  <!-- PeerJS for P2P multiplayer connection: lokal eingebunden (kein externer CDN-Aufruf, DSGVO-konform) -->
+  <script src="peerjs.local.js"></script>
+  <!-- QR-Code-Generierung: lokal eingebunden, läuft komplett im Browser (kein externer API-Aufruf) -->
+  <script src="qrcode.local.js"></script>
+
+  <style>
+    @font-face {
+      font-family: 'Nunito';
+      font-style: normal;
+      font-weight: 400 900;
+      font-display: swap;
+      src: url('nunito.local.woff2') format('woff2');
+    }
+    body {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .felt-bg {
+      background: radial-gradient(ellipse at top, #0f6b3f 0%, #0a4a2c 55%, #052c1a 100%);
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+    }
+    .topbar-panel {
+      background: rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(10px);
+      border-color: rgba(255, 255, 255, 0.18) !important;
+    }
+    .btn-bounce { transition: transform 0.1s ease, box-shadow 0.1s ease; }
+    .btn-bounce:active { transform: scale(0.95); }
+    .gold-text { color: #f6c343; }
+
+    /* ===================== BETTING TABLE ===================== */
+    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
+    .bet-table {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(14, minmax(42px, 1fr));
+      grid-template-rows: repeat(3, clamp(38px, 7vw, 62px)) clamp(16px, 2.5vw, 22px) clamp(30px, 5vw, 44px);
+      gap: 2px;
+      min-width: 680px;
+      background: #0a4a2c;
+      padding: 4px;
+      border-radius: 10px;
+      border: 2px solid #f6c343;
+    }
+    .num-cell, .zero-cell, .colbet-cell, .street-cell, .dozen-cell, .outside-cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: white;
+      border-radius: 4px;
+      font-size: clamp(11px, 2vw, 15px);
+      cursor: default;
+      overflow: visible;
+    }
+    .num-cell.red, .zero-cell.red { background: #d9263b; }
+    .num-cell.black { background: #1a1a1a; }
+    .zero-cell.green { background: #1a9b55; }
+    .num-cell[data-interactive="true"], .zero-cell[data-interactive="true"] { cursor: pointer; }
+    .num-cell.highlight, .zero-cell.highlight { outline: 3px solid #f6c343; z-index: 5; }
+    .colbet-cell, .dozen-cell, .outside-cell, .street-cell {
+      background: #0d5c37;
+      border: 1px solid rgba(246,195,67,0.4);
+      color: #e8f5ec;
+      font-size: clamp(10px, 1.6vw, 13px);
+    }
+    .colbet-cell[data-interactive="true"], .dozen-cell[data-interactive="true"], .outside-cell[data-interactive="true"], .street-cell[data-interactive="true"] { cursor: pointer; }
+    .colbet-cell.highlight, .dozen-cell.highlight, .outside-cell.highlight, .street-cell.highlight { background: #1a9b55; outline: 2px solid #f6c343; }
+    .hotspot {
+      position: absolute;
+      z-index: 15;
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+    .hotspot[data-interactive="true"] { cursor: pointer; }
+    .vsplit { left: 20%; right: 20%; height: 14px; bottom: -8px; }
+    .hsplit { top: 20%; bottom: 20%; width: 14px; right: -8px; }
+    .corner { width: 16px; height: 16px; right: -8px; bottom: -8px; z-index: 20; border-radius: 50%; }
+    .sixline { width: 16px; height: 14px; right: -8px; bottom: -7px; z-index: 20; }
+    .bet-badge {
+      position: absolute;
+      bottom: -5px; right: -5px;
+      background: #f6c343;
+      color: #1a1a1a;
+      font-size: 10px;
+      font-weight: 900;
+      border-radius: 999px;
+      padding: 1px 5px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+      z-index: 25;
+      min-width: 18px;
+      text-align: center;
+      line-height: 1.4;
+    }
+    .outside-cells-row { display: flex; gap: 2px; grid-column: 2 / 14; grid-row: 6; margin-top: 2px; }
+    .outside-cells-row .outside-cell { flex: 1; }
+
+    /* ===================== CHIP SELECTOR ===================== */
+    .chip {
+      width: 52px; height: 52px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 13px; color: white;
+      border: 3px dashed rgba(255,255,255,0.6);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+      cursor: pointer; transition: transform 0.15s ease;
+    }
+    .chip.selected { border-style: solid; border-color: #f6c343; transform: scale(1.12); box-shadow: 0 0 0 3px rgba(246,195,67,0.5); }
+    .chip:disabled, .chip.disabled { opacity: 0.25; cursor: not-allowed; filter: grayscale(1); }
+    .chip-5 { background: #4b5563; }
+    .chip-10 { background: #2563eb; }
+    .chip-25 { background: #16a34a; }
+    .chip-50 { background: #9333ea; }
+    .chip-100 { background: #dc2626; }
+
+    /* ===================== SPIN WHEEL (Draufsicht auf den Kessel) ===================== */
+    .wheel-pot-wrap { position: relative; width: 230px; max-width: 80vw; aspect-ratio: 1 / 1; margin: 0 auto; }
+    .wheel-pot {
+      position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, #0c3a22 0%, #052c1a 65%, #03200f 100%);
+      border: 5px solid #f6c343;
+      box-shadow: inset 0 0 22px rgba(0,0,0,.65), 0 6px 16px rgba(0,0,0,.5);
+    }
+    .wheel-pockets { position: absolute; inset: 0; }
+    .wheel-pocket { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+    .wheel-pocket .lbl {
+      position: absolute; left: -15px; top: -13px; width: 30px; height: 26px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 900; color: #fff; border-radius: 5px;
+      box-shadow: 0 1px 2px rgba(0,0,0,.4);
+    }
+    .wheel-pocket .lbl.red { background: #d9263b; }
+    .wheel-pocket .lbl.black { background: #1a1a1a; }
+    .wheel-pocket .lbl.green { background: #1a9b55; }
+    .wheel-ball-pivot { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+    .wheel-ball {
+      position: absolute; left: -7px; top: -98px; width: 14px; height: 14px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff, #d8d8d8 55%, #8a8a8a);
+      box-shadow: 0 2px 4px rgba(0,0,0,.6);
+    }
+    .wheel-center {
+      position: absolute; left: 50%; top: 50%; width: 34%; height: 34%; transform: translate(-50%,-50%);
+      border-radius: 50%; background: #06230f; border: 3px solid #f6c343;
+    }
+    .wheel-pot-marker {
+      position: absolute; left: 50%; top: -3px; transform: translateX(-50%);
+      width: 0; height: 0;
+      border-left: 9px solid transparent; border-right: 9px solid transparent;
+      border-top: 13px solid #f6c343; z-index: 10;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.05); opacity: 0.4; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+    .pulse-animation { animation: pulse-ring 2s infinite ease-in-out; }
+  </style>
+</head>
+<body class="felt-bg text-slate-100 min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+  <!-- Top Navigation Header -->
+  <header class="w-full p-4 border-b border-white/20 topbar-panel sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center font-black text-xl shadow-lg shadow-orange-500/30">
+          🎡
+        </div>
+        <div>
+          <h1 class="font-extrabold text-lg tracking-tight text-white leading-none">Klassen-Roulette</h1>
+          <span class="text-xs font-medium text-emerald-100">8. Klasse: Wahrscheinlichkeit live</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="soundToggleBtn" onclick="toggleSound()" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition" title="Ton umschalten">
+          <span id="soundIcon" aria-hidden="true">🔊</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Interactive App Container -->
+  <main class="w-full max-w-6xl mx-auto p-4 flex-grow flex flex-col justify-center">
+
+    <!-- VIEW: LOBBY -->
+    <div id="viewLobby" class="space-y-6">
+      <div class="text-center space-y-2 py-2">
+        <h2 class="text-3xl font-extrabold text-white drop-shadow-sm">Willkommen am Tisch!</h2>
+        <p class="text-emerald-50 text-sm max-w-md mx-auto">
+          Die Lehrkraft eröffnet einen Tisch, alle Teams treten mit eigenem Gerät bei und setzen gleichzeitig.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-3xl mx-auto">
+
+        <!-- Host Card -->
+        <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between space-y-4 shadow-xl">
+          <div class="space-y-2">
+            <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl font-bold">
+              <span aria-hidden="true">🧑‍🏫</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">Als Lehrkraft: Tisch eröffnen</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              Erzeugt einen Raumcode samt QR-Code. Alle Teams der Klasse können beitreten und live mitsetzen.
+            </p>
+          </div>
+          <button onclick="createRoom()" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-full shadow-lg shadow-emerald-600/30 btn-bounce flex items-center justify-center gap-2">
+            <span>Tisch eröffnen</span>
+            <span aria-hidden="true">➕</span>
+          </button>
+        </div>
+
+        <!-- Join Card -->
+        <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between space-y-4 shadow-xl">
+          <div class="space-y-2">
+            <div class="w-12 h-12 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-xl font-bold">
+              <span aria-hidden="true">🙋</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">Als Team: Tisch beitreten</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              Teamnamen eingeben und den Raumcode vom Lehrer-Bildschirm übernehmen.
+            </p>
+          </div>
+          <div class="space-y-2">
+            <input type="text" id="teamNameInput" maxlength="18"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-3 text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400 transition"
+              placeholder="Teamname, z. B. Die Würfelchecker">
+            <input type="text" id="joinCodeInput" maxlength="6"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl py-2 px-3 text-center text-slate-800 font-mono font-bold tracking-widest text-base uppercase focus:outline-none focus:ring-2 focus:ring-orange-400 transition"
+              placeholder="Raumcode, z. B. X7K2">
+            <button onclick="joinRoom()" class="w-full py-2.5 px-3 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-full shadow-lg shadow-orange-500/30 btn-bounce flex items-center justify-center gap-2 text-sm">
+              <span>Tisch beitreten</span>
+              <span aria-hidden="true">➡️</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="max-w-md mx-auto text-center">
+        <p class="text-[11px] text-emerald-100/80">
+          Hinweis: Alles bleibt im Klassenzimmer – die Spielzüge laufen direkt zwischen den Geräten (Peer-to-Peer),
+          es werden keine Daten an fremde Server übertragen außer der reinen Verbindungsvermittlung.
+        </p>
+      </div>
+    </div>
+
+    <!-- VIEW: HOST DASHBOARD -->
+    <div id="viewHost" class="hidden space-y-4">
+      <div class="glass-panel p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4 shadow-xl">
+        <div class="flex items-center gap-4">
+          <div>
+            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Raumcode</p>
+            <span id="displayRoomCode" class="font-mono text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-700 tracking-widest">----</span>
+          </div>
+          <div id="roomQrCode" class="bg-white p-1.5 rounded-lg shadow-inner border border-slate-200"></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="hostPhaseText" class="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-sm">🟢 Setzphase offen</div>
+          <button onclick="endGamePrompt()" class="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold rounded-full text-sm btn-bounce">🏁 Spiel beenden</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Left: Table + Wheel -->
+        <div class="lg:col-span-8 glass-panel p-4 rounded-2xl shadow-xl space-y-4">
+          <div class="wheel-pot-wrap">
+            <div class="wheel-pot">
+              <div class="wheel-pockets" id="wheelPocketsHost"></div>
+              <div class="wheel-ball-pivot" id="wheelBallHost"><div class="wheel-ball"></div></div>
+              <div class="wheel-center"></div>
+            </div>
+            <div class="wheel-pot-marker"></div>
+          </div>
+          <div id="hostResultBanner" class="hidden text-center font-black text-xl"></div>
+          <p class="text-center text-xs text-slate-500">Live-Übersicht: Summe aller Team-Einsätze pro Feld (zum Mitverfolgen & Erklären).</p>
+          <div class="table-scroll">
+            <div class="bet-table" id="hostBetTable"></div>
+          </div>
+        </div>
+
+        <!-- Right: Teams + Controls -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="glass-panel p-4 rounded-2xl shadow-xl">
+            <h3 class="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2"><span>👥</span> Teams</h3>
+            <div id="teamsList" class="space-y-2 max-h-64 overflow-y-auto">
+              <p class="text-xs text-slate-400 italic">Noch keine Teams beigetreten.</p>
+            </div>
+          </div>
+
+          <div class="glass-panel p-4 rounded-2xl shadow-xl space-y-2">
+            <h3 class="text-sm font-bold text-slate-700 mb-1 flex items-center gap-2"><span>🎛️</span> Rundensteuerung</h3>
+            <button id="btnStartTimer" onclick="hostStartCountdown()" class="w-full py-2.5 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-xl btn-bounce text-sm">⏱️ Setzphase starten (15s)</button>
+            <button id="btnSpinNow" onclick="hostTriggerSpin()" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl btn-bounce text-sm">🎲 Jetzt drehen</button>
+            <button id="btnNextRound" onclick="hostNextRound()" disabled class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold rounded-xl btn-bounce text-sm">➡️ Nächste Runde</button>
+          </div>
+
+          <div class="glass-panel p-4 rounded-2xl shadow-xl text-xs text-slate-500 leading-relaxed">
+            <p class="font-bold text-slate-700 mb-1">💡 Tipp für den Unterricht</p>
+            <p>Jedes Team darf pro Einsatzfeld maximal 10&nbsp;% seines aktuellen Guthabens setzen – so bleibt Raum für mehrere Wetten und eine Diskussion über Erwartungswert und Risiko.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW: TEAM DASHBOARD -->
+    <div id="viewTeam" class="hidden space-y-4">
+      <div class="glass-panel p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-xl">
+        <div>
+          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider" id="teamNameDisplay">Team</p>
+          <span id="teamBalanceDisplay" class="font-mono text-2xl font-extrabold text-emerald-700">1000 €</span>
+          <span class="text-[11px] text-slate-400 ml-2">Max. Einsatz/Feld: <b id="teamMaxBetDisplay">100 €</b></span>
+        </div>
+        <div id="teamPhaseBanner" class="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-sm">🟢 Setze deine Chips!</div>
+      </div>
+
+      <div class="glass-panel p-4 rounded-2xl shadow-xl space-y-4">
+        <div class="wheel-pot-wrap">
+          <div class="wheel-pot">
+            <div class="wheel-pockets" id="wheelPocketsTeam"></div>
+            <div class="wheel-ball-pivot" id="wheelBallTeam"><div class="wheel-ball"></div></div>
+            <div class="wheel-center"></div>
+          </div>
+          <div class="wheel-pot-marker"></div>
+        </div>
+        <div id="teamResultBanner" class="hidden text-center font-black text-lg"></div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <span class="text-xs font-bold text-slate-500 uppercase">Chip wählen:</span>
+          <button class="chip chip-5" data-chip="5" onclick="selectChip(5)">5€</button>
+          <button class="chip chip-10 selected" data-chip="10" onclick="selectChip(10)">10€</button>
+          <button class="chip chip-25" data-chip="25" onclick="selectChip(25)">25€</button>
+          <button class="chip chip-50" data-chip="50" onclick="selectChip(50)">50€</button>
+          <button class="chip chip-100" data-chip="100" onclick="selectChip(100)">100€</button>
+        </div>
+
+        <p class="text-center text-xs text-slate-500 md:hidden">↔️ Tisch nach links/rechts wischen</p>
+        <div class="table-scroll">
+          <div class="bet-table" id="teamBetTable"></div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-500">Gesamteinsatz diese Runde: <b id="teamTotalStaked">0 €</b></span>
+          <button id="btnClearBets" onclick="clearAllBets()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-full text-xs border border-slate-300 btn-bounce">🧹 Alle Einsätze zurücksetzen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW: GAME OVER -->
+    <div id="viewGameOver" class="hidden max-w-md mx-auto text-center space-y-6">
+      <div class="glass-panel p-8 rounded-3xl space-y-5 shadow-2xl">
+        <div class="text-5xl">🏁</div>
+        <h3 class="text-xl font-extrabold text-slate-800">Spiel beendet!</h3>
+        <div id="finalRankingList" class="space-y-2 text-left"></div>
+        <button onclick="returnToLobby()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-full btn-bounce">Zurück zur Startseite</button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl z-50 text-sm font-semibold max-w-xs text-center">
+    <span id="toastMsg"></span>
+  </div>
+
+  <!-- Confirm End Game Modal -->
+  <div id="endGameModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+    <div class="glass-panel p-6 rounded-2xl max-w-sm text-center space-y-4">
+      <p class="font-bold text-slate-800">Spiel wirklich für alle Teams beenden?</p>
+      <div class="flex gap-3">
+        <button onclick="closeEndGameModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl">Abbrechen</button>
+        <button onclick="confirmEndGame()" class="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl">Beenden</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ===================== CONSTANTS ===================== */
+    const RED_NUMBERS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+    function colorOf(n) {
+      if (n === 0) return 'green';
+      return RED_NUMBERS.has(n) ? 'red' : 'black';
+    }
+    const WHEEL_ORDER = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+    const PAYOUT = { straight:35, split:17, street:11, corner:8, sixline:5, dozen:2, column:2, red:1, black:1, odd:1, even:1, low:1, high:1 };
+    const START_BALANCE = 1000;
+    const EXTRA_LOOPS_PER_SPIN = 3;
+    const SPIN_DURATION_MS = 4200;
+
+    function gridNum(r, c) { return 3 * (c + 1) - r; } // r:0=oben,1=mitte,2=unten ; c:0..11
+
+    /* ===================== FIELD DEFINITIONS ===================== */
+    let FIELDS = {}; // id -> {id, kind, numbers:[...], payout, label}
+
+    function addField(id, kind, numbers, label) {
+      FIELDS[id] = { id, kind, numbers: [...numbers].sort((a,b)=>a-b), payout: PAYOUT[kind], label };
+    }
+
+    function buildFields() {
+      FIELDS = {};
+      addField('straight:0', 'straight', [0], '0');
+      for (let c = 0; c < 12; c++) {
+        for (let r = 0; r < 3; r++) {
+          const n = gridNum(r, c);
+          addField(`straight:${n}`, 'straight', [n], String(n));
+        }
+      }
+      // vertikale Splits (innerhalb einer Spalte, zwischen zwei Zeilen)
+      for (let c = 0; c < 12; c++) {
+        for (let r = 0; r < 2; r++) {
+          const nums = [gridNum(r, c), gridNum(r + 1, c)];
+          addField(`split:${[...nums].sort((a,b)=>a-b).join('-')}`, 'split', nums, nums.sort((a,b)=>a-b).join('/'));
+        }
+      }
+      // horizontale Splits (zwischen zwei Spalten, gleiche Zeile)
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 11; c++) {
+          const nums = [gridNum(r, c), gridNum(r, c + 1)];
+          addField(`split:${[...nums].sort((a,b)=>a-b).join('-')}`, 'split', nums, nums.sort((a,b)=>a-b).join('/'));
+        }
+      }
+      // Ecken (Corner)
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 11; c++) {
+          const nums = [gridNum(r,c), gridNum(r,c+1), gridNum(r+1,c), gridNum(r+1,c+1)];
+          const sorted = [...nums].sort((a,b)=>a-b);
+          addField(`corner:${sorted.join('-')}`, 'corner', nums, sorted.join('/'));
+        }
+      }
+      // Straße (Street) - ganze Spalte
+      for (let c = 0; c < 12; c++) {
+        const nums = [gridNum(0,c), gridNum(1,c), gridNum(2,c)];
+        addField(`street:${c}`, 'street', nums, [...nums].sort((a,b)=>a-b).join('-'));
+      }
+      // Sechserreihe (Six Line) - zwei benachbarte Straßen
+      for (let c = 0; c < 11; c++) {
+        const nums = [...FIELDS[`street:${c}`].numbers, ...FIELDS[`street:${c+1}`].numbers];
+        addField(`sixline:${c}`, 'sixline', nums, `${c*3+1}-${c*3+6}`);
+      }
+      // Dutzend (Dozen)
+      for (let d = 0; d < 3; d++) {
+        const nums = [];
+        for (let i = 1; i <= 12; i++) nums.push(d*12 + i);
+        addField(`dozen:${d+1}`, 'dozen', nums, `${d*12+1}-${d*12+12}`);
+      }
+      // Kolonne (Column) - je eine Tischzeile
+      for (let r = 0; r < 3; r++) {
+        const nums = [];
+        for (let c = 0; c < 12; c++) nums.push(gridNum(r, c));
+        addField(`column:${r+1}`, 'column', nums, '2:1');
+      }
+      // Einfache Chancen
+      addField('red', 'red', [...RED_NUMBERS], 'Rot');
+      const black = []; for (let n=1;n<=36;n++) if (!RED_NUMBERS.has(n)) black.push(n);
+      addField('black', 'black', black, 'Schwarz');
+      const odd = []; for (let n=1;n<=35;n+=2) odd.push(n);
+      addField('odd', 'odd', odd, 'Ungerade');
+      const even = []; for (let n=2;n<=36;n+=2) even.push(n);
+      addField('even', 'even', even, 'Gerade');
+      const low = []; for (let n=1;n<=18;n++) low.push(n);
+      addField('low', 'low', low, '1-18');
+      const high = []; for (let n=19;n<=36;n++) high.push(n);
+      addField('high', 'high', high, '19-36');
+    }
+    buildFields();
+
+    function computeMaxBet(balance) {
+      if (balance <= 0) return 0;
+      let cap = Math.floor(balance * 0.10);
+      cap = Math.floor(cap / 5) * 5;
+      if (cap < 5) cap = Math.min(5, balance);
+      return cap;
+    }
+
+    /* ===================== SHARED STATE ===================== */
+    let role = null; // 'host' | 'team'
+    let peer = null;
+    let conn = null; // Team-Seite: einzige Verbindung zum Host
+    let connections = new Map(); // Host-Seite: connId -> conn
+    let teams = new Map(); // Host-Seite: teamId -> {id,name,balance,bets:Map(fieldId->amount),connected,connId}
+    let roomCode = '';
+    let soundEnabled = true;
+    let roundPhase = 'open'; // open | countdown | spinning | result
+    let countdownTimeout = null;
+    let countdownInterval = null;
+    let lastResult = null; // {number, color}
+
+    // Team-Seite
+    let myTeamId = null;
+    let myName = '';
+    let myBalance = START_BALANCE;
+    let myMaxBet = computeMaxBet(START_BALANCE);
+    let myBets = new Map(); // fieldId -> amount
+    let selectedChip = 10;
+
+    // Wheel (Kugel-Winkel)
+    let wheelBallAngle = 0;
+
+    /* ===================== AUDIO ===================== */
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        if (type === 'click') {
+          osc.frequency.value = 500; gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.05);
+        } else if (type === 'spin') {
+          osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime + 0.4);
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+        } else if (type === 'win') {
+          osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.12);
+          osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.24);
+          gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+        } else if (type === 'lose') {
+          osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(160, audioCtx.currentTime + 0.15);
+          gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+        }
+      } catch (e) { /* Audio ggf. vom Browser blockiert */ }
+    }
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIcon').innerText = soundEnabled ? '🔊' : '🔇';
+    }
+
+    /* ===================== UI HELPERS ===================== */
+    function showView(id) {
+      ['viewLobby','viewHost','viewTeam','viewGameOver'].forEach(v => document.getElementById(v).classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').innerText = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+    function generateShortCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 4; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+      return code;
+    }
+    function formatMoney(n) { return n.toLocaleString('de-DE') + ' €'; }
+
+    /* ===================== QR / URL HELPERS ===================== */
+    function getAppBaseUrl() { return window.location.origin + window.location.pathname; }
+    function isHostedOnline() { return window.location.protocol === "http:" || window.location.protocol === "https:"; }
+    function renderRoomQrCode(code) {
+      const container = document.getElementById("roomQrCode");
+      container.innerHTML = "";
+      if (!isHostedOnline()) {
+        container.innerHTML = `<p class="text-[11px] text-amber-600 font-semibold max-w-[160px]">QR-Beitritt erst online verfügbar. Bitte Code manuell weitergeben.</p>`;
+        return;
+      }
+      new QRCode(container, {
+        text: `${getAppBaseUrl()}?room=${code}`,
+        width: 110, height: 110,
+        colorDark: "#000000", colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+    function checkRoomLinkInUrl() {
+      const roomParam = new URLSearchParams(window.location.search).get("room");
+      if (!roomParam) return;
+      document.getElementById("joinCodeInput").value = roomParam.toUpperCase();
+      showToast(`Raumcode ${roomParam.toUpperCase()} erkannt – Teamnamen eingeben und beitreten!`);
+      document.getElementById("teamNameInput").focus();
+    }
+
+    /* ===================== HOST: PEERJS ===================== */
+    function createRoom() {
+      playSound('click');
+      role = 'host';
+      roomCode = generateShortCode();
+      document.getElementById('displayRoomCode').innerText = roomCode;
+      renderRoomQrCode(roomCode);
+      showView('viewHost');
+      renderWheel('wheelPocketsHost', 'wheelBallHost');
+      renderBetTable('hostBetTable', false);
+      renderTeamsList();
+
+      peer = new Peer("ROULETTE-" + roomCode);
+      peer.on('open', () => console.log("Tisch eröffnet:", roomCode));
+      peer.on('connection', (connection) => {
+        connections.set(connection.peer, connection);
+        connection.on('open', () => { /* warten auf JOIN */ });
+        connection.on('data', (data) => handleHostMessage(connection, data));
+        connection.on('close', () => handleHostDisconnect(connection));
+      });
+      peer.on('error', (err) => {
+        console.error(err);
+        showToast("Verbindungsfehler beim Eröffnen des Tisches.");
+      });
+    }
+
+    function handleHostDisconnect(connection) {
+      connections.delete(connection.peer);
+      for (const t of teams.values()) {
+        if (t.connId === connection.peer) {
+          t.connected = false;
+          t.connId = null;
+        }
+      }
+      renderTeamsList();
+      broadcastTeamsUpdate();
+    }
+
+    function handleHostMessage(connection, msg) {
+      switch (msg.type) {
+        case 'JOIN': {
+          const name = (msg.name || 'Team').trim().slice(0, 18) || 'Team';
+          let existing = [...teams.values()].find(t => t.name.toLowerCase() === name.toLowerCase());
+          if (existing && existing.connected) {
+            connection.send({ type: 'JOIN_FAIL', reason: 'Dieser Teamname ist bereits aktiv verbunden.' });
+            return;
+          }
+          let team;
+          if (existing) {
+            team = existing;
+            team.connected = true;
+            team.connId = connection.peer;
+          } else {
+            team = {
+              id: 'team-' + Math.random().toString(36).slice(2, 9),
+              name, balance: START_BALANCE,
+              bets: new Map(), connected: true, connId: connection.peer
+            };
+            teams.set(team.id, team);
+          }
+          connection.send({
+            type: 'JOIN_OK', teamId: team.id, name: team.name,
+            balance: team.balance, maxBet: computeMaxBet(team.balance),
+            roundPhase, countdownEndsAt: currentCountdownEndsAt || null
+          });
+          renderTeamsList();
+          broadcastTeamsUpdate();
+          break;
+        }
+        case 'PLACE_BET': {
+          const team = findTeamByConn(connection.peer);
+          if (!team) return;
+          if (roundPhase !== 'open' && roundPhase !== 'countdown') {
+            connection.send({ type: 'BET_STATE', bets: betsArray(team), balance: team.balance, maxBet: computeMaxBet(team.balance), rejected: true, reason: 'Die Setzphase ist bereits geschlossen.' });
+            return;
+          }
+          const field = FIELDS[msg.fieldId];
+          if (!field) return;
+          const cap = computeMaxBet(team.balance);
+          const current = team.bets.get(msg.fieldId) || 0;
+          const totalStaked = [...team.bets.values()].reduce((a, b) => a + b, 0);
+          const allowedByCap = cap - current;
+          const allowedByBalance = team.balance - totalStaked;
+          const delta = Math.max(0, Math.min(msg.delta, allowedByCap, allowedByBalance));
+          if (delta <= 0) {
+            connection.send({ type: 'BET_STATE', bets: betsArray(team), balance: team.balance, maxBet: cap, rejected: true, reason: 'Maximaler Einsatz für dieses Feld erreicht.' });
+            return;
+          }
+          team.bets.set(msg.fieldId, current + delta);
+          connection.send({ type: 'BET_STATE', bets: betsArray(team), balance: team.balance, maxBet: cap });
+          renderTeamsList();
+          renderBetTable('hostBetTable', false);
+          break;
+        }
+        case 'CLEAR_FIELD': {
+          const team = findTeamByConn(connection.peer);
+          if (!team || (roundPhase !== 'open' && roundPhase !== 'countdown')) return;
+          team.bets.delete(msg.fieldId);
+          connection.send({ type: 'BET_STATE', bets: betsArray(team), balance: team.balance, maxBet: computeMaxBet(team.balance) });
+          renderTeamsList();
+          renderBetTable('hostBetTable', false);
+          break;
+        }
+        case 'CLEAR_ALL': {
+          const team = findTeamByConn(connection.peer);
+          if (!team || (roundPhase !== 'open' && roundPhase !== 'countdown')) return;
+          team.bets.clear();
+          connection.send({ type: 'BET_STATE', bets: betsArray(team), balance: team.balance, maxBet: computeMaxBet(team.balance) });
+          renderTeamsList();
+          renderBetTable('hostBetTable', false);
+          break;
+        }
+      }
+    }
+
+    function findTeamByConn(connId) {
+      for (const t of teams.values()) if (t.connId === connId) return t;
+      return null;
+    }
+    function betsArray(team) {
+      return [...team.bets.entries()].map(([fieldId, amount]) => ({ fieldId, amount, label: FIELDS[fieldId]?.label || fieldId }));
+    }
+    function hostSendTo(team, msg) {
+      const c = connections.get(team.connId);
+      if (c && c.open) c.send(msg);
+    }
+    function hostBroadcast(msg) {
+      for (const c of connections.values()) if (c.open) c.send(msg);
+    }
+    function broadcastTeamsUpdate() {
+      const list = [...teams.values()].map(t => ({
+        id: t.id, name: t.name, balance: t.balance, connected: t.connected,
+        betTotal: [...t.bets.values()].reduce((a,b)=>a+b, 0)
+      }));
+      hostBroadcast({ type: 'TEAMS_UPDATE', teams: list, roundPhase });
+    }
+
+    /* ===================== HOST: ROUND FLOW ===================== */
+    let currentCountdownEndsAt = null;
+
+    function setPhase(phase) {
+      roundPhase = phase;
+      document.getElementById('btnStartTimer').disabled = phase !== 'open';
+      document.getElementById('btnSpinNow').disabled = (phase === 'spinning' || phase === 'result');
+      document.getElementById('btnNextRound').disabled = phase !== 'result';
+      const texts = {
+        open: '🟢 Setzphase offen',
+        countdown: '⏳ Setzphase läuft...',
+        spinning: '🎡 Die Kugel rollt...',
+        result: lastResult ? `🏆 Ergebnis: ${lastResult.number} ${colorLabel(lastResult.color)}` : '🏆 Ergebnis'
+      };
+      document.getElementById('hostPhaseText').innerText = texts[phase] || '';
+    }
+    function colorLabel(c) { return c === 'red' ? 'Rot' : c === 'black' ? 'Schwarz' : 'Grün'; }
+
+    function hostStartCountdown() {
+      if (roundPhase !== 'open') return;
+      playSound('click');
+      currentCountdownEndsAt = Date.now() + 15000;
+      setPhase('countdown');
+      hostBroadcast({ type: 'ROUND_PHASE', phase: 'countdown', countdownEndsAt: currentCountdownEndsAt });
+      clearTimeout(countdownTimeout);
+      countdownTimeout = setTimeout(() => hostTriggerSpin(), 15000);
+      clearInterval(countdownInterval);
+      countdownInterval = setInterval(() => {
+        const left = Math.max(0, Math.ceil((currentCountdownEndsAt - Date.now()) / 1000));
+        document.getElementById('hostPhaseText').innerText = `⏳ Noch ${left}s zum Setzen...`;
+        if (left <= 0) clearInterval(countdownInterval);
+      }, 500);
+    }
+
+    function hostTriggerSpin() {
+      if (roundPhase === 'spinning' || roundPhase === 'result') return;
+      playSound('spin');
+      clearTimeout(countdownTimeout);
+      clearInterval(countdownInterval);
+      setPhase('spinning');
+      hostBroadcast({ type: 'ROUND_PHASE', phase: 'spinning' });
+      const number = Math.floor(Math.random() * 37);
+      const color = colorOf(number);
+      hostBroadcast({ type: 'SPIN_RESULT', number, color });
+      spinWheelTo('wheelBallHost', number);
+      setTimeout(() => resolveSpin(number, color), SPIN_DURATION_MS + 150);
+    }
+
+    function resolveSpin(number, color) {
+      lastResult = { number, color };
+      for (const team of teams.values()) {
+        const betsResolved = [];
+        let totalWin = 0;
+        for (const [fieldId, amount] of team.bets.entries()) {
+          const field = FIELDS[fieldId];
+          const won = field.numbers.includes(number);
+          const winAmount = won ? amount * (field.payout + 1) : 0;
+          betsResolved.push({ fieldId, label: field.label, amount, won, payout: field.payout, winAmount });
+          if (won) totalWin += winAmount;
+        }
+        const totalStaked = [...team.bets.values()].reduce((a,b)=>a+b, 0);
+        team.balance = team.balance - totalStaked + totalWin;
+        hostSendTo(team, {
+          type: 'ROUND_RESULT', number, color, betsResolved,
+          balance: team.balance, maxBet: computeMaxBet(team.balance),
+          totalStaked, totalWin
+        });
+      }
+      setPhase('result');
+      document.getElementById('hostResultBanner').classList.remove('hidden');
+      document.getElementById('hostResultBanner').innerHTML =
+        `<span class="${color === 'red' ? 'text-red-600' : color === 'black' ? 'text-slate-900' : 'text-emerald-600'}">${number} ${colorLabel(color)}</span>`;
+      renderTeamsList();
+      renderBetTable('hostBetTable', false);
+      broadcastTeamsUpdate();
+    }
+
+    function hostNextRound() {
+      if (roundPhase !== 'result') return;
+      playSound('click');
+      for (const team of teams.values()) team.bets.clear();
+      lastResult = null;
+      document.getElementById('hostResultBanner').classList.add('hidden');
+      setPhase('open');
+      hostBroadcast({ type: 'ROUND_PHASE', phase: 'open' });
+      renderBetTable('hostBetTable', false);
+      renderTeamsList();
+      broadcastTeamsUpdate();
+    }
+
+    function endGamePrompt() { document.getElementById('endGameModal').classList.remove('hidden'); }
+    function closeEndGameModal() { document.getElementById('endGameModal').classList.add('hidden'); }
+    function confirmEndGame() {
+      closeEndGameModal();
+      const ranking = [...teams.values()].map(t => ({ name: t.name, balance: t.balance })).sort((a,b) => b.balance - a.balance);
+      hostBroadcast({ type: 'GAME_OVER', ranking });
+      showGameOver(ranking);
+    }
+
+    /* ===================== TEAM: PEERJS ===================== */
+    function joinRoom() {
+      playSound('click');
+      role = 'team';
+      myName = document.getElementById('teamNameInput').value.trim().slice(0, 18);
+      const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+      if (!myName) { showToast('Bitte einen Teamnamen eingeben.'); return; }
+      if (code.length < 4) { showToast('Bitte gültigen Raumcode eingeben.'); return; }
+      roomCode = code;
+
+      peer = new Peer();
+      peer.on('open', () => {
+        conn = peer.connect("ROULETTE-" + roomCode);
+        conn.on('open', () => conn.send({ type: 'JOIN', name: myName }));
+        conn.on('data', (data) => handleTeamMessage(data));
+        conn.on('close', () => {
+          showToast('Verbindung zum Tisch wurde getrennt.');
+        });
+      });
+      peer.on('error', (err) => {
+        console.error(err);
+        showToast('Tisch nicht gefunden oder Verbindung gescheitert.');
+      });
+    }
+
+    function handleTeamMessage(msg) {
+      switch (msg.type) {
+        case 'JOIN_FAIL':
+          showToast(msg.reason);
+          break;
+        case 'JOIN_OK':
+          myTeamId = msg.teamId; myName = msg.name;
+          myBalance = msg.balance; myMaxBet = msg.maxBet;
+          myBets = new Map();
+          roundPhase = msg.roundPhase;
+          currentCountdownEndsAt = msg.countdownEndsAt;
+          showView('viewTeam');
+          document.getElementById('teamNameDisplay').innerText = myName;
+          renderWheel('wheelPocketsTeam', 'wheelBallTeam');
+          renderBetTable('teamBetTable', true);
+          updateTeamHeader();
+          applyTeamPhase(roundPhase, currentCountdownEndsAt);
+          break;
+        case 'BET_STATE':
+          myBalance = msg.balance; myMaxBet = msg.maxBet;
+          myBets = new Map(msg.bets.map(b => [b.fieldId, b.amount]));
+          renderBetTable('teamBetTable', true);
+          updateTeamHeader();
+          if (msg.rejected) showToast(msg.reason);
+          break;
+        case 'ROUND_PHASE':
+          applyTeamPhase(msg.phase, msg.countdownEndsAt);
+          break;
+        case 'SPIN_RESULT':
+          spinWheelTo('wheelBallTeam', msg.number);
+          break;
+        case 'ROUND_RESULT': {
+          myBalance = msg.balance; myMaxBet = msg.maxBet;
+          const banner = document.getElementById('teamResultBanner');
+          banner.classList.remove('hidden');
+          const net = msg.totalWin - msg.totalStaked;
+          const netText = net > 0 ? `+${formatMoney(net)}` : formatMoney(net);
+          banner.innerHTML = `<span class="${msg.color==='red'?'text-red-600':msg.color==='black'?'text-slate-900':'text-emerald-600'}">${msg.number} ${colorLabel(msg.color)}</span>
+            <div class="text-sm font-bold ${net >= 0 ? 'text-emerald-600' : 'text-red-600'} mt-1">${netText}</div>`;
+          playSound(net > 0 ? 'win' : (msg.totalStaked > 0 ? 'lose' : 'click'));
+          myBets = new Map();
+          renderBetTable('teamBetTable', true);
+          updateTeamHeader();
+          break;
+        }
+        case 'TEAMS_UPDATE':
+          // für künftige Erweiterungen (Scoreboard auf Team-Seite); derzeit nur Host-Anzeige
+          break;
+        case 'GAME_OVER':
+          showGameOver(msg.ranking);
+          break;
+      }
+    }
+
+    function applyTeamPhase(phase, countdownEndsAt) {
+      roundPhase = phase;
+      currentCountdownEndsAt = countdownEndsAt;
+      clearInterval(countdownInterval);
+      const banner = document.getElementById('teamPhaseBanner');
+      document.getElementById('btnClearBets').disabled = !(phase === 'open' || phase === 'countdown');
+      if (phase === 'open') {
+        banner.innerText = '🟢 Setze deine Chips!';
+        document.getElementById('teamResultBanner').classList.add('hidden');
+      } else if (phase === 'countdown') {
+        countdownInterval = setInterval(() => {
+          const left = Math.max(0, Math.ceil((currentCountdownEndsAt - Date.now()) / 1000));
+          banner.innerText = `⏳ Noch ${left}s zum Setzen!`;
+          if (left <= 0) clearInterval(countdownInterval);
+        }, 300);
+      } else if (phase === 'spinning') {
+        banner.innerText = '🎡 Keine Einsätze mehr – die Kugel rollt!';
+      } else if (phase === 'result') {
+        banner.innerText = '🏆 Ergebnis steht fest!';
+      }
+      setFieldsInteractive('teamBetTable', phase === 'open' || phase === 'countdown');
+    }
+
+    function showGameOver(ranking) {
+      const list = document.getElementById('finalRankingList');
+      const medals = ['🥇','🥈','🥉'];
+      list.innerHTML = ranking.map((r, i) => `
+        <div class="flex items-center justify-between p-3 rounded-xl ${i===0 ? 'bg-amber-50 border border-amber-200' : 'bg-slate-50 border border-slate-200'}">
+          <span class="font-bold text-slate-800">${medals[i] || `${i+1}.`} ${r.name}</span>
+          <span class="font-mono font-bold text-slate-700">${formatMoney(r.balance)}</span>
+        </div>
+      `).join('');
+      showView('viewGameOver');
+    }
+    function returnToLobby() { window.location.href = getAppBaseUrl(); }
+
+    /* ===================== TEAM: BETTING INTERACTIONS ===================== */
+    function selectChip(value) {
+      selectedChip = value;
+      document.querySelectorAll('.chip').forEach(el => {
+        el.classList.toggle('selected', Number(el.dataset.chip) === value);
+      });
+    }
+    function placeBet(fieldId) {
+      if (!conn || !conn.open) return;
+      if (!(roundPhase === 'open' || roundPhase === 'countdown')) return;
+      playSound('click');
+      conn.send({ type: 'PLACE_BET', fieldId, delta: selectedChip });
+    }
+    function clearField(fieldId, ev) {
+      if (ev) ev.stopPropagation();
+      if (!conn || !conn.open) return;
+      conn.send({ type: 'CLEAR_FIELD', fieldId });
+    }
+    function clearAllBets() {
+      if (!conn || !conn.open) return;
+      conn.send({ type: 'CLEAR_ALL' });
+    }
+    function updateTeamHeader() {
+      document.getElementById('teamBalanceDisplay').innerText = formatMoney(myBalance);
+      document.getElementById('teamMaxBetDisplay').innerText = formatMoney(myMaxBet);
+      const total = [...myBets.values()].reduce((a,b)=>a+b, 0);
+      document.getElementById('teamTotalStaked').innerText = formatMoney(total);
+      document.querySelectorAll('.chip').forEach(el => {
+        el.classList.toggle('disabled', Number(el.dataset.chip) > myMaxBet);
+      });
+    }
+
+    /* ===================== TABLE RENDERING (shared) ===================== */
+    function setFieldsInteractive(containerId, interactive) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.querySelectorAll('[data-field]').forEach(el => el.setAttribute('data-interactive', interactive ? 'true' : 'false'));
+    }
+
+    function fieldAmountFor(fieldId, aggregate) {
+      if (aggregate) {
+        let sum = 0;
+        for (const t of teams.values()) sum += (t.bets.get(fieldId) || 0);
+        return sum;
+      }
+      return myBets.get(fieldId) || 0;
+    }
+
+    function badgeHtml(fieldId, aggregate) {
+      const amt = fieldAmountFor(fieldId, aggregate);
+      return amt > 0 ? `<span class="bet-badge">${amt}</span>` : '';
+    }
+
+    function cellClickAttrs(fieldId, interactive) {
+      if (!interactive) return '';
+      return ` onclick="event.stopPropagation(); placeBet('${fieldId}')" oncontextmenu="clearField('${fieldId}', event); return false;"`;
+    }
+
+    function hotspotHighlightAttrs(numbers) {
+      const list = numbers.join(',');
+      return ` onmouseenter="highlightNumbers('${list}', true)" onmouseleave="highlightNumbers('${list}', false)" onfocus="highlightNumbers('${list}', true)" onblur="highlightNumbers('${list}', false)"`;
+    }
+
+    function highlightNumbers(listStr, on) {
+      const nums = listStr.split(',');
+      nums.forEach(n => {
+        document.querySelectorAll(`[data-number="${n}"]`).forEach(el => el.classList.toggle('highlight', on));
+      });
+    }
+
+    function renderBetTable(containerId, interactive) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const aggregate = !interactive;
+      let html = '';
+
+      // Null
+      {
+        const f = FIELDS['straight:0'];
+        html += `<div class="zero-cell green" data-field="straight:0" data-number="0" data-interactive="${interactive}" style="grid-row:1 / 4; grid-column:1;"${cellClickAttrs('straight:0', interactive)}>0${badgeHtml('straight:0', aggregate)}</div>`;
+      }
+
+      // Zahlenfeld + Hotspots
+      for (let c = 0; c < 12; c++) {
+        for (let r = 0; r < 3; r++) {
+          const n = gridNum(r, c);
+          const id = `straight:${n}`;
+          const col = c + 2, row = r + 1;
+          let inner = `${n}${badgeHtml(id, aggregate)}`;
+
+          // horizontaler Split (rechts), nur wenn es eine Spalte rechts gibt
+          if (c < 11) {
+            const hs = FIELDS[`split:${[n, gridNum(r, c+1)].sort((a,b)=>a-b).join('-')}`];
+            inner += `<button class="hotspot hsplit" data-field="${hs.id}" data-interactive="${interactive}"${cellClickAttrs(hs.id, interactive)}${hotspotHighlightAttrs(hs.numbers)}>${badgeHtml(hs.id, aggregate)}</button>`;
+          }
+          // vertikaler Split (unten), nur wenn es eine Zeile darunter gibt
+          if (r < 2) {
+            const vs = FIELDS[`split:${[n, gridNum(r+1, c)].sort((a,b)=>a-b).join('-')}`];
+            inner += `<button class="hotspot vsplit" data-field="${vs.id}" data-interactive="${interactive}"${cellClickAttrs(vs.id, interactive)}${hotspotHighlightAttrs(vs.numbers)}>${badgeHtml(vs.id, aggregate)}</button>`;
+          }
+          // Ecke (unten rechts), nur wenn Spalte rechts UND Zeile darunter existiert
+          if (c < 11 && r < 2) {
+            const cornerNums = [n, gridNum(r,c+1), gridNum(r+1,c), gridNum(r+1,c+1)];
+            const cn = FIELDS[`corner:${[...cornerNums].sort((a,b)=>a-b).join('-')}`];
+            inner += `<button class="hotspot corner" data-field="${cn.id}" data-interactive="${interactive}"${cellClickAttrs(cn.id, interactive)}${hotspotHighlightAttrs(cn.numbers)}>${badgeHtml(cn.id, aggregate)}</button>`;
+          }
+
+          html += `<div class="num-cell ${colorOf(n)}" data-field="${id}" data-number="${n}" data-interactive="${interactive}" style="grid-row:${row}; grid-column:${col};"${cellClickAttrs(id, interactive)}>${inner}</div>`;
+        }
+      }
+
+      // Kolonne (2:1) rechts
+      for (let r = 0; r < 3; r++) {
+        const f = FIELDS[`column:${r+1}`];
+        html += `<div class="colbet-cell" data-field="${f.id}" data-interactive="${interactive}" style="grid-row:${r+1}; grid-column:14;"${cellClickAttrs(f.id, interactive)}${hotspotHighlightAttrs(f.numbers)}>2:1${badgeHtml(f.id, aggregate)}</div>`;
+      }
+
+      // Straße + Sechserreihe (Reihe 4) - Sechserreihe wird in die Straßen-Zelle verschachtelt,
+      // da absolut positionierte Hotspots sich sonst am ganzen Tisch statt an ihrer Zelle ausrichten.
+      for (let c = 0; c < 12; c++) {
+        const f = FIELDS[`street:${c}`];
+        let streetInner = badgeHtml(f.id, aggregate);
+        if (c < 11) {
+          const sl = FIELDS[`sixline:${c}`];
+          streetInner += `<button class="hotspot sixline" data-field="${sl.id}" data-interactive="${interactive}"${cellClickAttrs(sl.id, interactive)}${hotspotHighlightAttrs(sl.numbers)}>${badgeHtml(sl.id, aggregate)}</button>`;
+        }
+        html += `<div class="street-cell" data-field="${f.id}" data-interactive="${interactive}" style="grid-row:4; grid-column:${c+2};"${cellClickAttrs(f.id, interactive)}${hotspotHighlightAttrs(f.numbers)}>${streetInner}</div>`;
+      }
+
+      // Dutzend (Reihe 5)
+      for (let d = 0; d < 3; d++) {
+        const f = FIELDS[`dozen:${d+1}`];
+        html += `<div class="dozen-cell" data-field="${f.id}" data-interactive="${interactive}" style="grid-row:5; grid-column:${2+4*d} / span 4;"${cellClickAttrs(f.id, interactive)}${hotspotHighlightAttrs(f.numbers)}>Dutzend ${d+1}${badgeHtml(f.id, aggregate)}</div>`;
+      }
+
+      container.innerHTML = html;
+
+      // Einfache Chancen (eigene Flex-Reihe darunter, kein Teil des Grids)
+      const outsideIds = ['low','even','red','black','odd','high'];
+      const outsideHtml = outsideIds.map(id => {
+        const f = FIELDS[id];
+        const colorCls = id === 'red' ? 'style="background:#7a1d2b;"' : id === 'black' ? 'style="background:#111;"' : '';
+        return `<div class="outside-cell" ${colorCls} data-field="${f.id}" data-interactive="${interactive}"${cellClickAttrs(f.id, interactive)}${hotspotHighlightAttrs(f.numbers)}>${f.label}${badgeHtml(f.id, aggregate)}</div>`;
+      }).join('');
+      const outsideRow = document.createElement('div');
+      outsideRow.className = 'outside-cells-row';
+      outsideRow.innerHTML = outsideHtml;
+      container.appendChild(outsideRow);
+    }
+
+    /* ===================== TEAMS LIST (Host) ===================== */
+    function renderTeamsList() {
+      const container = document.getElementById('teamsList');
+      if (teams.size === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 italic">Noch keine Teams beigetreten.</p>';
+        return;
+      }
+      container.innerHTML = [...teams.values()].map(t => {
+        const betTotal = [...t.bets.values()].reduce((a,b)=>a+b, 0);
+        return `
+        <div class="flex items-center justify-between p-2.5 rounded-xl border ${t.connected ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200 opacity-60'}">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full ${t.connected ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+            <span class="font-bold text-sm text-slate-800">${t.name}</span>
+          </div>
+          <div class="text-right">
+            <div class="font-mono font-bold text-sm text-slate-700">${formatMoney(t.balance)}</div>
+            ${betTotal > 0 ? `<div class="text-[10px] text-emerald-600 font-semibold">${formatMoney(betTotal)} gesetzt</div>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    /* ===================== WHEEL (Draufsicht, Kugel läuft im Kreis) ===================== */
+    const WHEEL_SECTOR_DEG = 360 / 37;
+    const WHEEL_RING_RADIUS = 85; // px, Abstand Zahlenring/Kugel vom Mittelpunkt
+
+    function renderWheel(pocketsId, ballId) {
+      const pockets = document.getElementById(pocketsId);
+      let html = '';
+      WHEEL_ORDER.forEach((n, i) => {
+        const angle = i * WHEEL_SECTOR_DEG;
+        // Zahl wird erst mit nach außen gedreht und danach wieder zurückgedreht, damit sie aufrecht lesbar bleibt
+        html += `<div class="wheel-pocket" style="transform:rotate(${angle}deg) translateY(-${WHEEL_RING_RADIUS}px) rotate(${-angle}deg)"><span class="lbl ${colorOf(n)}">${n}</span></div>`;
+      });
+      pockets.innerHTML = html;
+      positionBall(ballId, 0, false);
+    }
+
+    function positionBall(ballId, angleDeg, animate) {
+      const ball = document.getElementById(ballId);
+      ball.style.transition = animate ? `transform ${SPIN_DURATION_MS}ms cubic-bezier(0.17,0.67,0.2,1)` : 'none';
+      ball.style.transform = `rotate(${angleDeg}deg)`;
+    }
+
+    function spinWheelTo(ballId, number) {
+      const targetMod = WHEEL_ORDER.indexOf(number) * WHEEL_SECTOR_DEG;
+      const currentBase = Math.floor(wheelBallAngle / 360) * 360;
+      let target = currentBase + EXTRA_LOOPS_PER_SPIN * 360 + targetMod;
+      while (target <= wheelBallAngle) target += 360;
+
+      positionBall(ballId, target, true);
+      wheelBallAngle = target;
+
+      const ball = document.getElementById(ballId);
+      const onEnd = () => {
+        ball.removeEventListener('transitionend', onEnd);
+        const renorm = target % 360;
+        wheelBallAngle = renorm;
+        positionBall(ballId, renorm, false);
+      };
+      ball.addEventListener('transitionend', onEnd);
+    }
+
+    /* ===================== INIT ===================== */
+    checkRoomLinkInUrl();
+  </script>
+</body>
+</html>

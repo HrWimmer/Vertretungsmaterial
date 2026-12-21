@@ -122,6 +122,9 @@
 
             <!-- Action Controls -->
             <div class="flex items-center gap-2">
+                <button onclick="openRulesModal()" title="Spielregeln anzeigen" class="p-2.5 bg-amber-800/60 hover:bg-amber-700 text-amber-200 rounded-xl transition border border-amber-600/50">
+                    <i class="fa-solid fa-circle-question"></i>
+                </button>
                 <button onclick="openQRModal()" title="QR-Code anzeigen – jedes Schülerpaar kann ein eigenes Spiel eröffnen" class="p-2.5 bg-emerald-800/60 hover:bg-emerald-700 text-emerald-200 rounded-xl transition border border-emerald-600/50">
                     <i class="fa-solid fa-qrcode"></i>
                 </button>
@@ -487,6 +490,36 @@
         </div>
     </div>
 
+    <!-- RULES MODAL: erscheint nach der Teamnamen-Wahl, bevor das Spiel losgeht -->
+    <div id="rules-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-panel max-w-lg w-full rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-amber-500/50 space-y-5">
+            <div class="text-center space-y-1">
+                <div class="inline-block bg-gradient-to-tr from-amber-500 to-yellow-400 p-3 rounded-2xl text-slate-950 text-3xl shadow-lg mb-1">
+                    <i class="fa-solid fa-whistle"></i>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-black text-white tracking-wide">
+                    MATHE-FUSSBALL – REGELN
+                </h2>
+            </div>
+
+            <ul class="space-y-3 text-sm text-slate-200">
+                <li class="flex gap-2"><span class="text-amber-400 font-bold">•</span><span><b>Wer zuerst fertig ist, meldet sich</b> und zeigt sein Ergebnis her.</span></li>
+                <li class="flex gap-2"><span class="text-amber-400 font-bold">•</span><span>Über den Button <b>„Lösung prüfen"</b> die Musterlösung ansehen und entscheiden, wer richtig lag.</span></li>
+                <li class="flex gap-2"><span class="text-amber-400 font-bold">•</span><span><b>Richtige Antwort</b> → Ball rückt 1 Feld Richtung gegnerisches Tor.</span></li>
+                <li class="flex gap-2"><span class="text-amber-400 font-bold">•</span><span><b>Falsche Antwort</b> (Rechenfehler) → Ball wandert 1 Feld zum Gegner.</span></li>
+                <li class="flex gap-2"><span class="text-amber-400 font-bold">•</span><span><b>3 gewonnene Aufgaben in Folge</b> für ein Team = <b>Tor!</b> Danach startet der Ball wieder in der Mitte.</span></li>
+                <li class="flex gap-2"><span class="text-amber-400 font-bold">•</span><span>Gewonnen hat am Ende, wer die meisten Tore erzielt hat.</span></li>
+            </ul>
+
+            <div class="pt-2">
+                <button onclick="closeRulesModal()" class="w-full bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-black py-4 rounded-2xl text-lg shadow-xl uppercase tracking-wider flex items-center justify-center gap-2 transition transform active:scale-95">
+                    <i class="fa-solid fa-check"></i>
+                    <span>OK, los geht's!</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- SETTINGS MODAL -->
     <div id="settings-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
         <div class="glass-panel max-w-lg w-full rounded-3xl p-6 shadow-2xl border border-slate-700 space-y-5">
@@ -661,8 +694,27 @@
             updateTeamLabels();
 
             document.getElementById('setup-modal').classList.add('hidden');
-            playSound('whistle');
-            nextTask();
+            openRulesModal();
+        }
+
+        /* Regeln können jederzeit über den Toolbar-Button erneut angesehen werden.
+           Nur beim allerersten Mal (vor dem Anpfiff) startet das Schließen auch
+           gleich die erste Aufgabe – beim erneuten Ansehen mittendrin bleibt die
+           aktuelle Aufgabe einfach unverändert stehen. */
+        let gameHasStarted = false;
+
+        function openRulesModal() {
+            playSound('click');
+            document.getElementById('rules-modal').classList.remove('hidden');
+        }
+
+        function closeRulesModal() {
+            document.getElementById('rules-modal').classList.add('hidden');
+            if (!gameHasStarted) {
+                gameHasStarted = true;
+                playSound('whistle');
+                nextTask();
+            }
         }
 
         /* ====================================================================

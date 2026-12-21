@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physik-Jeopardy · Wiederholung Ph 7 bis 9</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+:root{
+  --bg1:#0a0f2e; --bg2:#141b4d; --gold:#f5c542; --gold2:#ffdd6e;
+  --tile1:#2350d8; --tile2:#1a3aa8; --text:#eef2ff; --muted:#b9c3ee;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:"Nunito",system-ui,sans-serif;color:var(--text);
+  background:radial-gradient(ellipse at top,#1b2466 0%,var(--bg1) 60%) fixed;
+  min-height:100vh;
+}
+button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
+h1,h2,h3,.fred{font-family:"Fredoka","Nunito",sans-serif}
+.hidden{display:none!important}
+
+/* ---------- Menü ---------- */
+#menu{max-width:860px;margin:0 auto;padding:32px 18px 40px;text-align:center}
+#menu h1{font-size:clamp(34px,6vw,60px);margin:8px 0 4px;color:var(--gold);
+  text-shadow:0 3px 0 #8a5d00,0 0 24px rgba(245,197,66,.35)}
+#menu .sub{color:var(--muted);font-size:18px;margin-bottom:26px}
+.panel{background:rgba(255,255,255,.06);border:2px solid rgba(245,197,66,.45);
+  border-radius:18px;padding:20px;margin:16px 0;text-align:left}
+.panel h2{margin:0 0 12px;font-size:22px;color:var(--gold2)}
+.countrow{display:flex;gap:10px;flex-wrap:wrap}
+.countrow button{min-width:56px;height:52px;border-radius:12px;font-size:22px;font-weight:700;
+  background:#25307a;color:#fff;border:2px solid transparent}
+.countrow button.on{border-color:var(--gold);background:#3442a8}
+#nameList{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:14px}
+#nameList input{width:100%;height:48px;border-radius:12px;border:none;padding:0 14px;
+  font-size:18px;font-weight:700;color:#fff;font-family:"Fredoka",sans-serif}
+.bigbtn{height:58px;padding:0 28px;border-radius:16px;font-size:22px;font-weight:700;
+  font-family:"Fredoka",sans-serif;margin:8px 6px}
+.go{background:linear-gradient(#ffd75e,#f0b323);color:#3a2600;box-shadow:0 4px 0 #a06f00}
+.ghost{background:rgba(255,255,255,.1);color:#fff;border:2px solid rgba(255,255,255,.3)}
+.opt{display:flex;align-items:center;gap:10px;font-size:17px;margin-top:6px;min-height:44px}
+.opt input{width:24px;height:24px}
+
+/* ---------- Spielbrett ---------- */
+#game{padding:10px 12px 16px;min-height:100vh;display:flex;flex-direction:column}
+#topbar{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;margin-bottom:14px}
+.menubtn{align-self:flex-start;height:44px;padding:0 16px;border-radius:22px;font-size:17px;
+  background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25)}
+#teams{display:flex;gap:12px;flex-wrap:wrap;flex:1}
+.team{min-width:180px;flex:0 1 230px;border-radius:16px;padding:10px 14px 8px;
+  border:3px solid rgba(255,255,255,.35);box-shadow:0 4px 14px rgba(0,0,0,.35);position:relative}
+.team .tn{font-family:"Fredoka";font-weight:700;font-size:20px;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.team .sc{padding-right:84px;font-family:"Fredoka";font-weight:700;font-size:34px;color:var(--gold2);
+  text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.team .sc small{font-size:15px;color:#fff;font-family:"Nunito";font-weight:600;margin-left:4px}
+.team .pm{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.team .pm button{width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.28);color:#fff;
+  font-size:20px;font-weight:700}
+.team.flash{animation:fl .6s}
+@keyframes fl{0%{transform:scale(1)}40%{transform:scale(1.07)}100%{transform:scale(1)}}
+
+#board{flex:1;display:grid;gap:12px;overflow-x:auto;
+  grid-template-columns:repeat(var(--cols),minmax(140px,1fr));
+  grid-template-rows:auto repeat(5,minmax(70px,1fr))}
+.cat{background:linear-gradient(#1f2d78,#18235e);border:3px solid var(--gold);border-radius:14px;
+  padding:10px 8px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.cat h3{margin:0;font-size:clamp(15px,1.35vw,21px);color:var(--gold2);line-height:1.2}
+.cat p{margin:0;font-size:clamp(12px,1vw,15px);color:var(--muted);line-height:1.3}
+.cat .yr{align-self:center;font-size:12px;font-weight:700;background:rgba(245,197,66,.18);
+  color:var(--gold2);border-radius:10px;padding:1px 9px}
+.tile{border-radius:14px;border:3px solid #c9a23b;
+  background:linear-gradient(#2a5ae6,var(--tile2));
+  font-family:"Fredoka";font-weight:700;font-size:clamp(28px,3vw,46px);color:var(--gold);
+  text-shadow:0 3px 0 #6d4a00;box-shadow:inset 0 2px 0 rgba(255,255,255,.2),0 4px 10px rgba(0,0,0,.35);
+  transition:transform .12s}
+@media (hover:hover){.tile:not(.done):hover{transform:scale(1.04);border-color:var(--gold2)}}
+.tile.done{background:#141a3d;border-color:#2a3366;color:transparent;text-shadow:none;box-shadow:none}
+.tile.done .who{color:#7d88c4;font-size:15px;font-family:"Nunito";font-weight:600}
+
+/* ---------- Frage ---------- */
+#modal{position:fixed;inset:0;background:rgba(4,7,26,.88);display:flex;align-items:center;
+  justify-content:center;padding:18px;z-index:10}
+#card{width:min(1100px,100%);max-height:100%;overflow:auto;border-radius:22px;
+  background:linear-gradient(#2350d8,#172f93);border:4px solid var(--gold);
+  box-shadow:0 20px 60px rgba(0,0,0,.6);padding:22px 28px 24px;animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+#card .head{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  font-family:"Fredoka";color:var(--gold2);font-size:22px}
+#card .head .pts{font-size:34px;color:var(--gold);text-shadow:0 2px 0 #6d4a00}
+#qText{font-size:clamp(24px,3.1vw,44px);line-height:1.35;font-weight:700;margin:22px 0 18px;text-align:center}
+#aBox{background:rgba(255,255,255,.95);color:#10205a;border-radius:16px;padding:16px 22px;
+  font-size:clamp(20px,2.4vw,34px);line-height:1.4;text-align:center;border-left:10px solid #1fa463}
+#aBox b{color:#0d7a43}
+.mrow{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+.mbtn{height:56px;padding:0 24px;border-radius:14px;font-size:21px;font-weight:700;font-family:"Fredoka"}
+.award{margin-top:18px}
+.award .lbl{text-align:center;color:var(--muted);font-size:17px;margin-bottom:8px}
+.awgrid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.aw{display:flex;border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.4)}
+.aw button{height:54px;font-size:19px;font-weight:700;color:#fff;font-family:"Fredoka"}
+.aw .plus{padding:0 16px;min-width:150px}
+.aw .minus{padding:0 12px;background:rgba(0,0,0,.35)}
+.aw.got{outline:4px solid var(--gold2)}
+
+/* ---------- Timer, Sonderfelder, Zug ---------- */
+.optsel{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:17px;min-height:44px;margin-top:6px}
+.optsel button{height:44px;min-width:60px;padding:0 12px;border-radius:10px;background:#25307a;color:#fff;
+  font-weight:700;font-size:16px;border:2px solid transparent}
+.optsel button.on{border-color:var(--gold);background:#3442a8}
+.tools{display:flex;gap:8px;align-self:flex-start;margin-left:auto}
+.tools button{height:44px;min-width:48px;padding:0 12px;border-radius:22px;font-size:17px;
+  background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.team.turn{border-color:var(--gold2);box-shadow:0 0 0 4px rgba(255,221,110,.45),0 4px 14px rgba(0,0,0,.35)}
+.team .tag{position:absolute;top:-11px;left:12px;background:var(--gold2);color:#3a2600;font-size:12px;
+  font-weight:800;border-radius:10px;padding:1px 8px}
+.badges{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.badge{border-radius:20px;padding:4px 14px;font-weight:800;font-size:17px}
+.b-turn{background:rgba(255,255,255,.15)}
+.b-joker{background:linear-gradient(90deg,#ef4444,#f59e0b);animation:pulse 1s infinite}
+.b-inst{background:linear-gradient(90deg,#10b981,#14b8a6);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.7}}
+#timerWrap{display:flex;align-items:center;gap:14px;margin-top:16px}
+#timerBarBg{flex:1;height:16px;border-radius:8px;background:rgba(0,0,0,.35);overflow:hidden}
+#timerBar{height:100%;width:100%;border-radius:8px;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444)}
+#timerNum{font-family:"Fredoka";font-weight:700;font-size:40px;min-width:92px;text-align:right;color:#fff;
+  font-variant-numeric:tabular-nums}
+#timerWrap.low #timerNum{color:#fca5a5}
+#timerWrap.over #timerBarBg{animation:pulse .5s infinite;background:#b91c1c}
+#timerWrap.over #timerNum{color:#ef4444}
+#instText{font-size:clamp(26px,3vw,42px);font-weight:800;text-align:center;margin:26px 0 8px}
+#sheet{position:fixed;inset:0;background:rgba(4,7,26,.94);z-index:20;overflow:auto;padding:20px}
+#sheet .inner{max-width:1000px;margin:0 auto}
+#sheet h2{color:var(--gold);margin:0 0 12px}
+#sheet .sc{background:rgba(255,255,255,.06);border:1px solid rgba(245,197,66,.4);border-radius:14px;padding:12px 16px;margin:12px 0}
+#sheet .sc h3{margin:0 0 6px;color:var(--gold2)}
+#sheet .row{padding:6px 0;border-top:1px solid rgba(255,255,255,.1);font-size:16px;line-height:1.45}
+#sheet .row b.p{color:var(--gold)}
+#sheet .row .an{color:#86efac}
+
+/* ---------- Auswertung ---------- */
+#result{max-width:760px;margin:0 auto;padding:40px 18px;text-align:center}
+#result h1{font-size:clamp(36px,6vw,64px);color:var(--gold);margin:0 0 20px;text-shadow:0 3px 0 #8a5d00}
+.rank{display:flex;align-items:center;gap:16px;border-radius:16px;padding:14px 20px;margin:12px 0;
+  font-family:"Fredoka";font-size:26px;font-weight:700;border:3px solid rgba(255,255,255,.35)}
+.rank .pl{font-size:34px;width:52px}
+.rank .nm{flex:1;text-align:left}
+.rank .pt{color:var(--gold2)}
+
+@media (max-width:860px){
+  #board{flex:0 0 auto;align-content:start;grid-template-columns:repeat(var(--cols),minmax(130px,1fr));grid-template-rows:auto repeat(5,72px)}
+  .team{flex:1 1 180px;min-width:180px}
+  .team .sc{font-size:28px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== Menü ===== -->
+<section id="menu">
+  <h1>⚡ Physik-Jeopardy ⚡</h1>
+  <div class="sub">Wiederholung Physik 7, 8 und 9 (Energie)</div>
+
+  <div class="panel">
+    <h2>Wie viele Teams?</h2>
+    <div class="countrow" id="countRow"></div>
+    <div id="nameList"></div>
+  </div>
+  <div class="panel">
+    <h2>Spielregeln</h2>
+    <div class="optsel" id="timerSel"><span>⏱️ Timer:</span></div>
+    <label class="opt"><input type="checkbox" id="optTurn"> 🎯 Teams sind in ausgeloster Reihenfolge dran</label>
+    <label class="opt"><input type="checkbox" id="optSpecial"> 🔥 Joker-Felder (doppelte Punkte) und 🎁 Sofort-Punkte-Felder</label>
+    <label class="opt"><input type="checkbox" id="optMinus"> ➖ Falsche Antwort gibt Minuspunkte</label>
+    <label class="opt"><input type="checkbox" id="optSound"> 🔊 Ton</label>
+  </div>
+
+  <div>
+    <button class="bigbtn go" id="btnStart">▶ Spiel starten</button>
+    <button class="bigbtn ghost hidden" id="btnResume">↩ Weiterspielen</button>
+    <button class="bigbtn ghost hidden" id="btnResult">🏆 Auswertung</button>
+  </div>
+</section>
+
+<!-- ===== Spiel ===== -->
+<section id="game" class="hidden">
+  <div id="topbar">
+    <button class="menubtn" id="btnMenu">← Menü</button>
+    <div id="teams"></div>
+    <div class="tools">
+      <button id="btnSound" title="Ton an/aus">🔊</button>
+      <button id="btnSheet" title="Spickzettel">📑</button>
+      <button id="btnFull" title="Vollbild">⛶</button>
+    </div>
+  </div>
+  <div id="board"></div>
+</section>
+
+<!-- ===== Frage ===== -->
+<div id="modal" class="hidden">
+  <div id="card">
+    <div class="head"><span id="qCat"></span><span class="pts" id="qPts"></span></div>
+    <div class="badges" id="badges"></div>
+    <div id="timerWrap" class="hidden"><div id="timerBarBg"><div id="timerBar"></div></div><div id="timerNum"></div></div>
+    <div id="instText" class="hidden">🎁 Sofort-Punkte! Ohne Frage.</div>
+    <div id="qText"></div>
+    <div id="aBox" class="hidden"></div>
+    <div class="mrow" id="rowShow">
+      <button class="mbtn ghost" id="btnTimer">⏱️ Timer starten</button>
+      <button class="mbtn go" id="btnShow">Antwort zeigen</button>
+      <button class="mbtn ghost" id="btnBack1">Zurück</button>
+    </div>
+    <div class="award hidden" id="award">
+      <div class="lbl">Wer hat richtig geantwortet?</div>
+      <div class="awgrid" id="awGrid"></div>
+      <div class="mrow"><button class="mbtn go" id="btnDone">Zurück zum Spielbrett</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Spickzettel ===== -->
+<div id="sheet" class="hidden"><div class="inner">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h2>📑 Spickzettel: alle Fragen und Lösungen</h2>
+    <button class="mbtn ghost" id="btnSheetClose">✕ Schließen</button>
+  </div>
+  <div id="sheetBody"></div>
+</div></div>
+
+<!-- ===== Auswertung ===== -->
+<section id="result" class="hidden">
+  <h1>🏆 Siegerehrung</h1>
+  <div id="ranking"></div>
+  <button class="bigbtn ghost" id="btnResBack">← Zurück</button>
+</section>
+
+<script>
+/* ======================= Fragen ======================= */
+const CATS = [
+ {t:"🧲 Magnetismus & Dichte", s:"Pole, Erdmagnetfeld, Dichte", y:"Ph 7", q:[
+  ["Welche drei Metalle werden von einem Magneten angezogen?",
+   "<b>Eisen, Nickel und Cobalt</b>"],
+  ["Ein Stabmagnet wird in der Mitte durchgebrochen. Was erhält man?",
+   "<b>Zwei vollständige Magnete</b>, jeder mit Nord- und Südpol. Einzelne Pole gibt es nicht."],
+  ["Der Nordpol einer Kompassnadel zeigt nach Norden. Welcher magnetische Pol liegt also in der Nähe des geographischen Nordpols?",
+   "Ein <b>magnetischer Südpol</b>, denn ungleichnamige Pole ziehen sich an."],
+  ["Ein Metallwürfel mit 2,0 cm Kantenlänge hat die Masse 21,6 g. Aus welchem Metall ist er?",
+   "$V = 8{,}0\\,\\mathrm{cm^3}$, $\\rho = \\dfrac{21{,}6\\,\\mathrm{g}}{8{,}0\\,\\mathrm{cm^3}} = 2{,}7\\,\\dfrac{\\mathrm{g}}{\\mathrm{cm^3}}$<br><b>Aluminium</b>"],
+  ["Eisen hat die Dichte 7,9 g/cm³. Warum schwimmt trotzdem ein riesiges Schiff aus Stahl?",
+   "Der Rumpf ist zum großen Teil mit <b>Luft</b> gefüllt. Die <b>mittlere Dichte</b> des Schiffs ist kleiner als die von Wasser ($1{,}0\\,\\mathrm{g/cm^3}$)."]
+ ]},
+ {t:"🔦 Licht & Sehen", s:"Lichtausbreitung, Schatten, Spiegel, Brechung", y:"Ph 7/8", q:[
+  ["Wie breitet sich Licht in Luft aus?",
+   "<b>Geradlinig</b> (in alle Richtungen von der Lichtquelle weg)."],
+  ["Wie kommt es zu einer Mondfinsternis?",
+   "Die <b>Erde steht zwischen Sonne und Mond</b>, der Mond liegt im <b>Kernschatten der Erde</b> (nur bei Vollmond möglich)."],
+  ["Wie lautet das Reflexionsgesetz?",
+   "<b>Einfallswinkel = Reflexionswinkel</b>, beide gemessen zum Lot."],
+  ["Ein Lichtstrahl fällt schräg aus der Luft ins Wasser. Wie wird er gebrochen?",
+   "<b>Zum Lot hin</b> (Übergang ins optisch dichtere Medium)."],
+  ["Wann tritt Totalreflexion auf? Nenne eine Anwendung.",
+   "Beim Übergang vom optisch <b>dichteren ins dünnere</b> Medium, wenn der Einfallswinkel <b>größer als der Grenzwinkel</b> ist.<br>Anwendung: <b>Glasfaserkabel, Endoskop</b>"]
+ ]},
+ {t:"⚡ Ladung & Stromkreis", s:"Ladungen, Elektronen, Wirkungen des Stroms", y:"Ph 7", q:[
+  ["Was passiert, wenn sich zwei negativ geladene Luftballons nähern?",
+   "Sie <b>stoßen sich ab</b>. Gleichnamige Ladungen stoßen sich ab."],
+  ["Ein Luftballon wird an einem Pulli gerieben und ist danach negativ geladen. Was ist passiert?",
+   "<b>Elektronen</b> sind vom Pulli auf den Ballon übergegangen."],
+  ["Welche Teilchen bewegen sich in einem Metalldraht, wenn Strom fließt, und in welche Richtung?",
+   "<b>Elektronen</b>, vom <b>Minuspol zum Pluspol</b>.<br>(Die technische Stromrichtung ist umgekehrt: von + nach −.)"],
+  ["Nenne drei Wirkungen des elektrischen Stroms mit je einem Beispiel.",
+   "<b>Wärme</b> (Toaster), <b>Licht</b> (Lampe), <b>magnetisch</b> (Elektromagnet), <b>chemisch</b> (Akku laden)"],
+  ["Was ist ein Kurzschluss und warum ist er gefährlich?",
+   "Der Strom fließt über eine Verbindung <b>fast ohne Widerstand</b> am Gerät vorbei. Die <b>Stromstärke wird sehr groß</b>, Leitungen werden heiß, <b>Brandgefahr</b>. Eine Sicherung unterbricht den Stromkreis."]
+ ]},
+ {t:"🔋 Strom, Spannung, Widerstand", s:"Messen, Ohm, Reihe und parallel", y:"Ph 7/8", q:[
+  ["In welchen Einheiten misst man Spannung und Stromstärke?",
+   "Spannung in <b>Volt (V)</b>, Stromstärke in <b>Ampere (A)</b>"],
+  ["Wie schaltet man ein Amperemeter und wie ein Voltmeter?",
+   "Amperemeter <b>in Reihe</b>, Voltmeter <b>parallel</b> zum Bauteil"],
+  ["An einem Widerstand liegen 12 V, es fließen 0,40 A. Wie groß ist der Widerstand?",
+   "$R = \\dfrac{U}{I} = \\dfrac{12\\,\\mathrm{V}}{0{,}40\\,\\mathrm{A}} = $ <b>30 Ω</b>"],
+  ["Zwei Widerstände mit 20 Ω und 30 Ω sind in Reihe an 10 V angeschlossen. Wie groß ist die Stromstärke?",
+   "$R_\\mathrm{ges} = 50\\,\\Omega$, $I = \\dfrac{10\\,\\mathrm{V}}{50\\,\\Omega} = $ <b>0,20 A</b>"],
+  ["Zwei Lämpchen mit je 30 Ω sind parallel an 6,0 V angeschlossen. Welche Stromstärke zeigt das Amperemeter vor der Verzweigung?",
+   "Je Lämpchen $I = \\dfrac{6{,}0\\,\\mathrm{V}}{30\\,\\Omega} = 0{,}20\\,\\mathrm{A}$, zusammen <b>0,40 A</b>"]
+ ]},
+ {t:"🚗 Bewegung", s:"Geschwindigkeit, Beschleunigung, Diagramme", y:"Ph 8", q:[
+  ["Rechne 72 km/h in m/s um.",
+   "$72 : 3{,}6 = $ <b>20 m/s</b>"],
+  ["Eine Radfahrerin fährt 3,0 km in 10 min. Wie groß ist ihre Geschwindigkeit in km/h?",
+   "$v = \\dfrac{3{,}0\\,\\mathrm{km}}{\\frac{1}{6}\\,\\mathrm{h}} = $ <b>18 km/h</b>"],
+  ["Wie sieht das t-s-Diagramm einer gleichförmigen Bewegung aus und was bedeutet seine Steigung?",
+   "Eine <b>Gerade</b>, die Steigung ist die <b>Geschwindigkeit</b>."],
+  ["Ein Auto beschleunigt in 5,0 s von 0 auf 20 m/s. Wie groß ist die Beschleunigung?",
+   "$a = \\dfrac{\\Delta v}{\\Delta t} = \\dfrac{20\\,\\mathrm{m/s}}{5{,}0\\,\\mathrm{s}} = $ <b>4,0 m/s²</b>"],
+  ["Ein Karussell dreht sich mit gleichbleibendem Tempo. Wird man dabei beschleunigt? Begründe.",
+   "<b>Ja.</b> Die <b>Richtung</b> der Geschwindigkeit ändert sich ständig, also ist $\\Delta\\vec v \\neq \\vec 0$. Dafür ist eine Kraft zum Mittelpunkt nötig."]
+ ]},
+ {t:"💪 Kräfte", s:"Gewichtskraft, Trägheit, F = m·a, Hooke", y:"Ph 8", q:[
+  ["In welcher Einheit misst man Kräfte und nach wem ist sie benannt?",
+   "<b>Newton (N)</b>, nach Isaac Newton"],
+  ["Wie groß ist die Gewichtskraft auf einen Schüler mit 60 kg auf der Erde?",
+   "$F_G = m\\cdot g = 60\\,\\mathrm{kg}\\cdot 9{,}81\\,\\dfrac{\\mathrm{N}}{\\mathrm{kg}} \\approx $ <b>590 N</b>"],
+  ["Warum wird man bei einer Vollbremsung ohne Gurt nach vorne geschleudert?",
+   "Wegen der <b>Trägheit</b>: Der Körper bewegt sich mit der ursprünglichen Geschwindigkeit weiter, solange keine Kraft (Gurt) ihn abbremst."],
+  ["Welche Kraft ist nötig, um ein Auto mit 1200 kg mit 2,5 m/s² zu beschleunigen?",
+   "$F = m\\cdot a = 1200\\,\\mathrm{kg}\\cdot 2{,}5\\,\\mathrm{m/s^2} = $ <b>3000 N</b>"],
+  ["Eine Feder wird mit 2,0 N um 5,0 cm gedehnt. Wie weit dehnt sie sich bei 3,0 N (Hooke'scher Bereich)?",
+   "Dehnung proportional zur Kraft: $5{,}0\\,\\mathrm{cm}\\cdot\\dfrac{3{,}0}{2{,}0} = $ <b>7,5 cm</b>"]
+ ]},
+ {t:"🎢 Energieformen", s:"Energieformen und Umwandlungen", y:"Ph 9", q:[
+  ["Nenne die drei Formen der mechanischen Energie.",
+   "<b>Höhenenergie</b>, <b>kinetische Energie</b> (Bewegungsenergie) und <b>Spannenergie</b>"],
+  ["In welcher Einheit misst man Energie und wie viele Joule sind 1 kJ?",
+   "In <b>Joule (J)</b>, $1\\,\\mathrm{kJ} = 1000\\,\\mathrm{J}$"],
+  ["Eine Trampolinspringerin fällt vom höchsten Punkt bis zum tiefsten Punkt im Sprungtuch. Welche Energieumwandlungen finden statt?",
+   "<b>Höhenenergie → kinetische Energie → Spannenergie</b> des Sprungtuchs"],
+  ["Ein Ball springt nach jedem Aufprall weniger hoch. Wo ist die Energie geblieben?",
+   "Sie ist <b>nicht verloren</b>: Ein Teil wird in <b>innere Energie</b> (Wärme) von Ball, Boden und Luft und in <b>Schall</b> umgewandelt (Energieentwertung)."],
+  ["Ein Auto fährt doppelt so schnell. Wie ändert sich seine kinetische Energie?",
+   "Sie wird <b>viermal so groß</b>, denn $E_\\mathrm{kin} = \\tfrac12 m v^2$ wächst mit $v^2$."]
+ ]},
+ {t:"🏋️ Energie, Arbeit, Leistung", s:"Rechnen mit Energie", y:"Ph 9", q:[
+  ["Wie ist die Leistung definiert und in welcher Einheit wird sie angegeben?",
+   "$P = \\dfrac{\\Delta E}{\\Delta t}$ bzw. $P = \\dfrac{W}{\\Delta t}$, Einheit <b>Watt</b>: $1\\,\\mathrm{W} = 1\\,\\dfrac{\\mathrm{J}}{\\mathrm{s}}$"],
+  ["Um wie viel nimmt die Höhenenergie eines Rucksacks (5,0 kg) zu, wenn man ihn 2,0 m hochhebt?",
+   "$\\Delta E = m\\cdot g\\cdot \\Delta h = 5{,}0\\,\\mathrm{kg}\\cdot 9{,}81\\,\\dfrac{\\mathrm{N}}{\\mathrm{kg}}\\cdot 2{,}0\\,\\mathrm{m} \\approx $ <b>98 J</b>"],
+  ["Welche kinetische Energie hat ein Ball mit 0,40 kg bei 10 m/s?",
+   "$E_\\mathrm{kin} = \\tfrac12\\cdot 0{,}40\\,\\mathrm{kg}\\cdot\\left(10\\,\\mathrm{m/s}\\right)^2 = $ <b>20 J</b>"],
+  ["Ein Kran hebt eine Last mit der Gewichtskraft 2,0 kN in 30 s um 15 m an. Welche Leistung bringt er auf?",
+   "$W = 2{,}0\\,\\mathrm{kN}\\cdot 15\\,\\mathrm{m} = 30\\,\\mathrm{kJ}$, $P = \\dfrac{30\\,\\mathrm{kJ}}{30\\,\\mathrm{s}} = $ <b>1,0 kW</b>"],
+  ["Ein Stein fällt reibungsfrei aus 5,0 m Höhe. Mit welcher Geschwindigkeit kommt er unten an?",
+   "$\\tfrac12 m v^2 = m g h \\;\\Rightarrow\\; v = \\sqrt{2\\cdot 9{,}81\\,\\tfrac{\\mathrm{N}}{\\mathrm{kg}}\\cdot 5{,}0\\,\\mathrm{m}} \\approx $ <b>9,9 m/s</b>"]
+ ]}
+];
+const VALUES=[100,200,300,400,500];
+const COLORS=[
+ "linear-gradient(135deg,#3b6cf5,#6a3fd8)","linear-gradient(135deg,#17a37c,#0d7a6a)",
+ "linear-gradient(135deg,#f08a1c,#c9500c)","linear-gradient(135deg,#ea2e5d,#b8155d)",
+ "linear-gradient(135deg,#a24de6,#6c25b0)","linear-gradient(135deg,#1aa6d6,#0b6f9e)"];
+const DEFAULT_NAMES=["Team Newton","Team Joule","Team Watt","Team Ohm","Team Volta","Team Kelvin"];
+
+/* ======================= Zustand ======================= */
+const KEY="ph_jeopardy_ph7-9_scf";
+let S=load()||fresh(4);
+function fresh(n){return{n,names:DEFAULT_NAMES.slice(),scores:[0,0,0,0,0,0],done:{},minus:false,started:false,
+  timer:30,turn:true,special:true,sound:true,joker:[],inst:[],order:[],oi:0}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(!s)return null;
+  const d=fresh(s.n||4);return Object.assign(d,s)}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+const fmt=n=>String(n).replace("-","−");
+
+/* ======================= Ton (Web Audio, ohne Dateien) ======================= */
+let AC=null;
+function tone(f,type="sine",dur=.2,delay=0,vol=.15){
+  if(!S.sound)return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();
+    o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur)}catch(e){}
+}
+const SND={
+  click:()=>tone(800,"sine",.05),
+  tick:()=>tone(1000,"sine",.05),
+  correct:()=>[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,"triangle",i<3?.15:.3,i*.12)),
+  wrong:()=>{tone(220,"sawtooth",.2);tone(185,"sawtooth",.35,.15)},
+  buzzer:()=>{tone(160,"square",.6,0,.2);tone(120,"square",.6,.05,.15)},
+  special:()=>[440,554.37,659.25,880].forEach((f,i)=>tone(f,"square",i<3?.12:.4,i*.1))
+};
+
+/* ======================= Menü ======================= */
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function setSpecials(){ // 3 Joker + 2 Sofort-Punkte, nur auf 300–500
+  const c=[];CATS.forEach((_,ci)=>{for(let vi=2;vi<5;vi++)c.push(ci+"-"+vi)});
+  const m=shuffle(c);S.joker=m.slice(0,3);S.inst=m.slice(3,5);
+}
+function newOrder(){S.order=shuffle([...Array(S.n).keys()]);S.oi=0}
+function turnTeam(){return S.turn&&S.order.length?S.order[S.oi]:null}
+
+function renderMenu(){
+  const cr=$("countRow");cr.innerHTML="";
+  for(let k=2;k<=6;k++){const b=document.createElement("button");b.textContent=k;
+    if(k===S.n)b.className="on";b.onclick=()=>{S.n=k;S.order=[];save();renderMenu()};cr.appendChild(b)}
+  const nl=$("nameList");nl.innerHTML="";
+  for(let i=0;i<S.n;i++){const inp=document.createElement("input");inp.value=S.names[i];
+    inp.style.background=COLORS[i];inp.setAttribute("autocapitalize","off");
+    inp.setAttribute("autocorrect","off");inp.spellcheck=false;
+    inp.oninput=()=>{S.names[i]=inp.value||DEFAULT_NAMES[i];save()};nl.appendChild(inp)}
+  const ts=$("timerSel");ts.querySelectorAll("button").forEach(b=>b.remove());
+  [[0,"aus"],[15,"15 s"],[30,"30 s"],[45,"45 s"],[60,"60 s"]].forEach(([v,l])=>{
+    const b=document.createElement("button");b.textContent=l;if(S.timer===v)b.className="on";
+    b.onclick=()=>{S.timer=v;save();renderMenu()};ts.appendChild(b)});
+  $("optMinus").checked=S.minus;$("optTurn").checked=S.turn;$("optSpecial").checked=S.special;$("optSound").checked=S.sound;
+  const any=S.started;
+  $("btnResume").classList.toggle("hidden",!any);
+  $("btnResult").classList.toggle("hidden",!any);
+  $("btnStart").textContent=any?"↻ Neues Spiel":"▶ Spiel starten";
+}
+$("optMinus").onchange=e=>{S.minus=e.target.checked;save()};
+$("optTurn").onchange=e=>{S.turn=e.target.checked;if(S.turn&&!S.order.length)newOrder();save()};
+$("optSpecial").onchange=e=>{S.special=e.target.checked;save()};
+$("optSound").onchange=e=>{S.sound=e.target.checked;save()};
+$("btnStart").onclick=()=>{
+  if(S.started&&!confirmNew())return;
+  S.scores=[0,0,0,0,0,0];S.done={};S.started=true;setSpecials();newOrder();save();SND.special();show("game");
+};
+function confirmNew(){ // ohne Browser-Dialog: zweimal tippen
+  const b=$("btnStart");
+  if(b.dataset.arm){delete b.dataset.arm;return true}
+  b.dataset.arm=1;b.textContent="Wirklich neu? Nochmal tippen";
+  setTimeout(()=>{delete b.dataset.arm;renderMenu()},3000);return false;
+}
+$("btnResume").onclick=()=>{if(S.order.length!==S.n)newOrder();show("game")};
+$("btnResult").onclick=()=>show("result");
+$("btnMenu").onclick=()=>show("menu");
+$("btnResBack").onclick=()=>show(S.started&&doneCount()<total()?"game":"menu");
+$("btnSound").onclick=()=>{S.sound=!S.sound;save();soundIcon();SND.click()};
+function soundIcon(){$("btnSound").textContent=S.sound?"🔊":"🔇"}
+$("btnFull").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
+$("btnSheet").onclick=openSheet;$("btnSheetClose").onclick=()=>$("sheet").classList.add("hidden");
+
+function show(w){
+  ["menu","game","result"].forEach(x=>$(x).classList.toggle("hidden",x!==w));
+  if(w==="menu")renderMenu();
+  if(w==="game"){if(S.turn&&S.order.length!==S.n)newOrder();renderTeams();renderBoard();soundIcon()}
+  if(w==="result")renderResult();
+}
+
+/* ======================= Brett ======================= */
+function renderTeams(){
+  const t=$("teams");t.innerHTML="";const tt=turnTeam();
+  for(let i=0;i<S.n;i++){
+    const d=document.createElement("div");d.className="team"+(i===tt?" turn":"");d.id="team"+i;d.style.background=COLORS[i];
+    d.innerHTML=(i===tt?`<span class="tag">🎯 am Zug</span>`:"")+`<div class="tn"></div><div class="pm"><button aria-label="minus">−</button><button aria-label="plus">+</button></div>
+      <div class="sc"><span>${fmt(S.scores[i])}</span><small>Pkt</small></div>`;
+    d.querySelector(".tn").textContent=S.names[i];
+    const [m,p]=d.querySelectorAll(".pm button");
+    m.onclick=()=>{SND.click();addScore(i,-100)};p.onclick=()=>{SND.click();addScore(i,100)};
+    t.appendChild(d);
+  }
+}
+function addScore(i,v){S.scores[i]+=v;save();renderTeams();const el=$("team"+i);if(el)el.classList.add("flash")}
+const total=()=>CATS.length*VALUES.length;
+const doneCount=()=>Object.keys(S.done).length;
+
+function renderBoard(){
+  const b=$("board");b.innerHTML="";b.style.setProperty("--cols",CATS.length);
+  CATS.forEach((c,ci)=>{
+    const h=document.createElement("div");h.className="cat";h.style.gridColumn=ci+1;h.style.gridRow=1;
+    h.innerHTML=`<span class="yr">${c.y}</span><h3>${c.t}</h3><p>${c.s}</p>`;b.appendChild(h);
+    VALUES.forEach((v,vi)=>{
+      const k=ci+"-"+vi,t=document.createElement("button");
+      t.className="tile";t.style.gridColumn=ci+1;t.style.gridRow=vi+2;t.dataset.k=k;
+      if(k in S.done){t.classList.add("done");
+        t.innerHTML=`<span class="who"></span>`;
+        t.querySelector(".who").textContent=(S.done[k]||[]).map(j=>S.names[j]).join(", ")||"–";}
+      else t.textContent=v;
+      t.onclick=()=>openQ(ci,vi);b.appendChild(t);
+    });
+  });
+}
+
+/* ======================= Timer ======================= */
+let T={raf:0,end:0,dur:0,lastSec:null};
+function timerReset(){cancelAnimationFrame(T.raf);T.raf=0;const w=$("timerWrap");
+  w.classList.remove("low","over");w.classList.toggle("hidden",!S.timer);
+  $("timerBar").style.width="100%";$("timerNum").textContent=S.timer?S.timer+" s":"";
+  $("btnTimer").classList.toggle("hidden",!S.timer);$("btnTimer").textContent="⏱️ Timer starten"}
+function timerStart(){
+  if(!S.timer)return;SND.click();timerReset();
+  T.dur=S.timer*1000;T.end=performance.now()+T.dur;T.lastSec=S.timer;
+  $("btnTimer").textContent="↻ Timer neu";
+  const step=now=>{
+    const left=Math.max(0,T.end-now),sec=Math.ceil(left/1000);
+    $("timerBar").style.width=(left/T.dur*100)+"%";
+    $("timerNum").textContent=sec+" s";
+    if(sec!==T.lastSec){T.lastSec=sec;if(sec<=5&&sec>0)SND.tick()}
+    $("timerWrap").classList.toggle("low",sec<=5);
+    if(left<=0){T.raf=0;$("timerWrap").classList.add("over");$("timerNum").textContent="Zeit!";SND.buzzer();return}
+    T.raf=requestAnimationFrame(step);
+  };
+  T.raf=requestAnimationFrame(step);
+}
+function timerStop(){cancelAnimationFrame(T.raf);T.raf=0}
+$("btnTimer").onclick=timerStart;
+
+/* ======================= Frage ======================= */
+let cur=null;
+function openQ(ci,vi){
+  const c=CATS[ci],[q,a]=c.q[vi],k=ci+"-"+vi;
+  const replay=k in S.done; // bereits gespielt: nur ansehen, Sonderfelder nicht erneut
+  const joker=S.special&&S.joker.includes(k), inst=S.special&&S.inst.includes(k);
+  const pts=VALUES[vi]*(joker?2:1);
+  cur={ci,vi,k,pts,inst,won:replay?(S.done[k]||[]).slice():[],lost:[],revealed:inst};
+  SND[(joker||inst)&&!replay?"special":"click"]();
+  $("qCat").textContent=c.t;$("qPts").textContent=pts;
+  const tt=turnTeam(),bd=$("badges");bd.innerHTML="";
+  if(tt!==null&&!replay){const s=document.createElement("span");s.className="badge b-turn";s.textContent="🎯 "+S.names[tt]+" ist dran";bd.appendChild(s)}
+  if(joker)bd.insertAdjacentHTML("beforeend",`<span class="badge b-joker">🔥 Joker-Frage: doppelte Punkte!</span>`);
+  if(inst)bd.insertAdjacentHTML("beforeend",`<span class="badge b-inst">🎁 Sofort-Punkte-Feld!</span>`);
+  $("qText").innerHTML=q;$("aBox").innerHTML=a;
+  $("qText").classList.toggle("hidden",inst);$("instText").classList.toggle("hidden",!inst);
+  $("aBox").classList.add("hidden");
+  $("award").classList.toggle("hidden",!inst);$("rowShow").classList.toggle("hidden",inst);
+  timerReset();if(inst)$("timerWrap").classList.add("hidden");
+  renderAward();math($("card"));
+  $("modal").classList.remove("hidden");
+}
+function reveal(){
+  timerStop();SND.correct();
+  cur.revealed=true;$("aBox").classList.remove("hidden");$("award").classList.remove("hidden");
+  $("rowShow").classList.add("hidden");
+}
+function renderAward(){
+  const g=$("awGrid");g.innerHTML="";const v=cur.pts;
+  $("award").querySelector(".lbl").textContent=cur.inst?"Welches Team bekommt die Punkte?":"Wer hat richtig geantwortet?";
+  for(let i=0;i<S.n;i++){
+    const w=document.createElement("div");w.className="aw"+(cur.won.includes(i)?" got":"");
+    const showMinus=S.minus&&!cur.inst;
+    w.innerHTML=`<button class="plus"></button>`+(showMinus?`<button class="minus">−${v}</button>`:"");
+    const p=w.querySelector(".plus");p.style.background=COLORS[i];
+    p.textContent=(cur.won.includes(i)?"✓ ":"")+S.names[i]+"  +"+v;
+    p.onclick=()=>toggleWin(i);
+    if(showMinus){const m=w.querySelector(".minus");
+      if(cur.lost.includes(i))m.style.background="#b3122f";
+      m.onclick=()=>toggleLose(i)}
+    g.appendChild(w);
+  }
+}
+function toggleWin(i){const v=cur.pts;
+  if(cur.won.includes(i)){cur.won=cur.won.filter(x=>x!==i);addScore(i,-v)}
+  else{cur.won.push(i);addScore(i,v);SND.correct()}renderAward()}
+function toggleLose(i){const v=cur.pts;
+  if(cur.lost.includes(i)){cur.lost=cur.lost.filter(x=>x!==i);addScore(i,v)}
+  else{cur.lost.push(i);addScore(i,-v);SND.wrong()}renderAward()}
+function closeQ(mark){
+  timerStop();
+  const first=mark&&!(cur.k in S.done);
+  if(mark){S.done[cur.k]=cur.won.slice();
+    if(first&&S.turn&&S.order.length){S.oi++;if(S.oi>=S.order.length)newOrder()}
+    save()}
+  $("modal").classList.add("hidden");cur=null;renderBoard();renderTeams();
+  if(first&&doneCount()>=total())setTimeout(()=>show("result"),400);
+}
+$("btnShow").onclick=reveal;
+$("btnBack1").onclick=()=>closeQ(false);
+$("btnDone").onclick=()=>closeQ(true);
+
+function math(el){
+  if(window.renderMathInElement){
+    try{renderMathInElement(el,{delimiters:[{left:"$",right:"$",display:false}],throwOnError:false})}catch(e){}
+  }
+}
+
+/* ======================= Spickzettel ======================= */
+function openSheet(){
+  const b=$("sheetBody");b.innerHTML="";
+  CATS.forEach((c,ci)=>{
+    const d=document.createElement("div");d.className="sc";
+    d.innerHTML=`<h3>${c.t} <small style="color:var(--muted);font-weight:400">(${c.y})</small></h3>`+
+      c.q.map(([q,a],vi)=>{const k=ci+"-"+vi;
+        const sp=S.special?(S.joker.includes(k)?" 🔥":S.inst.includes(k)?" 🎁":""):"";
+        return `<div class="row"><b class="p">${VALUES[vi]}${sp}</b> · ${q}<br><span class="an">→ ${a}</span></div>`}).join("");
+    b.appendChild(d)});
+  math(b);$("sheet").classList.remove("hidden");
+}
+
+/* ======================= Auswertung ======================= */
+function renderResult(){
+  const r=$("ranking");r.innerHTML="";
+  const order=[...Array(S.n).keys()].sort((a,b)=>S.scores[b]-S.scores[a]);
+  const medal=["🥇","🥈","🥉"];
+  let place=0,prev=null;
+  order.forEach((i,k)=>{if(S.scores[i]!==prev){place=k;prev=S.scores[i]}
+    const d=document.createElement("div");d.className="rank";d.style.background=COLORS[i];
+    d.innerHTML=`<span class="pl">${medal[place]||(place+1)+"."}</span><span class="nm"></span><span class="pt">${fmt(S.scores[i])} Pkt</span>`;
+    d.querySelector(".nm").textContent=S.names[i];r.appendChild(d)});
+  SND.correct();
+  if(window.confetti){const end=Date.now()+1500;(function f(){
+    confetti({particleCount:6,angle:60,spread:60,origin:{x:0}});
+    confetti({particleCount:6,angle:120,spread:60,origin:{x:1}});
+    if(Date.now()<end)requestAnimationFrame(f)})()}
+}
+
+/* ======================= Lehrer-Shortcut ======================= */
+// Strg/Cmd + Umschalt + Enter: nächste offene Frage öffnen bzw. Antwort zeigen bzw. Frage schließen
+document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&e.shiftKey&&(e.ctrlKey||e.metaKey)){
+    e.preventDefault();e.stopPropagation();
+    if(!$("menu").classList.contains("hidden")){$("btnResume").classList.contains("hidden")?$("btnStart").click():$("btnResume").click();return}
+    if(cur){cur.revealed?closeQ(true):reveal();return}
+    if(!$("game").classList.contains("hidden")){
+      for(let vi=0;vi<VALUES.length;vi++)for(let ci=0;ci<CATS.length;ci++)
+        if(!((ci+"-"+vi) in S.done)){openQ(ci,vi);return}
+    }
+  }
+},true);
+
+show("menu");
+</script>
+</body>
+</html>
