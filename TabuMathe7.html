@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mathe-Tabu · 7. Klasse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script src="peerjs.local.js"></script>
+<script src="qrcode.local.js"></script>
+<style>
+:root{--bg1:#0a0f2e;--bg2:#141b4d;--gold:#f5c542;--gold2:#ffdd6e;--muted:#b9c3ee;--text:#eef2ff;--tile1:#2350d8;--tile2:#1a3aa8;
+--E:#0047AB;--P:#D35400;--Z:#1E8449;--red:#e03a3a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Nunito",system-ui,sans-serif;color:var(--text);background:radial-gradient(ellipse at top,var(--bg2),var(--bg1) 70%);min-height:100vh;-webkit-user-select:none;user-select:none}
+h1,h2,h3,.fred{font-family:"Fredoka","Nunito",sans-serif;font-weight:600}
+button{font-family:inherit;font-weight:700;font-size:17px;min-height:48px;padding:8px 18px;border-radius:14px;border:0;cursor:pointer;color:#fff;background:var(--tile1);box-shadow:0 3px 0 rgba(0,0,0,.35);touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+button:disabled{opacity:.35;cursor:default;transform:none}
+button.gold{background:linear-gradient(var(--gold2),var(--gold));color:#3a2800}
+button.ghost{background:rgba(255,255,255,.1)}
+button.ok{background:#1e9e55}button.bad{background:var(--red)}button.skip{background:#6b7280}
+input,select{font-family:inherit;font-size:17px;min-height:44px;border-radius:10px;border:1px solid #3b4a9a;background:#0d1440;color:var(--text);padding:6px 10px}
+.hidden{display:none!important}
+.wrap{max-width:1250px;margin:0 auto;padding:18px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top h1{margin:0;font-size:30px}.top h1 span{color:var(--gold)}
+.panel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px}
+.muted{color:var(--muted)}
+/* Setup */
+.setup{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+.teamrow{display:flex;gap:8px;align-items:center;margin:6px 0}
+.teamrow .dot{width:18px;height:18px;border-radius:50%;flex:none}
+.teamrow input{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.08);min-height:44px;cursor:pointer}
+.chip input{width:22px;height:22px;min-height:0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{background:rgba(255,255,255,.1)}.seg button.on{background:var(--gold);color:#3a2800}
+.hint{background:rgba(245,197,66,.12);border:1px solid rgba(245,197,66,.4);border-radius:12px;padding:10px 12px;font-size:15px}
+/* Steuerung */
+.game{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-top:14px}
+.card{background:#fff;color:#111;border-radius:22px;overflow:hidden;min-height:430px;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.4);position:relative}
+.card .head{color:#fff;text-align:center;padding:12px 8px 8px}
+.card .head .mode{font-family:"Fredoka","Nunito",sans-serif;font-size:26px;letter-spacing:.06em}
+.card .head .area{font-size:15px;opacity:.9}
+.card .term{font-family:"Fredoka","Nunito",sans-serif;font-weight:700;font-size:44px;text-align:center;padding:26px 16px 10px;line-height:1.1}
+.card .lab{text-align:center;font-style:italic;color:#666;font-size:16px;margin-top:8px}
+.card .tabu{text-align:center;color:#C0392B;font-weight:800;font-size:30px;line-height:1.45}
+.card .tip{text-align:center;font-weight:800;font-size:24px;padding:0 20px}
+.card .rule{text-align:center;font-style:italic;font-size:16px;margin-top:14px;padding:0 16px}
+.card .cover{position:absolute;inset:0;background:repeating-linear-gradient(45deg,#1a3aa8,#1a3aa8 18px,#2350d8 18px,#2350d8 36px);display:flex;align-items:center;justify-content:center;color:#fff;font-family:"Fredoka","Nunito",sans-serif;font-size:28px;text-align:center;padding:20px}
+.ctrl{display:flex;flex-direction:column;gap:12px}
+.bigbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bigbtns button{min-height:70px;font-size:20px}
+.bigbtns .wide{grid-column:1/-1}
+.timer{font-family:"Fredoka","Nunito",sans-serif;font-size:54px;text-align:center;line-height:1}
+.timer.low{color:#ff6b6b}
+.scores{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.sc{border-radius:14px;padding:10px;text-align:center;border:3px solid transparent}
+.sc.active{border-color:var(--gold);box-shadow:0 0 18px rgba(245,197,66,.6)}
+.sc .n{font-weight:800;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc .p{font-family:"Fredoka","Nunito",sans-serif;font-size:34px}
+.sc .pm{display:flex;gap:6px;justify-content:center}
+.sc .pm button{min-height:44px;width:48px;padding:0;background:rgba(0,0,0,.25)}
+.small{font-size:14px}
+/* Beamer */
+#beamer{height:100vh;display:flex;flex-direction:column;padding:2.2vh 2.5vw;gap:2vh}
+#beamer .btop{display:flex;justify-content:space-between;align-items:center}
+#beamer .btop h1{margin:0;font-size:4.2vh}#beamer .btop h1 span{color:var(--gold)}
+.bteams{display:grid;gap:1.6vw}
+.bt{border-radius:2.2vh;padding:2vh 1vw;text-align:center;position:relative;transition:transform .3s,box-shadow .3s;border:.5vh solid transparent}
+.bt .n{font-family:"Fredoka","Nunito",sans-serif;font-size:3.6vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt .p{font-family:"Fredoka","Nunito",sans-serif;font-weight:700;font-size:9vh;line-height:1}
+.bt.active{border-color:var(--gold);transform:scale(1.04);box-shadow:0 0 4vh rgba(245,197,66,.65)}
+.bt .badge{position:absolute;top:-2.2vh;left:50%;transform:translateX(-50%);background:var(--gold);color:#3a2800;font-weight:800;font-size:2.2vh;padding:.4vh 1.2vw;border-radius:99px;white-space:nowrap}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;border-radius:3vh;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);position:relative;overflow:hidden}
+.ring{width:34vh;height:34vh;position:relative;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"Fredoka","Nunito",sans-serif;font-weight:700;font-size:11vh}
+.ring.low .t{color:#ff6b6b}
+.status{text-align:center;max-width:58vw}
+.status .big{font-family:"Fredoka","Nunito",sans-serif;font-weight:700;font-size:7.5vh;line-height:1.1}
+.status .sub{font-size:3.4vh;color:var(--muted);margin-top:1.5vh}
+.modechip{display:inline-flex;align-items:center;gap:1vw;font-family:"Fredoka","Nunito",sans-serif;font-size:4.5vh;padding:1vh 2.4vw;border-radius:99px;margin-bottom:2.5vh}
+.dots{display:flex;gap:1vw;justify-content:center;margin-top:2.5vh}
+.dots span{width:2.4vh;height:2.4vh;border-radius:50%;background:rgba(255,255,255,.25);animation:pulse 1.2s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes pulse{0%,100%{transform:scale(.7);opacity:.4}50%{transform:scale(1.15);opacity:1}}
+.flash{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"Fredoka","Nunito",sans-serif;font-weight:700;font-size:12vh;text-align:center;pointer-events:none;opacity:0}
+.flash.go{animation:flash 1.8s ease-out}
+@keyframes flash{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.05)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+.podium{display:flex;flex-direction:column;gap:1.6vh;width:min(70vw,900px)}
+.podium .row{display:flex;justify-content:space-between;align-items:center;font-family:"Fredoka","Nunito",sans-serif;font-size:5vh;padding:1.2vh 2vw;border-radius:2vh}
+.pbar{display:flex;gap:1vw;justify-content:center;flex-wrap:wrap}
+.pbar button{min-height:7.5vh;font-size:2.6vh;padding:0 2vw}
+.fsbtn{position:fixed;right:12px;bottom:12px;opacity:.5}
+@media (hover:hover){button:hover{filter:brightness(1.1)}.fsbtn:hover{opacity:1}}
+@media (max-width:860px){.setup,.game{grid-template-columns:1fr}.card .term{font-size:36px}}
+/* Spielbrett (Activity-Modus) */
+.board{display:grid;gap:.7vh;font-size:1.9vh}
+.board .cell{position:relative;height:var(--ch);border-radius:1.3vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800;line-height:1.05;border:.35vh solid rgba(255,255,255,.18);box-shadow:inset 0 -.5vh 0 rgba(0,0,0,.25)}
+.board .cell .ic{font-size:1.45em}
+.board .cell .nr{position:absolute;top:.2em;left:.4em;font-size:.75em;opacity:.75}
+.board .cell.start{background:#475569}
+.board .cell.goal{background:linear-gradient(135deg,#ffdd6e,#f5c542);color:#3a2800}
+.board .cell.here{border-color:var(--gold);box-shadow:0 0 2vh rgba(245,197,66,.85),inset 0 -.5vh 0 rgba(0,0,0,.25);z-index:2}
+.board .tokens{position:absolute;bottom:-.7em;left:0;right:0;display:flex;justify-content:center;gap:.15em;z-index:3}
+.board .tok{width:1.25em;height:1.25em;border-radius:50%;border:.18em solid #fff;box-shadow:0 .15em .4em rgba(0,0,0,.6)}
+.board .tok.act{transform:scale(1.3)}
+.board.compact{font-size:11px;gap:5px}
+.board.compact .cell{border-radius:8px;border-width:2px}
+#beamer.boardmode .bt{padding:1.2vh 1vw}
+#beamer.boardmode .bt .p{font-size:6vh}
+#beamer.boardmode .ring{width:25vh;height:25vh}
+#beamer.boardmode .ring .t{font-size:8vh}
+#beamer.boardmode .status .big{font-size:5.6vh}
+#beamer.boardmode .modechip{font-size:3.6vh;margin-bottom:1.5vh}
+.bt .goalof{font-size:3vh;opacity:.8}
+/* Handy-Kopplung */
+.modalbg{position:fixed;inset:0;background:rgba(4,7,26,.85);display:flex;align-items:center;justify-content:center;z-index:30;padding:20px}
+.modalcard{background:#0d1440;border:2px solid var(--gold);border-radius:20px;padding:24px;max-width:360px;width:100%;text-align:center}
+.modalcard h3{margin:0 0 8px}
+.qrbox{background:#fff;border-radius:14px;padding:10px;display:inline-flex;align-items:center;justify-content:center;min-height:150px;min-width:150px;margin:14px 0}
+.codetxt{font-family:"Fredoka","Nunito",sans-serif;font-size:30px;letter-spacing:.1em;color:var(--gold2)}
+.pairdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#6b7280;margin-right:6px}
+.pairdot.on{background:#36d27a}
+#joinScreen{max-width:420px;margin:40px auto;padding:16px;text-align:center}
+#joinScreen input{width:100%;text-align:center;font-size:28px;letter-spacing:.15em;text-transform:uppercase}
+</style>
+</head>
+<body>
+<a href="index.html" id="backToMenu" style="position:fixed;top:12px;left:12px;z-index:9999;background:rgba(15,23,42,0.85);color:#fff;padding:8px 14px;border-radius:999px;font-family:sans-serif;font-size:14px;text-decoration:none;border:1px solid rgba(255,255,255,0.25);box-shadow:0 2px 8px rgba(0,0,0,0.3);">← Menü</a><style>.has-back .top h1,.has-back .btop h1{padding-left:96px}</style><script>if(location.hash==="#beamer"){document.getElementById("backToMenu").style.display="none";}else{document.body.classList.add("has-back");}</script>
+
+
+<!-- ============ STEUERUNG ============ -->
+<div id="control" class="wrap hidden">
+  <div class="top">
+    <h1>Mathe-<span>Tabu</span> <span class="muted small" style="color:var(--muted)">Steuerung</span></h1>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="gold" id="openBeamer">📽️ Beamer-Fenster öffnen</button>
+      <button class="ghost" id="btnPairPhone"><span class="pairdot" id="pairDot"></span>📱 Handy koppeln</button>
+      <button class="ghost hidden" id="btnNew">Neues Spiel</button>
+    </div>
+  </div>
+
+  <div id="setup" class="setup">
+    <div class="panel">
+      <h3 style="margin-top:0">Teams</h3>
+      <div class="seg" id="teamCount"></div>
+      <div id="teamNames" style="margin-top:8px"></div>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">Karten</h3>
+      <div class="seg" id="printSeg"></div>
+      <h3>Spielmodus</h3>
+      <div class="seg" id="gameSeg"></div>
+      <div id="goalWrap"><h3>Ziel (Felder)</h3><div class="seg" id="goalSeg"></div></div>
+      <h3>Zeit pro Runde</h3>
+      <div class="seg" id="timeSeg"></div>
+      <div id="deckOpts"><h3>Kartenarten</h3>
+      <div class="chips" id="modeChips"></div>
+      <h3>Themen</h3>
+      <div class="chips" id="areaChips"></div></div>
+      <p class="muted small" id="deckInfo"></p>
+    </div>
+    <div class="hint hidden" id="hint1" style="grid-column:1/-1">💡 iPad oder gespiegelter Bildschirm: Der Beamer zeigt nur Teams, Punkte und Timer. Die Karten kommen aufs Handy:<br><b>1.</b> Oben auf <b>„📱 Handy koppeln"</b> tippen und den QR-Code mit dem Handy scannen (der Punkt wird grün). <b>2.</b> „Spiel starten“ und dann „▶ Runde starten“ – die Karte erscheint jetzt auf dem Handy. <b>3.</b> Am iPad nur noch <b>„✓ Erraten“</b>, <b>„✗ Tabu“</b> oder <b>„↷ Überspringen“</b> antippen, dann kommt auf dem Handy sofort die nächste Karte.</div>
+    <div class="hint" id="hint2" style="grid-column:1/-1">💡 Laptop am Beamer: <b>Windows + P → „Erweitern"</b>. Beamer-Fenster öffnen, auf den Beamer ziehen und dort „Vollbild" antippen. Dieses Fenster mit der Karte bleibt auf dem Laptop.</div>
+    <div style="grid-column:1/-1;text-align:center"><button class="gold" id="btnStart" style="min-height:64px;font-size:22px;padding:10px 40px">Spiel starten</button></div>
+  </div>
+
+  <div id="game" class="game hidden">
+    <div>
+      <div class="card" id="card"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;justify-content:center">
+        <button class="ghost" id="btnCover">🙈 Karte verdecken</button>
+      </div>
+    </div>
+    <div class="ctrl">
+      <div class="panel" style="text-align:center">
+        <div class="muted" id="activeLbl"></div>
+        <div class="timer" id="cTimer">1:00</div>
+        <div class="muted small" id="roundInfo"></div>
+      </div>
+      <div class="bigbtns" id="btnsReady">
+        <button class="gold wide" id="btnRound">▶ Runde starten</button>
+        <button class="ghost" id="btnPrevTeam">◀ Team zurück</button>
+        <button class="ghost" id="btnNextTeam">Team weiter ▶</button>
+      </div>
+      <div class="bigbtns hidden" id="btnsPlay">
+        <button class="ok" id="btnRight">✓ Erraten</button>
+        <button class="bad" id="btnTabu">✗ Tabu!</button>
+        <button class="skip" id="btnSkip">↷ Überspringen</button>
+        <button class="ghost" id="btnPause">⏸ Pause</button>
+        <button class="ghost wide small" id="btnStop">Runde beenden</button>
+      </div>
+      <div class="panel">
+        <div class="scores" id="cScores"></div>
+        <div id="cBoard" style="margin-top:14px"></div>
+      </div>
+      <div style="text-align:right"><button class="ghost" id="btnEnd">🏆 Spiel beenden</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Handy koppeln (Modal am iPad) ============ -->
+<div id="pairModal" class="modalbg hidden">
+  <div class="modalcard">
+    <h3>📱 Handy koppeln</h3>
+    <p class="muted small">Mit dem Handy scannen (oder den Code eingeben) – zeigt dann automatisch die Karte, die gerade am iPad dran ist.</p>
+    <div class="qrbox" id="pairQr"></div>
+    <div class="codetxt" id="pairCodeText">----</div>
+    <p class="muted small" id="pairStatusText">⚪ Noch kein Handy verbunden</p>
+    <button class="ghost" id="btnPairClose" style="margin-top:10px">Schließen</button>
+  </div>
+</div>
+
+<!-- ============ NUR KARTEN (Handy) ============ -->
+<div id="cardsOnly" class="hidden" style="padding:12px;max-width:560px;margin:0 auto">
+  <div class="card" id="coCard"></div>
+  <div style="display:flex;gap:8px;margin-top:12px" id="coBtnRow">
+    <button class="ghost" id="coBack" style="flex:1">◀ Menü</button>
+    <button class="gold" id="coNext" style="flex:2;min-height:64px;font-size:22px">Nächste Karte ▶</button>
+  </div>
+  <p class="muted small" id="coStatus" style="text-align:center">Punkte und Timer laufen auf dem iPad am Beamer.</p>
+</div>
+
+<!-- ============ Beitritt per Link/QR (Handy) ============ -->
+<div id="joinScreen" class="hidden">
+  <h2>Mathe-<span style="color:var(--gold)">Tabu</span></h2>
+  <p class="muted">Code vom iPad eingeben, um die Karten synchron zu sehen.</p>
+  <input id="joinCodeInput" maxlength="4" placeholder="CODE" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <button class="gold" id="btnJoinCode" style="margin-top:12px;width:100%;min-height:58px;font-size:20px">Verbinden</button>
+  <p class="muted small" id="joinStatus" style="margin-top:10px"></p>
+</div>
+
+<!-- ============ BEAMER ============ -->
+<div id="beamer" class="hidden">
+  <div class="btop"><h1>Mathe-<span>Tabu</span></h1><div class="muted" style="font-size:2.6vh" id="bInfo"></div></div>
+  <div class="bteams" id="bTeams"></div>
+  <div id="bBoard" class="hidden"></div>
+  <div class="stage" id="bStage"></div>
+  <div class="pbar hidden" id="pbar"></div>
+  <button class="ghost fsbtn" id="fsBtn">⛶ Vollbild</button>
+</div>
+
+<script>
+const CARDS = [
+ {m:"E",b:"Terme",t:"Term",w:["Rechenausdruck", "Variable", "Zahl"]},
+ {m:"E",b:"Terme",t:"Variable",w:["Buchstabe", "x", "Platzhalter"]},
+ {m:"E",b:"Terme",t:"Termwert",w:["einsetzen", "Ergebnis", "Zahl"]},
+ {m:"E",b:"Terme",t:"Wertetabelle",w:["Tabelle", "x", "einsetzen"]},
+ {m:"E",b:"Terme",t:"Rechenbaum",w:["Baum", "Äste", "rechnen"]},
+ {m:"E",d:2,b:"Terme",t:"Gliederungsbaum",w:["Baum", "Term", "Struktur"]},
+ {m:"E",b:"Terme",t:"Summe",w:["plus", "Summand", "addieren"]},
+ {m:"E",b:"Terme",t:"Differenz",w:["minus", "abziehen", "Subtraktion"]},
+ {m:"E",b:"Terme",t:"Produkt",w:["mal", "Faktor", "multiplizieren"]},
+ {m:"E",b:"Terme",t:"Quotient",w:["geteilt", "Bruch", "Division"]},
+ {m:"E",d:2,b:"Terme",t:"Termart",w:["Summe", "Produkt", "letzte Rechnung"]},
+ {m:"E",b:"Terme",t:"Koordinatensystem",w:["x-Achse", "y-Achse", "Punkt"]},
+ {m:"E",b:"Terme",t:"Quader",w:["Kiste", "Kanten", "Volumen"]},
+ {m:"E",b:"Terme",t:"Tarif",w:["Handy", "Preis", "Grundgebühr"]},
+ {m:"E",b:"Terme",t:"Muster",w:["Figur", "wiederholen", "Streichhölzer"]},
+ {m:"E",b:"Terme",t:"Einsetzen",w:["Zahl", "Variable", "statt"]},
+ {m:"E",d:2,b:"Termumformungen",t:"Kommutativgesetz",w:["vertauschen", "Reihenfolge", "gleich"]},
+ {m:"E",d:2,b:"Termumformungen",t:"Assoziativgesetz",w:["Klammer", "verschieben", "Reihenfolge"]},
+ {m:"E",d:2,b:"Termumformungen",t:"Distributivgesetz",w:["ausmultiplizieren", "Klammer", "verteilen"]},
+ {m:"E",d:2,b:"Termumformungen",t:"Gleichwertige Terme",w:["gleich", "Ergebnis", "äquivalent"]},
+ {m:"E",b:"Termumformungen",t:"Potenz",w:["hoch", "Exponent", "Basis"]},
+ {m:"E",d:2,b:"Termumformungen",t:"Exponent",w:["hoch", "oben", "Hochzahl"]},
+ {m:"E",d:2,b:"Termumformungen",t:"Basis",w:["unten", "Potenz", "Grundzahl"]},
+ {m:"E",d:2,b:"Termumformungen",t:"Potenzgesetz",w:["hoch", "gleiche Basis", "addieren"]},
+ {m:"E",b:"Termumformungen",t:"Vorzeichen",w:["plus", "minus", "vorne"]},
+ {m:"E",d:2,b:"Termumformungen",t:"Gleichartige Glieder",w:["zusammenfassen", "gleich", "Variable"]},
+ {m:"E",d:2,b:"Termumformungen",t:"Klammerregel",w:["Klammer", "minus", "Vorzeichen"]},
+ {m:"E",b:"Termumformungen",t:"Ausmultiplizieren",w:["Klammer", "mal", "auflösen"]},
+ {m:"E",d:2,b:"Termumformungen",t:"Faktorisieren",w:["ausklammern", "Produkt", "gemeinsam"]},
+ {m:"E",b:"Termumformungen",t:"Ausklammern",w:["Klammer", "gemeinsam", "Faktor"]},
+ {m:"E",d:2,b:"Termumformungen",t:"Binomische Formel",w:["Quadrat", "Klammer", "plus"]},
+ {m:"E",d:2,b:"Termumformungen",t:"Koeffizient",w:["Zahl", "vor", "Variable"]},
+ {m:"E",b:"Symmetrie & Vierecke",t:"Achsensymmetrie",w:["Spiegel", "Achse", "klappen"]},
+ {m:"E",b:"Symmetrie & Vierecke",t:"Punktsymmetrie",w:["drehen", "180°", "Zentrum"]},
+ {m:"E",b:"Symmetrie & Vierecke",t:"Symmetrieachse",w:["Spiegel", "Linie", "falten"]},
+ {m:"E",d:2,b:"Symmetrie & Vierecke",t:"Symmetriezentrum",w:["Punkt", "drehen", "Mitte"]},
+ {m:"E",d:2,b:"Symmetrie & Vierecke",t:"Spiegelpunkt",w:["gegenüber", "Achse", "Abstand"]},
+ {m:"E",d:2,b:"Symmetrie & Vierecke",t:"Haus der Vierecke",w:["Quadrat", "Raute", "Trapez"]},
+ {m:"E",b:"Symmetrie & Vierecke",t:"Raute",w:["Viereck", "gleich lang", "Seiten"]},
+ {m:"E",d:2,b:"Symmetrie & Vierecke",t:"Drachenviereck",w:["Drachen", "Viereck", "Diagonale"]},
+ {m:"E",b:"Symmetrie & Vierecke",t:"Parallelogramm",w:["parallel", "Viereck", "gegenüber"]},
+ {m:"E",d:2,b:"Symmetrie & Vierecke",t:"Gleichschenkliges Trapez",w:["parallel", "Schenkel", "gleich"]},
+ {m:"E",b:"Symmetrie & Vierecke",t:"Rechteck",w:["rechter Winkel", "Viereck", "Seiten"]},
+ {m:"E",d:2,b:"Konstruktionen",t:"Mittelsenkrechte",w:["Mitte", "senkrecht", "Strecke"]},
+ {m:"E",b:"Konstruktionen",t:"Winkelhalbierende",w:["Winkel", "halbieren", "Hälfte"]},
+ {m:"E",b:"Konstruktionen",t:"Lot",w:["senkrecht", "Gerade", "fällen"]},
+ {m:"E",b:"Konstruktionen",t:"Zirkel",w:["Kreis", "Spitze", "Radius"]},
+ {m:"E",b:"Konstruktionen",t:"Geodreieck",w:["Lineal", "Winkel", "messen"]},
+ {m:"E",d:2,b:"Konstruktionen",t:"Gestreckter Winkel",w:["180°", "gerade", "Winkel"]},
+ {m:"E",d:2,b:"Konstruktionen",t:"Konstruktionsbeschreibung",w:["Schritte", "aufschreiben", "konstruieren"]},
+ {m:"E",d:2,b:"Konstruktionen",t:"Ortslinie",w:["Punkte", "Abstand", "Linie"]},
+ {m:"E",b:"Konstruktionen",t:"Abstand",w:["Entfernung", "kürzeste", "Lot"]},
+ {m:"E",b:"Konstruktionen",t:"Kreisbogen",w:["Zirkel", "Kreis", "Teil"]},
+ {m:"E",d:2,b:"Konstruktionen",t:"Konstruktionstagebuch",w:["Tagebuch", "Konstruktion", "Wochenplan"]},
+ {m:"P",d:2,b:"Terme",t:"Variable",w:["sich immer wieder umziehen, eine andere Maske aufsetzen und jedes Mal eine andere Rolle spielen"]},
+ {m:"P",d:2,b:"Terme",t:"Einsetzen",w:["etwas aus einer Lücke herausnehmen und einen anderen Gegenstand genau passend hineinstecken"]},
+ {m:"P",d:2,b:"Termumformungen",t:"Kommutativgesetz",w:["zwei Gegenstände in den Händen halten, die Hände überkreuzen und tauschen, dann zufrieden nicken: alles gleich"]},
+ {m:"P",d:2,b:"Termumformungen",t:"Ausklammern",w:["aus mehreren Taschen jeweils denselben Gegenstand herausnehmen und ihn vor die Taschen legen"]},
+ {m:"P",d:2,b:"Termumformungen",t:"Ausmultiplizieren",w:["einen Gegenstand nehmen und nacheinander an mehrere Personen verteilen"]},
+ {m:"P",b:"Symmetrie & Vierecke",t:"Achsensymmetrie",w:["vor einem unsichtbaren Spiegel stehen und jede Bewegung spiegelverkehrt nachmachen"]},
+ {m:"P",d:2,b:"Symmetrie & Vierecke",t:"Punktsymmetrie",w:["einen Gegenstand um eine halbe Drehung umdrehen und dann staunen, dass er genauso aussieht"]},
+ {m:"P",b:"Konstruktionen",t:"Zirkel",w:["zwei Finger spreizen, einen festhalten und mit dem anderen einen Kreis auf den Tisch ziehen"]},
+ {m:"P",d:2,b:"Konstruktionen",t:"Lot fällen",w:["einen unsichtbaren Faden mit Gewicht senkrecht nach unten fallen lassen und mit den Augen verfolgen"]},
+ {m:"P",d:2,b:"Konstruktionen",t:"Winkelhalbierende",w:["mit beiden Armen einen Winkel bilden und mit dem Kopf genau in die Mitte zeigen"]},
+ {m:"Z",d:2,b:"Terme",t:"Rechenbaum",w:[]},
+ {m:"Z",b:"Terme",t:"Quader",w:[]},
+ {m:"Z",d:2,b:"Terme",t:"Muster aus Streichhölzern",w:[]},
+ {m:"Z",b:"Terme",t:"Koordinatensystem mit Punkten",w:[]},
+ {m:"Z",d:2,b:"Termumformungen",t:"Waage im Gleichgewicht",w:[]},
+ {m:"Z",b:"Symmetrie & Vierecke",t:"Achsensymmetrische Figur mit Achse",w:[]},
+ {m:"Z",b:"Symmetrie & Vierecke",t:"Schmetterling",w:[]},
+ {m:"Z",d:2,b:"Symmetrie & Vierecke",t:"Punktsymmetrische Figur",w:[]},
+ {m:"Z",d:2,b:"Symmetrie & Vierecke",t:"Drachenviereck",w:[]},
+ {m:"Z",d:2,b:"Symmetrie & Vierecke",t:"Haus der Vierecke",w:[]},
+ {m:"Z",d:2,b:"Konstruktionen",t:"Mittelsenkrechte einer Strecke",w:[]},
+ {m:"Z",d:2,b:"Konstruktionen",t:"Winkelhalbierende",w:[]},
+ {m:"Z",b:"Konstruktionen",t:"Zirkel",w:[]},
+ {m:"Z",b:"Konstruktionen",t:"Geodreieck",w:[]},
+ {m:"E",b:"Weihnachten",t:"Adventskalender",w:["Türchen","Tag","öffnen"]},
+ {m:"E",b:"Weihnachten",t:"Plätzchen",w:["backen","Teig","Ofen"]},
+ {m:"E",b:"Weihnachten",t:"Wunschzettel",w:["schreiben","Geschenke","Liste"]},
+ {m:"E",b:"Weihnachten",t:"Schneemann",w:["Schnee","Karotte","bauen"]},
+ {m:"E",b:"Weihnachten",t:"Lichterkette",w:["Lampen","Baum","Strom"]},
+ {m:"E",b:"Weihnachten",t:"Adventskranz",w:["vier","Kerzen","Sonntag"]},
+ {m:"P",b:"Weihnachten",t:"Schlittschuhlaufen",w:["auf dem Eis gleiten, eine Pirouette drehen, fast hinfallen"]},
+ {m:"P",b:"Weihnachten",t:"Plätzchen backen",w:["Teig ausrollen, Formen ausstechen, das Blech in den Ofen schieben"]},
+ {m:"P",b:"Weihnachten",t:"Geschenk auspacken",w:["eine Schleife lösen, das Papier aufreißen, sich freuen"]},
+ {m:"P",b:"Weihnachten",t:"Weihnachtsbaum schmücken",w:["Kugeln in den Baum hängen, oben den Stern draufsetzen"]},
+ {m:"P",b:"Weihnachten",t:"Schneeballschlacht",w:["Schnee zu einer Kugel formen, werfen, sich ducken"]},
+ {m:"P",b:"Weihnachten",t:"Schlittenfahren",w:["den Schlitten den Berg hochziehen, sich draufsetzen, losrodeln"]},
+ {m:"Z",b:"Weihnachten",t:"Adventskranz mit vier Kerzen",w:[]},
+ {m:"Z",b:"Weihnachten",t:"Schneemann",w:[]},
+ {m:"Z",b:"Weihnachten",t:"Weihnachtsbaum mit Lichterkette",w:[]},
+ {m:"Z",d:2,b:"Weihnachten",t:"Rentier zieht einen Schlitten",w:[]},
+ {m:"Z",d:2,b:"Weihnachten",t:"Lebkuchenhaus",w:[]},
+ {m:"Z",b:"Weihnachten",t:"Geschenk mit Schleife",w:[]},
+ {m:"Z",b:"Weihnachten",t:"brennende Kerze",w:[]}
+];
+const MODES = {E:{name:'Erklären',icon:'🗣️',col:'#0047AB',pts:1},P:{name:'Pantomime',icon:'🎭',col:'#D35400',pts:2},Z:{name:'Zeichnen',icon:'✏️',col:'#1E8449',pts:2}};
+const AREAS = ['Terme','Termumformungen','Symmetrie & Vierecke','Konstruktionen','Weihnachten'];
+const COLORS = ['#2350d8','#e0336a','#f08a1c','#1e9e55','#8b5cf6','#0ea5e9'];
+const DEF_NAMES = ['Team Blau','Team Pink','Team Orange','Team Grün','Team Lila','Team Türkis'];
+const KEY = 'mathe7-tabu-wi';
+const IS_BEAMER = location.hash === '#beamer';
+const IS_KARTEN = location.hash === '#karten';
+let bc = null; try { bc = new BroadcastChannel(KEY); } catch(e) {}
+
+function fmt(ms){ const s = Math.max(0, Math.ceil(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function esc(t){ return String(t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function remaining(st){ return st.endsAt ? st.endsAt - Date.now() : st.remain; }
+
+/* ===================== STEUERUNG ===================== */
+let S, beamerWin = null, ticker = null;
+function freshState(){
+  return {v:0, phase:'setup', teams:DEF_NAMES.slice(0,2).map((n,i)=>({name:n,score:0,color:COLORS[i]})),
+    nTeams:2, names:DEF_NAMES.slice(), roundTime:60, modes:{E:true,P:true,Z:true}, areas:{'Terme':true,'Termumformungen':true,'Symmetrie & Vierecke':true,'Konstruktionen':true,Weihnachten:true},
+    active:0, deck:[], card:null, endsAt:null, remain:60000, roundCount:0, roundPts:0, skipUsed:false, flash:null, covered:false, print:false, room:null, game:'classic', goal:20, board:[]};
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function publish(){
+  S.v++; save();
+  const msg = {tabuWi:true, state:S};
+  try{ if(beamerWin && !beamerWin.closed) beamerWin.postMessage(msg,'*'); }catch(e){}
+  try{ bc && bc.postMessage(msg); }catch(e){}
+  sendCardToPhone();
+  renderControl();
+}
+/* ===================== Spielbrett (Activity-Modus) ===================== */
+function isBoard(st){ st = st || S; return st.game==='board'; }
+function makeBoard(goal){
+  let ms = Object.keys(MODES).filter(k=>S.modes[k]); if(!ms.length) ms=['E'];
+  const seq=[];
+  while(seq.length < goal){
+    const block = shuffle(ms.slice());
+    if(block.length>1 && block[0]===seq[seq.length-1]) [block[0],block[1]]=[block[1],block[0]];
+    seq.push(...block);
+  }
+  seq.length = goal; seq.push('G'); // letztes Feld = Ziel
+  return seq;
+}
+function fieldMode(st){ st = st || S; const t = st.teams[st.active]; return st.board[Math.min(t.score, st.goal-1)] || 'E'; }
+function addScore(i, p){ // gibt true zurück, wenn das Team im Ziel ist
+  const t = S.teams[i]; t.score = Math.max(0, t.score + p);
+  if(isBoard() && t.score >= S.goal){ t.score = S.goal; return true; }
+  return false;
+}
+function winGame(i){
+  S.phase='end'; S.card=null; S.endsAt=null;
+  flash('🏁 '+S.teams[i].name+' ist im Ziel!', '#f5c542');
+}
+function boardHTML(st, compact){
+  const n = st.goal + 1;
+  const rows = Math.ceil(n / 12), cols = Math.ceil(n / rows);
+  const ch = compact ? '40px' : (rows<=2 ? '8.5vh' : rows===3 ? '7vh' : '5.8vh');
+  let h = `<div class="board ${compact?'compact':''}" style="--ch:${ch};grid-template-columns:repeat(${cols},1fr)">`;
+  const act = st.teams[st.active];
+  for(let k=0;k<n;k++){
+    const r = Math.floor(k/cols); let c = k%cols; if(r%2) c = cols-1-c;
+    const t = st.board[k];
+    const here = st.phase!=='end' && st.phase!=='setup' && Math.min(act.score, st.goal)===k;
+    let cls='cell', bg='', inner='';
+    if(k===st.goal){ cls+=' goal'; inner='<span class="ic">🏁</span>Ziel'; }
+    else { const m = MODES[t]; bg = `background:${m.col}`; inner = `<span class="ic">${m.icon}</span>${k===0?'Start':(compact?'':m.name)}`; if(k===0) inner = `<span class="ic">${m.icon}</span>Start`; }
+    if(here) cls+=' here';
+    const toks = st.teams.map((tm,i)=>Math.min(tm.score,st.goal)===k ? `<span class="tok ${i===st.active&&st.phase!=='end'?'act':''}" style="background:${tm.color}" title="${esc(tm.name)}"></span>` : '').join('');
+    h += `<div class="${cls}" style="${bg};grid-row:${r+1};grid-column:${c+1}"><span class="nr">${k}</span>${inner}${toks?`<div class="tokens">${toks}</div>`:''}</div>`;
+  }
+  return h + '</div>';
+}
+function pool(){ return CARDS.map((c,i)=>i).filter(i=>S.modes[CARDS[i].m] && S.areas[CARDS[i].b]); }
+function drawCard(){
+  if(!S.deck.length) S.deck = shuffle(pool());
+  if(isBoard()){ // Kartenart richtet sich nach dem Feld, auf dem das Team steht
+    const m = fieldMode();
+    let j = -1;
+    for(let k=S.deck.length-1;k>=0;k--) if(CARDS[S.deck[k]].m===m){ j=k; break; }
+    if(j<0){ S.deck = shuffle(pool()); for(let k=S.deck.length-1;k>=0;k--) if(CARDS[S.deck[k]].m===m){ j=k; break; } }
+    if(j>=0){ const i = S.deck.splice(j,1)[0]; S.card = CARDS[i]; return; }
+  }
+  const i = S.deck.pop(); S.card = CARDS[i];
+}
+function flash(text, col){ S.flash = {text, col, id: Date.now()+Math.random()}; }
+
+/* ===================== Handy-Kopplung (PeerJS) ===================== */
+let hostPeer = null, kartenConn = null;
+function isPhonePaired(){ return !!(kartenConn && kartenConn.open); }
+function isHostedOnline(){ return location.protocol==='http:' || location.protocol==='https:'; }
+function baseUrl(){ return location.origin + location.pathname; }
+function genCode(){
+  const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s="";
+  for(let i=0;i<4;i++) s+=chars.charAt(Math.floor(Math.random()*chars.length));
+  return s;
+}
+function updatePairStatus(on){
+  if(S && S.print && S.phase!=='setup') try{ renderPbar(); }catch(e){}
+  const dot=document.getElementById('pairDot'); if(dot) dot.classList.toggle('on', !!on);
+  const t=document.getElementById('pairStatusText'); if(t) t.textContent = on ? '✅ Handy verbunden' : '⚪ Noch kein Handy verbunden';
+}
+function sendCardToPhone(){
+  if(isPhonePaired()) try{ kartenConn.send({t:'card', card:S.card, board:isBoard()}); }catch(e){}
+}
+function wireKartenConn(){
+  kartenConn.on('open', ()=>{ updatePairStatus(true); if(S.phase==='play' && !S.card){ drawCard(); publish(); } else sendCardToPhone(); });
+  kartenConn.on('close', ()=>{ kartenConn=null; updatePairStatus(false); });
+  kartenConn.on('error', ()=>{ kartenConn=null; updatePairStatus(false); });
+}
+function ensureHostPeer(){
+  if(hostPeer) return;
+  if(!S.room){ S.room=genCode(); save(); }
+  try{
+    hostPeer = new Peer('TABU7-'+S.room);
+    hostPeer.on('connection', c=>{ kartenConn=c; wireKartenConn(); });
+    hostPeer.on('error', e=>{ console.error('PeerJS-Fehler (Handy-Kopplung):', e); });
+  }catch(e){ console.error(e); }
+}
+function openPairModal(){
+  ensureHostPeer();
+  document.getElementById('pairCodeText').textContent = S.room || '----';
+  updatePairStatus(isPhonePaired());
+  const qrEl = document.getElementById('pairQr'); qrEl.innerHTML='';
+  if(!isHostedOnline()){
+    qrEl.innerHTML = '<p style="color:#333;font-size:12px;max-width:150px;margin:0">QR-Code erst verfügbar, sobald die Seite online (http/https) gehostet wird. Bitte den Code manuell auf dem Handy eingeben.</p>';
+  } else {
+    new QRCode(qrEl, {text: baseUrl()+'?room='+S.room+'#karten', width:150, height:150, colorDark:'#000000', colorLight:'#ffffff', correctLevel: QRCode.CorrectLevel.M});
+  }
+  document.getElementById('pairModal').classList.remove('hidden');
+}
+
+function initControl(){
+  document.getElementById('control').classList.remove('hidden');
+  try{ const o = JSON.parse(localStorage.getItem(KEY)); if(o && o.teams) S = Object.assign(freshState(), o); }catch(e){}
+  if(!S) S = freshState();
+  if(S.phase==='play' && S.endsAt){ S.remain = Math.max(0,S.endsAt-Date.now()); S.endsAt=null; } // nach Neuladen pausiert
+  window.addEventListener('message', ev=>{ if(ev.data && ev.data.tabuHello){ beamerWin = ev.source; publish(); } });
+  if(bc) bc.onmessage = ev=>{ if(ev.data && ev.data.tabuHello) publish(); };
+  const $=id=>document.getElementById(id);
+  $('openBeamer').onclick = ()=>{
+    beamerWin = window.open(location.href.split('#')[0]+'#beamer','tabuBeamer','popup,width=1280,height=760');
+    setTimeout(publish, 600);
+  };
+  $('btnNew').onclick = ()=>{ if(confirmNew()){ const keep={names:S.names,nTeams:S.nTeams,roundTime:S.roundTime,modes:S.modes,areas:S.areas,print:S.print,room:S.room}; S=Object.assign(freshState(),keep); S.phase="setup"; publish(); } };
+  $('btnPairPhone').onclick = openPairModal;
+  $('btnPairClose').onclick = ()=>document.getElementById('pairModal').classList.add('hidden');
+  $('btnStart').onclick = startGame;
+  $('btnRound').onclick = startRound;
+  $('btnRight').onclick = ()=>right();
+  $('btnTabu').onclick = tabu;
+  $('btnSkip').onclick = skip;
+  $('btnPause').onclick = pause;
+  $('btnStop').onclick = ()=>endRound('Runde beendet');
+  $('btnNextTeam').onclick = ()=>{ S.active=(S.active+1)%S.teams.length; publish(); };
+  $('btnPrevTeam').onclick = ()=>{ S.active=(S.active-1+S.teams.length)%S.teams.length; publish(); };
+  $('btnCover').onclick = ()=>{ S.covered=!S.covered; renderControl(); };
+  $('btnEnd').onclick = ()=>{ S.phase='end'; S.card=null; S.endsAt=null; publish(); };
+  document.addEventListener('keydown', e=>{
+    if(e.key==='Enter' && (e.ctrlKey||e.metaKey) && e.shiftKey){ e.preventDefault(); e.stopPropagation(); teacherStep(); }
+  }, true);
+  ticker = setInterval(tick, 200);
+  renderSetup(); renderControl();
+}
+let newClicks = 0;
+function confirmNew(){ // ohne Dialog: zweimal tippen
+  const b=document.getElementById('btnNew');
+  if(newClicks){ newClicks=0; b.textContent='Neues Spiel'; return true; }
+  newClicks=1; b.textContent='Wirklich? Nochmal tippen'; setTimeout(()=>{newClicks=0;b.textContent='Neues Spiel';},3000); return false;
+}
+function teacherStep(){
+  if(S.phase==='setup') startGame();
+  else if(S.phase==='ready') startRound();
+  else if(S.phase==='play'){ if(!S.endsAt) pause(); else right(S.print?'E':undefined); }
+}
+function renderSetup(){
+  const $=id=>document.getElementById(id);
+  $('teamCount').innerHTML = [2,3,4,5,6].map(n=>`<button class="${n===S.nTeams?'on':''}" data-n="${n}">${n} Teams</button>`).join('');
+  $('teamCount').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.nTeams=+b.dataset.n; save(); renderSetup(); });
+  $('teamNames').innerHTML = Array.from({length:S.nTeams},(_,i)=>`<div class="teamrow"><span class="dot" style="background:${COLORS[i]}"></span><input data-i="${i}" value="${esc(S.names[i])}" maxlength="22" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`).join('');
+  $('teamNames').querySelectorAll('input').forEach(inp=>inp.oninput=()=>{ S.names[+inp.dataset.i]=inp.value; save(); });
+  $('timeSeg').innerHTML = [45,60,90,120].map(t=>`<button class="${t===S.roundTime?'on':''}" data-t="${t}">${t<60?t+' s':(t/60).toString().replace('.',',')+' min'}</button>`).join('');
+  $('timeSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.roundTime=+b.dataset.t; save(); renderSetup(); });
+  $('modeChips').innerHTML = Object.entries(MODES).map(([k,m])=>`<label class="chip" style="border-left:6px solid ${m.col}"><input type="checkbox" data-k="${k}" ${S.modes[k]?'checked':''}>${m.icon} ${m.name} <span class="muted small">${isBoard()?'':`(${m.pts} P.)`}</span></label>`).join('');
+  $('modeChips').querySelectorAll('input').forEach(c=>c.onchange=()=>{ S.modes[c.dataset.k]=c.checked; save(); renderSetup(); });
+  $('areaChips').innerHTML = AREAS.map(a=>`<label class="chip"><input type="checkbox" data-a="${a}" ${S.areas[a]?'checked':''}>${a}</label>`).join('');
+  $('areaChips').querySelectorAll('input').forEach(c=>c.onchange=()=>{ S.areas[c.dataset.a]=c.checked; save(); renderSetup(); });
+  $('printSeg').innerHTML = `<button class="${!S.print?'on':''}" data-p="0">💻 Karte am Laptop (Beamer erweitert)</button><button class="${S.print?'on':''}" data-p="1">📲 iPad am Beamer + Karten aufs Handy</button>`;
+  $('printSeg').innerHTML += `<button data-p="2">📱 Nur Karten anzeigen (Handy)</button>`;
+  $('printSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(b.dataset.p==='2'){ openCardsOnly(); return; } S.print=b.dataset.p==='1'; save(); renderSetup(); });
+
+  $('gameSeg').innerHTML = `<button class="${!isBoard()?'on':''}" data-g="classic">⏱️ Punkte sammeln</button><button class="${isBoard()?'on':''}" data-g="board">🎲 Spielbrett (wie Activity)</button>`;
+  $('gameSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.game=b.dataset.g; save(); renderSetup(); });
+  $('goalWrap').classList.toggle('hidden', !isBoard());
+  $('goalSeg').innerHTML = [15,20,30,40].map(g=>`<button class="${g===S.goal?'on':''}" data-goal="${g}">${g} Felder</button>`).join('') + `<div class="muted small" style="flex-basis:100%;margin-top:4px">Das Feld, auf dem das Team steht, bestimmt die Kartenart. Jede Karte ist ⭐ leicht (1 Feld vor) oder ⭐⭐ schwer (2 Felder vor). Wer zuerst im Ziel ist, gewinnt.</div>`;
+  $('goalSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.goal=+b.dataset.goal; save(); renderSetup(); });
+  $('hint1').classList.toggle('hidden', !S.print);
+  $('hint2').classList.toggle('hidden', S.print);
+  $('openBeamer').classList.toggle('hidden', S.print);
+  const n = pool().length;
+  $('deckInfo').textContent = n+' Karten im Spiel';
+  $('btnStart').disabled = n===0;
+}
+function startGame(){
+  if(!pool().length) return;
+  S.teams = S.names.slice(0,S.nTeams).map((n,i)=>({name:(n||DEF_NAMES[i]).trim()||DEF_NAMES[i], score:0, color:COLORS[i]}));
+  S.deck = (S.print && !isBoard()) ? [] : shuffle(pool()); S.active=0;
+  S.board = isBoard() ? makeBoard(S.goal) : []; S.phase='ready'; S.card=null; S.remain=S.roundTime*1000; S.endsAt=null; S.flash=null;
+  publish();
+}
+function startRound(){
+  S.phase='play'; S.roundCount=0; S.roundPts=0; S.skipUsed=false; S.covered=false;
+  S.remain=S.roundTime*1000; S.endsAt=Date.now()+S.remain; if(S.print && !isPhonePaired()) S.card=null; else drawCard(); S.flash=null; publish();
+}
+function cardPts(c){ return c.d || 1; } // Spielbrett: ⭐ leicht = 1 Feld, ⭐⭐ schwer = 2 Felder
+function right(mode, pts){
+  if(S.phase!=='play') return;
+  if(isBoard()) mode = S.card ? S.card.m : fieldMode();
+  if(!S.card && !mode) return;
+  const p = isBoard() ? (S.card ? cardPts(S.card) : (pts || 1)) : MODES[mode || S.card.m].pts;
+  const won = addScore(S.active, p); S.roundCount++; S.roundPts+=p;
+  if(won){ winGame(S.active); publish(); return; }
+  flash(isBoard() ? '✓ Erraten! '+p+(p===1?' Feld':' Felder')+' vor' : '✓ Erraten! +'+p, '#36d27a');
+  if(!S.print || isPhonePaired()) drawCard(); else S.card=null;
+  publish();
+}
+function tabu(){
+  if(S.phase!=='play' || (!S.card && !S.print)) return;
+  const w = (S.active+1)%S.teams.length;
+  if(addScore(w, 1)){ winGame(w); publish(); return; }
+  flash('✗ Tabu! +1 für '+S.teams[w].name, '#ff6b6b'); if(!S.print || isPhonePaired()) drawCard(); publish();
+}
+function skip(){
+  if(S.phase!=='play' || S.skipUsed) return;
+  S.skipUsed=true; flash('↷ Übersprungen', '#cbd5e1'); drawCard(); publish();
+}
+function pause(){
+  if(S.phase!=='play') return;
+  if(S.endsAt){ S.remain=Math.max(0,S.endsAt-Date.now()); S.endsAt=null; }
+  else { S.endsAt=Date.now()+S.remain; }
+  publish();
+}
+function endRound(text){
+  const t = S.teams[S.active];
+  flash(text+' · '+t.name+': +'+S.roundPts, '#f5c542');
+  S.phase='ready'; S.card=null; S.endsAt=null; S.remain=S.roundTime*1000;
+  S.active=(S.active+1)%S.teams.length; publish();
+}
+function tick(){
+  if(S.phase==='play' && S.endsAt && S.endsAt<=Date.now()){ endRound('⏰ Zeit um!'); return; }
+  if(S.print && S.phase!=='setup'){ B=S; beamerTick(); }
+  const el=document.getElementById('cTimer');
+  const r = S.phase==='play' ? remaining(S) : S.roundTime*1000;
+  el.textContent = fmt(r); el.classList.toggle('low', S.phase==='play' && r<=10000);
+}
+function cardHTML(c, board){
+  if(board===undefined) board = isBoard();
+  const m = MODES[c.m];
+  let body = `<div class="term">${esc(c.t)}</div>`;
+  if(c.m==='E') body += `<div class="lab">Diese Wörter sind tabu:</div><div class="tabu">${c.w.map(esc).join('<br>')}</div>`;
+  else if(c.m==='P') body += `<div class="lab">So kannst du es spielen:</div><div class="tip" style="color:${m.col}">${esc(c.w[0])}</div><div class="rule" style="color:${m.col}">Ohne Worte und ohne Geräusche!</div>`;
+  else body += `<div class="rule" style="color:${m.col};font-size:20px">Keine Buchstaben, Zahlen oder Wörter!<br>Auch keine Rechenzeichen oder Symbole.</div>`;
+  return `<div class="head" style="background:${m.col}"><div class="mode">${m.icon} ${m.name.toUpperCase()}</div><div class="area">${esc(c.b)} · ${board ? (cardPts(c)===2?'⭐⭐ schwer · 2 Felder':'⭐ leicht · 1 Feld') : (m.pts+' '+(m.pts===1?'Punkt':'Punkte'))}</div></div>${body}`;
+}
+function renderControl(){
+  const $=id=>document.getElementById(id);
+  const setup = S.phase==='setup';
+  $('setup').classList.toggle('hidden', !setup);
+  $('game').classList.toggle('hidden', setup);
+  $('btnNew').classList.toggle('hidden', setup);
+  const local = S.print && !setup;
+  $('control').classList.toggle('hidden', local);
+  $('beamer').classList.toggle('hidden', !local);
+  if(local){ B=S; renderBeamer(); renderPbar(); return; }
+  if(setup) return;
+  const t = S.teams[S.active];
+  $('activeLbl').innerHTML = S.phase==='end' ? 'Spiel beendet' : `Dran: <b style="color:${t.color};filter:brightness(1.6)">${esc(t.name)}</b>`;
+  $('btnsReady').classList.toggle('hidden', S.phase!=='ready');
+  $('btnsPlay').classList.toggle('hidden', S.phase!=='play');
+  $('btnSkip').disabled = S.skipUsed;
+  $('btnPause').textContent = S.endsAt ? '⏸ Pause' : '▶ Weiter';
+  $('btnTabu').textContent = '✗ Tabu! (+1 '+S.teams[(S.active+1)%S.teams.length].name+')';
+  $('roundInfo').textContent = S.phase==='play' ? `Diese Runde: ${S.roundCount} erraten, ${S.roundPts} ${isBoard()?'Felder vor':'Punkte'}`+(S.skipUsed?' · Überspringen verbraucht':'') : (S.phase==='ready'?(isBoard()?`Nächste Kartenart: ${MODES[fieldMode()].icon} ${MODES[fieldMode()].name}`:'Karte erscheint beim Start der Runde'):'');
+  const card=$('card');
+  if(S.phase==='play' && S.card){
+    card.innerHTML = cardHTML(S.card) + (S.covered?'<div class="cover">Karte verdeckt<br>🙈</div>':'');
+  } else if(S.phase==='end'){
+    card.innerHTML = '<div class="cover">🏆 Siegerehrung läuft am Beamer</div>';
+  } else {
+    card.innerHTML = `<div class="cover">${esc(t.name)} ist dran.<br>Wer kommt nach vorne?</div>`;
+  }
+  $('btnCover').textContent = S.covered ? '👁️ Karte zeigen' : '🙈 Karte verdecken';
+  $('btnCover').disabled = S.phase!=='play';
+  $('cScores').innerHTML = S.teams.map((tm,i)=>`<div class="sc ${i===S.active&&S.phase!=='end'?'active':''}" style="background:${tm.color}"><div class="n">${esc(tm.name)}</div><div class="p">${tm.score}</div><div class="pm"><button data-i="${i}" data-d="-1">−</button><button data-i="${i}" data-d="1">+</button></div></div>`).join('');
+  $('cScores').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(addScore(i, +b.dataset.d) && S.phase!=='end') winGame(i); publish(); });
+  $('cBoard').innerHTML = isBoard() ? boardHTML(S, true) : '';
+  tick();
+}
+
+function openCardsOnly(){
+  const $=id=>document.getElementById(id);
+  let deck = shuffle(pool());
+  const show = ()=>{ if(!deck.length) deck = shuffle(pool()); $('coCard').innerHTML = cardHTML(CARDS[deck.pop()]); };
+  $('control').classList.add('hidden'); $('cardsOnly').classList.remove('hidden');
+  $('coBtnRow').classList.remove('hidden');
+  $('coStatus').textContent = 'Punkte und Timer laufen auf dem iPad am Beamer.';
+  $('coNext').onclick = show;
+  $('coBack').onclick = ()=>{ $('cardsOnly').classList.add('hidden'); $('control').classList.remove('hidden'); };
+  show();
+}
+function renderPbar(){
+  const bar=document.getElementById('pbar'); bar.classList.remove('hidden');
+  let h='';
+  const paired = isPhonePaired();
+  const phoneBtn = `<button class="ghost" data-a="pair"><span class="pairdot ${paired?'on':''}"></span>📱 ${paired?'Handy verbunden':'Handy koppeln'}</button>`;
+  if(S.phase==='ready') h = `<button class="gold" data-a="round">▶ Runde starten</button><button class="ghost" data-a="prev">◀ Team</button><button class="ghost" data-a="next">Team ▶</button>${phoneBtn}<button class="ghost" data-a="end">🏆 Spiel beenden</button>`;
+  else if(S.phase==='play' && isBoard() && !(paired && S.card)){
+    const m = MODES[fieldMode()];
+    h = `<div style="flex-basis:100%;text-align:center;font-size:14px;opacity:.85">Feld-Aufgabe: ${m.icon} <b>${m.name}</b> – ${paired?'die Karte kommt aufs Handy.':'zieh eine '+m.name+'-Karte vom Stapel.'}</div>`
+      + `<button class="ok" style="background:${m.col}" data-a="ok1">✓ ⭐ leicht (1 Feld vor)</button><button class="ok" style="background:${m.col}" data-a="ok2">✓ ⭐⭐ schwer (2 Felder vor)</button><button class="bad" data-a="tabu">✗ Tabu (+1 ${esc(S.teams[(S.active+1)%S.teams.length].name)})</button><button class="ghost" data-a="pause">${S.endsAt?'⏸ Pause':'▶ Weiter'}</button><button class="ghost" data-a="stop">Runde beenden</button>`;
+  }
+  else if(S.phase==='play' && paired && S.card){
+    // Handy zeigt die Karte: das iPad kennt die Kartenart, also genügt ein Erraten-Button
+    const m = MODES[S.card.m];
+    h = `<div style="flex-basis:100%;text-align:center;font-size:14px;opacity:.85">📱 Die Karte steht auf dem Handy (${m.icon} ${m.name}${isBoard()?(cardPts(S.card)===2?' · ⭐⭐ schwer':' · ⭐ leicht'):''}). Wird sie erraten, tippe auf „✓ Erraten“.</div>`
+      + `<button class="ok" style="background:${m.col}" data-a="ok">${isBoard()?`✓ Erraten (${cardPts(S.card)===2?'⭐⭐ 2 Felder':'⭐ 1 Feld'} vor)`:`✓ Erraten +${m.pts}`}</button><button class="bad" data-a="tabu">✗ Tabu (+1 ${esc(S.teams[(S.active+1)%S.teams.length].name)})</button><button class="skip" data-a="skip" ${S.skipUsed?'disabled':''}>↷ Überspringen${S.skipUsed?' (verbraucht)':''}</button><button class="ghost" data-a="pause">${S.endsAt?'⏸ Pause':'▶ Weiter'}</button><button class="ghost" data-a="stop">Runde beenden</button>`;
+  }
+  else if(S.phase==='play') h = `<button class="ok" style="background:${MODES.E.col}" data-a="E">✓ Erklären +1</button><button class="ok" style="background:${MODES.P.col}" data-a="P">✓ Pantomime +2</button><button class="ok" style="background:${MODES.Z.col}" data-a="Z">✓ Zeichnen +2</button><button class="bad" data-a="tabu">✗ Tabu (+1 ${esc(S.teams[(S.active+1)%S.teams.length].name)})</button><button class="ghost" data-a="pause">${S.endsAt?'⏸ Pause':'▶ Weiter'}</button><button class="ghost" data-a="stop">Runde beenden</button>`;
+  else h = `<button class="gold" data-a="new">Neues Spiel</button>`;
+  bar.innerHTML = h;
+  bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const a=b.dataset.a;
+    if(a==='round') startRound(); else if(a==='prev'){S.active=(S.active-1+S.teams.length)%S.teams.length;publish();}
+    else if(a==='next'){S.active=(S.active+1)%S.teams.length;publish();} else if(a==='end'){S.phase='end';S.endsAt=null;publish();}
+    else if(a==='ok') right(); else if(a==='ok1') right(null,1); else if(a==='ok2') right(null,2); else if(a==='skip') skip(); else if(a==='pair') openPairModal();
+    else if('EPZ'.includes(a)) right(a); else if(a==='tabu') tabu(); else if(a==='pause') pause();
+    else if(a==='stop') endRound('Runde beendet');
+    else if(a==='new'){ const keep={names:S.names,nTeams:S.nTeams,roundTime:S.roundTime,modes:S.modes,areas:S.areas,print:S.print,room:S.room}; S=Object.assign(freshState(),keep); publish(); }
+  });
+}
+
+/* ===================== KARTEN-CLIENT (Handy, per PeerJS gekoppelt) ===================== */
+function connectToHost(code){
+  const joinStatus = document.getElementById('joinStatus');
+  if(joinStatus) joinStatus.textContent = 'Verbinde …';
+  let kPeer;
+  try{ kPeer = new Peer(); }catch(e){ if(joinStatus) joinStatus.textContent = 'Verbindung nicht möglich (PeerJS fehlt).'; return; }
+  kPeer.on('open', ()=>{
+    const kConn = kPeer.connect('TABU7-'+code);
+    kConn.on('open', ()=>{
+      document.getElementById('joinScreen').classList.add('hidden');
+      document.getElementById('cardsOnly').classList.remove('hidden');
+      document.getElementById('coBtnRow').classList.add('hidden');
+      document.getElementById('coStatus').textContent = '🔗 Verbunden – die Karte wechselt automatisch, sobald sie am iPad dran ist.';
+      document.getElementById('coCard').innerHTML = '<div class="cover">Warte auf die nächste Karte …<br>🙈</div>';
+    });
+    kConn.on('data', d=>{ if(d && d.t==='card') renderKartenCard(d.card, d.board); });
+    kConn.on('close', ()=>{ document.getElementById('coStatus').textContent = '❌ Verbindung getrennt. Seite neu laden.'; });
+  });
+  kPeer.on('error', ()=>{ if(joinStatus) joinStatus.textContent = 'Code nicht gefunden. Bitte am iPad prüfen und erneut versuchen.'; });
+}
+function renderKartenCard(card, board){
+  document.getElementById('coCard').innerHTML = card ? cardHTML(card, !!board) : '<div class="cover">Warte auf die nächste Karte …<br>🙈</div>';
+}
+function initKartenClient(){
+  const room = new URLSearchParams(location.search).get('room');
+  if(room){
+    document.getElementById('cardsOnly').classList.remove('hidden');
+    document.getElementById('coBtnRow').classList.add('hidden');
+    document.getElementById('coStatus').textContent = 'Verbinde …';
+    connectToHost(room.toUpperCase());
+  } else {
+    document.getElementById('joinScreen').classList.remove('hidden');
+    document.getElementById('btnJoinCode').onclick = ()=>{
+      const v = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+      if(v.length<4){ document.getElementById('joinStatus').textContent = 'Bitte den 4-stelligen Code eingeben.'; return; }
+      connectToHost(v);
+    };
+  }
+}
+
+/* ===================== BEAMER ===================== */
+let B = null, lastFlash = null, celebrated = false;
+function initBeamer(){
+  document.getElementById('beamer').classList.remove('hidden');
+  document.title = 'Mathe-Tabu · Beamer';
+  const take = st=>{ if(st && (!B || st.v>=B.v)){ B=st; renderBeamer(); } };
+  window.addEventListener('message', ev=>{ if(ev.data && ev.data.tabuWi) take(ev.data.state); });
+  if(bc) bc.onmessage = ev=>{ if(ev.data && ev.data.tabuWi) take(ev.data.state); };
+  window.addEventListener('storage', ev=>{ if(ev.key===KEY){ try{ take(JSON.parse(ev.newValue)); }catch(e){} } });
+  try{ take(JSON.parse(localStorage.getItem(KEY))); }catch(e){}
+  try{ window.opener && window.opener.postMessage({tabuHello:true},'*'); }catch(e){}
+  try{ bc && bc.postMessage({tabuHello:true}); }catch(e){}
+  document.getElementById('fsBtn').onclick = ()=>{ const d=document.documentElement; (d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d); };
+  document.addEventListener('fullscreenchange', ()=>document.getElementById('fsBtn').classList.toggle('hidden', !!document.fullscreenElement));
+  setInterval(beamerTick, 200);
+  if(!B) document.getElementById('bStage').innerHTML = '<div class="status"><div class="big">Warte auf die Steuerung …</div><div class="sub">Im Steuerfenster „Beamer-Fenster öffnen" antippen.</div></div>';
+}
+function beamerTick(){
+  if(!B || B.phase!=='play') return;
+  const r = remaining(B), tot = B.roundTime*1000;
+  const t = document.getElementById('bT'), arc = document.getElementById('bArc'), ring=document.getElementById('bRing');
+  if(!t) return;
+  t.textContent = fmt(r);
+  const C = 2*Math.PI*45; arc.setAttribute('stroke-dasharray', C); arc.setAttribute('stroke-dashoffset', C*(1-Math.max(0,r)/tot));
+  ring.classList.toggle('low', r<=10000);
+  arc.setAttribute('stroke', r<=10000 ? '#ff6b6b' : '#f5c542');
+}
+function renderBeamer(){
+  const st = B;
+  const ts = document.getElementById('bTeams');
+  const bm = isBoard(st) && st.phase!=='setup' && st.board && st.board.length;
+  document.getElementById('beamer').classList.toggle('boardmode', !!bm);
+  const bb = document.getElementById('bBoard');
+  bb.classList.toggle('hidden', !bm); bb.innerHTML = bm ? boardHTML(st, false) : '';
+  document.getElementById('bInfo').textContent = st.phase==='setup' ? '' : (bm ? `Ziel: Feld ${st.goal} · ${st.roundTime} s pro Runde · ⭐ leichte Karte 1 Feld · ⭐⭐ schwere Karte 2 Felder` : `${st.roundTime} s pro Runde · Erklären 1 P. · Pantomime/Zeichnen 2 P.`);
+  if(st.phase==='setup'){
+    ts.innerHTML=''; ts.style.gridTemplateColumns='';
+    document.getElementById('bStage').innerHTML = '<div class="status"><div class="big">Gleich geht\'s los!</div><div class="sub">Erklären · Pantomime · Zeichnen</div></div>';
+    celebrated=false; return;
+  }
+  ts.style.gridTemplateColumns = `repeat(${st.teams.length},1fr)`;
+  ts.innerHTML = st.teams.map((t,i)=>`<div class="bt ${i===st.active&&st.phase!=='end'?'active':''}" style="background:${t.color}">${i===st.active&&st.phase!=='end'?'<div class="badge">ist dran</div>':''}<div class="n">${esc(t.name)}</div><div class="p">${t.score}${bm?`<span class="goalof"> / ${st.goal}</span>`:''}</div></div>`).join('');
+  const stage = document.getElementById('bStage');
+  const at = st.teams[st.active];
+  if(st.phase==='ready'){
+    celebrated=false;
+    const nm = bm ? MODES[fieldMode(st)] : null;
+    stage.innerHTML = `<div class="status"><div class="big" style="color:${at.color};filter:brightness(1.5)">${esc(at.name)}</div><div class="big">ist dran!</div>${nm?`<div class="modechip" style="background:${nm.col};margin:2vh 0 0">${nm.icon} Feld: ${nm.name}</div>`:''}<div class="sub">Wer kommt nach vorne?</div></div>`;
+  } else if(st.phase==='play'){
+    const m = st.card ? MODES[st.card.m] : (bm ? MODES[fieldMode(st)] : MODES.E);
+    stage.innerHTML = `<div class="ring" id="bRing"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="8"/><circle id="bArc" cx="50" cy="50" r="45" fill="none" stroke="#f5c542" stroke-width="8" stroke-linecap="round"/></svg><div class="t" id="bT"></div></div>
+      <div class="status">${(st.card||bm)?`<div class="modechip" style="background:${m.col}">${m.icon} ${m.name}${(bm&&st.card)?(cardPts(st.card)===2?' · ⭐⭐':' · ⭐'):''}</div>`:''}<div class="big">Begriff in Bearbeitung</div><div class="dots"><span></span><span></span><span></span></div>
+      <div class="sub">${st.endsAt?'':'⏸ Pause · '}Diese Runde: ${st.roundCount} erraten · ${st.roundPts} ${bm?(st.roundPts===1?'Feld vor':'Felder vor'):(st.roundPts===1?'Punkt':'Punkte')}</div></div>`;
+    beamerTick();
+  } else if(st.phase==='end'){
+    const ranked = st.teams.map(t=>t).sort((a,b)=>b.score-a.score);
+    const medal=['🥇','🥈','🥉'];
+    let place=0;
+    stage.innerHTML = `<div class="podium"><div class="big fred" style="text-align:center;font-size:7vh;margin-bottom:1vh">🏆 Siegerehrung</div>${ranked.map((t,i)=>{ if(i===0||t.score<ranked[i-1].score) place=i; return `<div class="row" style="background:${t.color}"><span>${medal[place]||(place+1)+'.'} ${esc(t.name)}</span><span>${t.score}</span></div>`; }).join('')}</div>`;
+    if(!celebrated && window.confetti){ celebrated=true; const end=Date.now()+2500; (function f(){ confetti({particleCount:7,angle:60,spread:70,origin:{x:0}}); confetti({particleCount:7,angle:120,spread:70,origin:{x:1}}); if(Date.now()<end) requestAnimationFrame(f); })(); }
+  }
+  if(st.flash && (!lastFlash || st.flash.id!==lastFlash)){
+    lastFlash = st.flash.id;
+    if(Date.now()-st.flash.id < 4000){
+      const f=document.createElement('div'); f.className='flash'; f.style.color=st.flash.col; f.textContent=st.flash.text;
+      f.style.fontSize = st.flash.text.length>18 ? '8vh' : '12vh';
+      stage.appendChild(f); requestAnimationFrame(()=>f.classList.add('go')); setTimeout(()=>f.remove(),1900);
+    }
+  }
+}
+
+if(IS_BEAMER) initBeamer(); else if(IS_KARTEN) initKartenClient(); else initControl();
+</script>
+</body>
+</html>

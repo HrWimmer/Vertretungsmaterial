@@ -98,6 +98,26 @@ input,select{font-family:inherit;font-size:17px;min-height:44px;border-radius:10
 .fsbtn{position:fixed;right:12px;bottom:12px;opacity:.5}
 @media (hover:hover){button:hover{filter:brightness(1.1)}.fsbtn:hover{opacity:1}}
 @media (max-width:860px){.setup,.game{grid-template-columns:1fr}.card .term{font-size:36px}}
+/* Spielbrett (Activity-Modus) */
+.board{display:grid;gap:.7vh;font-size:1.9vh}
+.board .cell{position:relative;height:var(--ch);border-radius:1.3vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800;line-height:1.05;border:.35vh solid rgba(255,255,255,.18);box-shadow:inset 0 -.5vh 0 rgba(0,0,0,.25)}
+.board .cell .ic{font-size:1.45em}
+.board .cell .nr{position:absolute;top:.2em;left:.4em;font-size:.75em;opacity:.75}
+.board .cell.start{background:#475569}
+.board .cell.goal{background:linear-gradient(135deg,#ffdd6e,#f5c542);color:#3a2800}
+.board .cell.here{border-color:var(--gold);box-shadow:0 0 2vh rgba(245,197,66,.85),inset 0 -.5vh 0 rgba(0,0,0,.25);z-index:2}
+.board .tokens{position:absolute;bottom:-.7em;left:0;right:0;display:flex;justify-content:center;gap:.15em;z-index:3}
+.board .tok{width:1.25em;height:1.25em;border-radius:50%;border:.18em solid #fff;box-shadow:0 .15em .4em rgba(0,0,0,.6)}
+.board .tok.act{transform:scale(1.3)}
+.board.compact{font-size:11px;gap:5px}
+.board.compact .cell{border-radius:8px;border-width:2px}
+#beamer.boardmode .bt{padding:1.2vh 1vw}
+#beamer.boardmode .bt .p{font-size:6vh}
+#beamer.boardmode .ring{width:25vh;height:25vh}
+#beamer.boardmode .ring .t{font-size:8vh}
+#beamer.boardmode .status .big{font-size:5.6vh}
+#beamer.boardmode .modechip{font-size:3.6vh;margin-bottom:1.5vh}
+.bt .goalof{font-size:3vh;opacity:.8}
 /* Handy-Kopplung */
 .modalbg{position:fixed;inset:0;background:rgba(4,7,26,.85);display:flex;align-items:center;justify-content:center;z-index:30;padding:20px}
 .modalcard{background:#0d1440;border:2px solid var(--gold);border-radius:20px;padding:24px;max-width:360px;width:100%;text-align:center}
@@ -111,6 +131,8 @@ input,select{font-family:inherit;font-size:17px;min-height:44px;border-radius:10
 </style>
 </head>
 <body>
+<a href="index.html" id="backToMenu" style="position:fixed;top:12px;left:12px;z-index:9999;background:rgba(15,23,42,0.85);color:#fff;padding:8px 14px;border-radius:999px;font-family:sans-serif;font-size:14px;text-decoration:none;border:1px solid rgba(255,255,255,0.25);box-shadow:0 2px 8px rgba(0,0,0,0.3);">← Menü</a><style>.has-back .top h1,.has-back .btop h1{padding-left:96px}</style><script>if(location.hash==="#beamer"){document.getElementById("backToMenu").style.display="none";}else{document.body.classList.add("has-back");}</script>
+
 
 <!-- ============ STEUERUNG ============ -->
 <div id="control" class="wrap hidden">
@@ -132,6 +154,9 @@ input,select{font-family:inherit;font-size:17px;min-height:44px;border-radius:10
     <div class="panel">
       <h3 style="margin-top:0">Karten</h3>
       <div class="seg" id="printSeg"></div>
+      <h3>Spielmodus</h3>
+      <div class="seg" id="gameSeg"></div>
+      <div id="goalWrap"><h3>Ziel (Felder)</h3><div class="seg" id="goalSeg"></div></div>
       <h3>Zeit pro Runde</h3>
       <div class="seg" id="timeSeg"></div>
       <div id="deckOpts"><h3>Kartenarten</h3>
@@ -140,7 +165,7 @@ input,select{font-family:inherit;font-size:17px;min-height:44px;border-radius:10
       <div class="chips" id="areaChips"></div></div>
       <p class="muted small" id="deckInfo"></p>
     </div>
-    <div class="hint hidden" id="hint1" style="grid-column:1/-1">💡 iPad oder gespiegelter Bildschirm: Der Beamer zeigt nur Teams, Punkte und Timer. Die Karte kommt entweder vom gedruckten Stapel, oder du tippst oben auf <b>„📱 Handy koppeln"</b> und scannst den QR-Code mit einem zweiten Gerät – das Handy zeigt dann automatisch genau die Karte, die gerade dran ist. Nach dem Erraten tippst du am iPad die Kartenart an, damit die Punkte stimmen.</div>
+    <div class="hint hidden" id="hint1" style="grid-column:1/-1">💡 iPad oder gespiegelter Bildschirm: Der Beamer zeigt nur Teams, Punkte und Timer. Die Karte kommt entweder vom gedruckten Stapel, oder vom Handy:<br><b>1.</b> Oben auf <b>„📱 Handy koppeln"</b> tippen und den QR-Code mit dem Handy scannen (der Punkt wird grün). <b>2.</b> „Spiel starten“ und dann „▶ Runde starten“ – die Karte erscheint jetzt auf dem Handy. <b>3.</b> Am iPad nur noch <b>„✓ Erraten“</b>, <b>„✗ Tabu“</b> oder <b>„↷ Überspringen“</b> antippen, dann kommt auf dem Handy sofort die nächste Karte.<br>Ohne Handy (gedruckter Stapel) tippst du nach dem Erraten die Kartenart an, damit die Punkte stimmen.</div>
     <div class="hint" id="hint2" style="grid-column:1/-1">💡 Laptop am Beamer: <b>Windows + P → „Erweitern"</b>. Beamer-Fenster öffnen, auf den Beamer ziehen und dort „Vollbild" antippen. Dieses Fenster mit der Karte bleibt auf dem Laptop.</div>
     <div style="grid-column:1/-1;text-align:center"><button class="gold" id="btnStart" style="min-height:64px;font-size:22px;padding:10px 40px">Spiel starten</button></div>
   </div>
@@ -172,6 +197,7 @@ input,select{font-family:inherit;font-size:17px;min-height:44px;border-radius:10
       </div>
       <div class="panel">
         <div class="scores" id="cScores"></div>
+        <div id="cBoard" style="margin-top:14px"></div>
       </div>
       <div style="text-align:right"><button class="ghost" id="btnEnd">🏆 Spiel beenden</button></div>
     </div>
@@ -213,6 +239,7 @@ input,select{font-family:inherit;font-size:17px;min-height:44px;border-radius:10
 <div id="beamer" class="hidden">
   <div class="btop"><h1>Mathe-<span>Tabu</span></h1><div class="muted" style="font-size:2.6vh" id="bInfo"></div></div>
   <div class="bteams" id="bTeams"></div>
+  <div id="bBoard" class="hidden"></div>
   <div class="stage" id="bStage"></div>
   <div class="pbar hidden" id="pbar"></div>
   <button class="ghost fsbtn" id="fsBtn">⛶ Vollbild</button>
@@ -223,75 +250,75 @@ const CARDS = [
  {m:"E",b:"Zahlen & Teilbarkeit",t:"Zahlenstrahl",w:["Linie","Punkte","Abstand"]},
  {m:"E",b:"Zahlen & Teilbarkeit",t:"Koordinatensystem",w:["Achse","Punkt","x und y"]},
  {m:"E",b:"Zahlen & Teilbarkeit",t:"Römische Zahlen",w:["Buchstaben","alt","Stellenwert"]},
- {m:"E",b:"Zahlen & Teilbarkeit",t:"Stellenwerttafel",w:["Einer","Zehner","Spalte"]},
- {m:"E",b:"Zahlen & Teilbarkeit",t:"Zehnerpotenz",w:["hoch","Nullen","Exponent"]},
- {m:"E",b:"Zahlen & Teilbarkeit",t:"Dezimalsystem",w:["Zehner","Stellenwert","System"]},
+ {m:"E",d:2,b:"Zahlen & Teilbarkeit",t:"Stellenwerttafel",w:["Einer","Zehner","Spalte"]},
+ {m:"E",d:2,b:"Zahlen & Teilbarkeit",t:"Zehnerpotenz",w:["hoch","Nullen","Exponent"]},
+ {m:"E",d:2,b:"Zahlen & Teilbarkeit",t:"Dezimalsystem",w:["Zehner","Stellenwert","System"]},
  {m:"E",b:"Zahlen & Teilbarkeit",t:"Ziffer",w:["Zahl","Symbol","0 bis 9"]},
- {m:"E",b:"Zahlen & Teilbarkeit",t:"Zahlenmenge",w:["Menge","Zahlen","Gruppe"]},
+ {m:"E",d:2,b:"Zahlen & Teilbarkeit",t:"Zahlenmenge",w:["Menge","Zahlen","Gruppe"]},
  {m:"E",b:"Zahlen & Teilbarkeit",t:"Teiler",w:["dividieren","Rest","aufgehen"]},
  {m:"E",b:"Zahlen & Teilbarkeit",t:"Vielfaches",w:["malnehmen","Reihe","Einmaleins"]},
  {m:"E",b:"Zahlen & Teilbarkeit",t:"Primzahl",w:["nur","selbst","eins"]},
- {m:"E",b:"Zahlen & Teilbarkeit",t:"Teilbarkeitsregel",w:["Endziffer","Quersumme","Rest"]},
- {m:"E",b:"Zahlen & Teilbarkeit",t:"Quersumme",w:["addieren","Ziffern","zusammenzählen"]},
+ {m:"E",d:2,b:"Zahlen & Teilbarkeit",t:"Teilbarkeitsregel",w:["Endziffer","Quersumme","Rest"]},
+ {m:"E",d:2,b:"Zahlen & Teilbarkeit",t:"Quersumme",w:["addieren","Ziffern","zusammenzählen"]},
  {m:"E",b:"Zahlen & Teilbarkeit",t:"gerade Zahl",w:["zwei","Rest","halbieren"]},
  {m:"E",b:"Zahlen & Teilbarkeit",t:"ungerade Zahl",w:["zwei","Rest","halbieren"]},
- {m:"E",b:"Zahlen & Teilbarkeit",t:"Gegenbeispiel",w:["widerlegen","Beispiel","falsch"]},
+ {m:"E",d:2,b:"Zahlen & Teilbarkeit",t:"Gegenbeispiel",w:["widerlegen","Beispiel","falsch"]},
  {m:"E",b:"Runden & negative Zahlen",t:"Runden",w:["auf","ab","Stelle"]},
  {m:"E",b:"Runden & negative Zahlen",t:"negative Zahl",w:["Minus","Schulden","kleiner"]},
  {m:"E",b:"Runden & negative Zahlen",t:"Zahlengerade",w:["Strich","Pfeil","negativ"]},
- {m:"E",b:"Runden & negative Zahlen",t:"Betrag einer Zahl",w:["Abstand","Null","Vorzeichen"]},
+ {m:"E",d:2,b:"Runden & negative Zahlen",t:"Betrag einer Zahl",w:["Abstand","Null","Vorzeichen"]},
  {m:"E",b:"Runden & negative Zahlen",t:"Vorzeichen",w:["Plus","Minus","vorne"]},
- {m:"E",b:"Runden & negative Zahlen",t:"Quadrant",w:["vier","Koordinatensystem","Viertel"]},
- {m:"E",b:"Runden & negative Zahlen",t:"Anordnung",w:["kleiner","größer","Zahlengerade"]},
+ {m:"E",d:2,b:"Runden & negative Zahlen",t:"Quadrant",w:["vier","Koordinatensystem","Viertel"]},
+ {m:"E",d:2,b:"Runden & negative Zahlen",t:"Anordnung",w:["kleiner","größer","Zahlengerade"]},
  {m:"E",b:"Runden & negative Zahlen",t:"Stellenwert",w:["Einer","Zehner","Position"]},
  {m:"E",b:"Addition & Subtraktion",t:"Summand",w:["addieren","plus","Summe"]},
  {m:"E",b:"Addition & Subtraktion",t:"Summe",w:["Ergebnis","plus","zusammenzählen"]},
- {m:"E",b:"Addition & Subtraktion",t:"Minuend",w:["subtrahieren","minus","erste Zahl"]},
- {m:"E",b:"Addition & Subtraktion",t:"Subtrahend",w:["abziehen","minus","zweite Zahl"]},
+ {m:"E",d:2,b:"Addition & Subtraktion",t:"Minuend",w:["subtrahieren","minus","erste Zahl"]},
+ {m:"E",d:2,b:"Addition & Subtraktion",t:"Subtrahend",w:["abziehen","minus","zweite Zahl"]},
  {m:"E",b:"Addition & Subtraktion",t:"Differenz",w:["Ergebnis","minus","Unterschied"]},
- {m:"E",b:"Addition & Subtraktion",t:"Umkehraufgabe",w:["rückwärts","vertauschen","Probe"]},
+ {m:"E",d:2,b:"Addition & Subtraktion",t:"Umkehraufgabe",w:["rückwärts","vertauschen","Probe"]},
  {m:"E",b:"Addition & Subtraktion",t:"Überschlag",w:["schätzen","runden","ungefähr"]},
  {m:"E",b:"Addition & Subtraktion",t:"Klammer",w:["zuerst","Reihenfolge","runde Striche"]},
  {m:"E",b:"Addition & Subtraktion",t:"Rechenbaum",w:["Äste","Ergebnis","Reihenfolge"]},
- {m:"E",b:"Addition & Subtraktion",t:"Gliederungsbaum",w:["Term","Äste","zerlegen"]},
- {m:"E",b:"Addition & Subtraktion",t:"Kommutativgesetz",w:["vertauschen","Reihenfolge","egal"]},
- {m:"E",b:"Addition & Subtraktion",t:"Assoziativgesetz",w:["Klammer","verschieben","egal"]},
- {m:"E",b:"Addition & Subtraktion",t:"Entbündeln",w:["leihen","schriftlich","Nachbarstelle"]},
+ {m:"E",d:2,b:"Addition & Subtraktion",t:"Gliederungsbaum",w:["Term","Äste","zerlegen"]},
+ {m:"E",d:2,b:"Addition & Subtraktion",t:"Kommutativgesetz",w:["vertauschen","Reihenfolge","egal"]},
+ {m:"E",d:2,b:"Addition & Subtraktion",t:"Assoziativgesetz",w:["Klammer","verschieben","egal"]},
+ {m:"E",d:2,b:"Addition & Subtraktion",t:"Entbündeln",w:["leihen","schriftlich","Nachbarstelle"]},
  {m:"E",b:"Addition & Subtraktion",t:"Kontostand",w:["Bank","Guthaben","Schulden"]},
- {m:"E",b:"Addition & Subtraktion",t:"Term",w:["Rechnung","Zahlen","Rechenzeichen"]},
+ {m:"E",d:2,b:"Addition & Subtraktion",t:"Term",w:["Rechnung","Zahlen","Rechenzeichen"]},
  {m:"E",b:"Weihnachten",t:"Adventskalender",w:["Türchen","Tag","öffnen"]},
  {m:"E",b:"Weihnachten",t:"Plätzchen",w:["backen","Teig","Ofen"]},
  {m:"E",b:"Weihnachten",t:"Wunschzettel",w:["schreiben","Geschenke","Liste"]},
  {m:"E",b:"Weihnachten",t:"Schneemann",w:["Schnee","Karotte","bauen"]},
  {m:"E",b:"Weihnachten",t:"Lichterkette",w:["Lampen","Baum","Strom"]},
  {m:"E",b:"Weihnachten",t:"Adventskranz",w:["vier","Kerzen","Sonntag"]},
- {m:"P",b:"Addition & Subtraktion",t:"Schriftlich addieren",w:["Zahlen in Spalten untereinander schreiben, von rechts nach links rechnen und bei einem Übertrag eine kleine 1 über die nächste Spalte schreiben"]},
- {m:"P",b:"Runden & negative Zahlen",t:"Runden",w:["mit dem Finger auf eine Stelle zeigen, bei einer großen Ziffer den Daumen hoch zeigen, bei einer kleinen den Daumen runter, dann den Rest wegwischen"]},
- {m:"P",b:"Addition & Subtraktion",t:"Überschlag",w:["kurz mit beiden Händen in der Luft grob rechnen, mit den Schultern zucken und eine ungefähre Zahl in die Luft malen"]},
+ {m:"P",d:2,b:"Addition & Subtraktion",t:"Schriftlich addieren",w:["Zahlen in Spalten untereinander schreiben, von rechts nach links rechnen und bei einem Übertrag eine kleine 1 über die nächste Spalte schreiben"]},
+ {m:"P",d:2,b:"Runden & negative Zahlen",t:"Runden",w:["mit dem Finger auf eine Stelle zeigen, bei einer großen Ziffer den Daumen hoch zeigen, bei einer kleinen den Daumen runter, dann den Rest wegwischen"]},
+ {m:"P",d:2,b:"Addition & Subtraktion",t:"Überschlag",w:["kurz mit beiden Händen in der Luft grob rechnen, mit den Schultern zucken und eine ungefähre Zahl in die Luft malen"]},
  {m:"P",b:"Zahlen & Teilbarkeit",t:"Zahlenstrahl entlanghüpfen",w:["auf einer gedachten Linie am Boden nach rechts und nach links hüpfen"]},
  {m:"P",b:"Addition & Subtraktion",t:"Geld am Automaten abheben",w:["eine Karte in einen Automaten stecken, eine Geheimzahl eintippen, Geldscheine herausziehen und zählen"]},
- {m:"P",b:"Zahlen & Teilbarkeit",t:"Primzahl entdecken",w:["die Arme jubelnd hochreißen, weil man beim Teilen keinen passenden Teiler findet"]},
- {m:"P",b:"Addition & Subtraktion",t:"Klammer setzen",w:["mit beiden Armen einen großen Bogen vor dem Körper formen, als würde man etwas einklammern"]},
+ {m:"P",d:2,b:"Zahlen & Teilbarkeit",t:"Primzahl entdecken",w:["die Arme jubelnd hochreißen, weil man beim Teilen keinen passenden Teiler findet"]},
+ {m:"P",d:2,b:"Addition & Subtraktion",t:"Klammer setzen",w:["mit beiden Armen einen großen Bogen vor dem Körper formen, als würde man etwas einklammern"]},
  {m:"P",b:"Runden & negative Zahlen",t:"Frieren am Thermometer",w:["frösteln, die Arme um sich schlagen und schaudernd auf ein immer weiter sinkendes Thermometer zeigen"]},
  {m:"P",b:"Weihnachten",t:"Schlittschuhlaufen",w:["auf dem Eis gleiten, eine Pirouette drehen, fast hinfallen"]},
- {m:"P",b:"Weihnachten",t:"Plätzchen backen",w:["Teig ausrollen, Formen ausstechen, das Blech in den Ofen schieben"]},
+ {m:"P",d:2,b:"Weihnachten",t:"Plätzchen backen",w:["Teig ausrollen, Formen ausstechen, das Blech in den Ofen schieben"]},
  {m:"P",b:"Weihnachten",t:"Geschenk auspacken",w:["eine Schleife lösen, das Papier aufreißen, sich freuen"]},
  {m:"P",b:"Weihnachten",t:"Weihnachtsbaum schmücken",w:["Kugeln in den Baum hängen, oben den Stern draufsetzen"]},
  {m:"P",b:"Weihnachten",t:"Schneeballschlacht",w:["Schnee zu einer Kugel formen, werfen, sich ducken"]},
  {m:"P",b:"Weihnachten",t:"Schlittenfahren",w:["den Schlitten den Berg hochziehen, sich draufsetzen, losrodeln"]},
- {m:"Z",b:"Zahlen & Teilbarkeit",t:"Koordinatensystem mit einem Punkt",w:[]},
- {m:"Z",b:"Addition & Subtraktion",t:"Rechenbaum",w:[]},
+ {m:"Z",d:2,b:"Zahlen & Teilbarkeit",t:"Koordinatensystem mit einem Punkt",w:[]},
+ {m:"Z",d:2,b:"Addition & Subtraktion",t:"Rechenbaum",w:[]},
  {m:"Z",b:"Zahlen & Teilbarkeit",t:"Zahlenstrahl mit Pfeil",w:[]},
  {m:"Z",b:"Runden & negative Zahlen",t:"Thermometer mit Minusbereich",w:[]},
- {m:"Z",b:"Addition & Subtraktion",t:"Waage im Gleichgewicht",w:[]},
+ {m:"Z",d:2,b:"Addition & Subtraktion",t:"Waage im Gleichgewicht",w:[]},
  {m:"Z",b:"Addition & Subtraktion",t:"Geldautomat",w:[]},
- {m:"Z",b:"Zahlen & Teilbarkeit",t:"Stellenwerttafel",w:[]},
- {m:"Z",b:"Runden & negative Zahlen",t:"Vier Quadranten mit einem Punkt",w:[]},
+ {m:"Z",d:2,b:"Zahlen & Teilbarkeit",t:"Stellenwerttafel",w:[]},
+ {m:"Z",d:2,b:"Runden & negative Zahlen",t:"Vier Quadranten mit einem Punkt",w:[]},
  {m:"Z",b:"Weihnachten",t:"Adventskranz mit vier Kerzen",w:[]},
  {m:"Z",b:"Weihnachten",t:"Schneemann",w:[]},
  {m:"Z",b:"Weihnachten",t:"Weihnachtsbaum mit Lichterkette",w:[]},
- {m:"Z",b:"Weihnachten",t:"Rentier zieht einen Schlitten",w:[]},
- {m:"Z",b:"Weihnachten",t:"Lebkuchenhaus",w:[]},
+ {m:"Z",d:2,b:"Weihnachten",t:"Rentier zieht einen Schlitten",w:[]},
+ {m:"Z",d:2,b:"Weihnachten",t:"Lebkuchenhaus",w:[]},
  {m:"Z",b:"Weihnachten",t:"Geschenk mit Schleife",w:[]},
  {m:"Z",b:"Weihnachten",t:"brennende Kerze",w:[]}
 ];
@@ -314,7 +341,7 @@ let S, beamerWin = null, ticker = null;
 function freshState(){
   return {v:0, phase:'setup', teams:DEF_NAMES.slice(0,2).map((n,i)=>({name:n,score:0,color:COLORS[i]})),
     nTeams:2, names:DEF_NAMES.slice(), roundTime:60, modes:{E:true,P:true,Z:true}, areas:{'Zahlen & Teilbarkeit':true,'Runden & negative Zahlen':true,'Addition & Subtraktion':true,Weihnachten:true},
-    active:0, deck:[], card:null, endsAt:null, remain:60000, roundCount:0, roundPts:0, skipUsed:false, flash:null, covered:false, print:false, room:null};
+    active:0, deck:[], card:null, endsAt:null, remain:60000, roundCount:0, roundPts:0, skipUsed:false, flash:null, covered:false, print:false, room:null, game:'classic', goal:20, board:[]};
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 function publish(){
@@ -325,9 +352,58 @@ function publish(){
   sendCardToPhone();
   renderControl();
 }
+/* ===================== Spielbrett (Activity-Modus) ===================== */
+function isBoard(st){ st = st || S; return st.game==='board'; }
+function makeBoard(goal){
+  let ms = Object.keys(MODES).filter(k=>S.modes[k]); if(!ms.length) ms=['E'];
+  const seq=[];
+  while(seq.length < goal){
+    const block = shuffle(ms.slice());
+    if(block.length>1 && block[0]===seq[seq.length-1]) [block[0],block[1]]=[block[1],block[0]];
+    seq.push(...block);
+  }
+  seq.length = goal; seq.push('G'); // letztes Feld = Ziel
+  return seq;
+}
+function fieldMode(st){ st = st || S; const t = st.teams[st.active]; return st.board[Math.min(t.score, st.goal-1)] || 'E'; }
+function addScore(i, p){ // gibt true zurück, wenn das Team im Ziel ist
+  const t = S.teams[i]; t.score = Math.max(0, t.score + p);
+  if(isBoard() && t.score >= S.goal){ t.score = S.goal; return true; }
+  return false;
+}
+function winGame(i){
+  S.phase='end'; S.card=null; S.endsAt=null;
+  flash('🏁 '+S.teams[i].name+' ist im Ziel!', '#f5c542');
+}
+function boardHTML(st, compact){
+  const n = st.goal + 1;
+  const rows = Math.ceil(n / 12), cols = Math.ceil(n / rows);
+  const ch = compact ? '40px' : (rows<=2 ? '8.5vh' : rows===3 ? '7vh' : '5.8vh');
+  let h = `<div class="board ${compact?'compact':''}" style="--ch:${ch};grid-template-columns:repeat(${cols},1fr)">`;
+  const act = st.teams[st.active];
+  for(let k=0;k<n;k++){
+    const r = Math.floor(k/cols); let c = k%cols; if(r%2) c = cols-1-c;
+    const t = st.board[k];
+    const here = st.phase!=='end' && st.phase!=='setup' && Math.min(act.score, st.goal)===k;
+    let cls='cell', bg='', inner='';
+    if(k===st.goal){ cls+=' goal'; inner='<span class="ic">🏁</span>Ziel'; }
+    else { const m = MODES[t]; bg = `background:${m.col}`; inner = `<span class="ic">${m.icon}</span>${k===0?'Start':(compact?'':m.name)}`; if(k===0) inner = `<span class="ic">${m.icon}</span>Start`; }
+    if(here) cls+=' here';
+    const toks = st.teams.map((tm,i)=>Math.min(tm.score,st.goal)===k ? `<span class="tok ${i===st.active&&st.phase!=='end'?'act':''}" style="background:${tm.color}" title="${esc(tm.name)}"></span>` : '').join('');
+    h += `<div class="${cls}" style="${bg};grid-row:${r+1};grid-column:${c+1}"><span class="nr">${k}</span>${inner}${toks?`<div class="tokens">${toks}</div>`:''}</div>`;
+  }
+  return h + '</div>';
+}
 function pool(){ return CARDS.map((c,i)=>i).filter(i=>S.modes[CARDS[i].m] && S.areas[CARDS[i].b]); }
 function drawCard(){
   if(!S.deck.length) S.deck = shuffle(pool());
+  if(isBoard()){ // Kartenart richtet sich nach dem Feld, auf dem das Team steht
+    const m = fieldMode();
+    let j = -1;
+    for(let k=S.deck.length-1;k>=0;k--) if(CARDS[S.deck[k]].m===m){ j=k; break; }
+    if(j<0){ S.deck = shuffle(pool()); for(let k=S.deck.length-1;k>=0;k--) if(CARDS[S.deck[k]].m===m){ j=k; break; } }
+    if(j>=0){ const i = S.deck.splice(j,1)[0]; S.card = CARDS[i]; return; }
+  }
   const i = S.deck.pop(); S.card = CARDS[i];
 }
 function flash(text, col){ S.flash = {text, col, id: Date.now()+Math.random()}; }
@@ -343,14 +419,15 @@ function genCode(){
   return s;
 }
 function updatePairStatus(on){
+  if(S && S.print && S.phase!=='setup') try{ renderPbar(); }catch(e){}
   const dot=document.getElementById('pairDot'); if(dot) dot.classList.toggle('on', !!on);
   const t=document.getElementById('pairStatusText'); if(t) t.textContent = on ? '✅ Handy verbunden' : '⚪ Noch kein Handy verbunden';
 }
 function sendCardToPhone(){
-  if(isPhonePaired()) try{ kartenConn.send({t:'card', card:S.card}); }catch(e){}
+  if(isPhonePaired()) try{ kartenConn.send({t:'card', card:S.card, board:isBoard()}); }catch(e){}
 }
 function wireKartenConn(){
-  kartenConn.on('open', ()=>{ updatePairStatus(true); sendCardToPhone(); });
+  kartenConn.on('open', ()=>{ updatePairStatus(true); if(S.phase==='play' && !S.card){ drawCard(); publish(); } else sendCardToPhone(); });
   kartenConn.on('close', ()=>{ kartenConn=null; updatePairStatus(false); });
   kartenConn.on('error', ()=>{ kartenConn=null; updatePairStatus(false); });
 }
@@ -427,7 +504,7 @@ function renderSetup(){
   $('teamNames').querySelectorAll('input').forEach(inp=>inp.oninput=()=>{ S.names[+inp.dataset.i]=inp.value; save(); });
   $('timeSeg').innerHTML = [45,60,90,120].map(t=>`<button class="${t===S.roundTime?'on':''}" data-t="${t}">${t<60?t+' s':(t/60).toString().replace('.',',')+' min'}</button>`).join('');
   $('timeSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.roundTime=+b.dataset.t; save(); renderSetup(); });
-  $('modeChips').innerHTML = Object.entries(MODES).map(([k,m])=>`<label class="chip" style="border-left:6px solid ${m.col}"><input type="checkbox" data-k="${k}" ${S.modes[k]?'checked':''}>${m.icon} ${m.name} <span class="muted small">(${m.pts} P.)</span></label>`).join('');
+  $('modeChips').innerHTML = Object.entries(MODES).map(([k,m])=>`<label class="chip" style="border-left:6px solid ${m.col}"><input type="checkbox" data-k="${k}" ${S.modes[k]?'checked':''}>${m.icon} ${m.name} <span class="muted small">${isBoard()?'':`(${m.pts} P.)`}</span></label>`).join('');
   $('modeChips').querySelectorAll('input').forEach(c=>c.onchange=()=>{ S.modes[c.dataset.k]=c.checked; save(); renderSetup(); });
   $('areaChips').innerHTML = AREAS.map(a=>`<label class="chip"><input type="checkbox" data-a="${a}" ${S.areas[a]?'checked':''}>${a}</label>`).join('');
   $('areaChips').querySelectorAll('input').forEach(c=>c.onchange=()=>{ S.areas[c.dataset.a]=c.checked; save(); renderSetup(); });
@@ -435,6 +512,11 @@ function renderSetup(){
   $('printSeg').innerHTML += `<button data-p="2">📱 Nur Karten anzeigen (Handy)</button>`;
   $('printSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(b.dataset.p==='2'){ openCardsOnly(); return; } S.print=b.dataset.p==='1'; save(); renderSetup(); });
 
+  $('gameSeg').innerHTML = `<button class="${!isBoard()?'on':''}" data-g="classic">⏱️ Punkte sammeln</button><button class="${isBoard()?'on':''}" data-g="board">🎲 Spielbrett (wie Activity)</button>`;
+  $('gameSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.game=b.dataset.g; save(); renderSetup(); });
+  $('goalWrap').classList.toggle('hidden', !isBoard());
+  $('goalSeg').innerHTML = [15,20,30,40].map(g=>`<button class="${g===S.goal?'on':''}" data-goal="${g}">${g} Felder</button>`).join('') + `<div class="muted small" style="flex-basis:100%;margin-top:4px">Das Feld, auf dem das Team steht, bestimmt die Kartenart. Jede Karte ist ⭐ leicht (1 Feld vor) oder ⭐⭐ schwer (2 Felder vor). Wer zuerst im Ziel ist, gewinnt.</div>`;
+  $('goalSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.goal=+b.dataset.goal; save(); renderSetup(); });
   $('hint1').classList.toggle('hidden', !S.print);
   $('hint2').classList.toggle('hidden', S.print);
   $('openBeamer').classList.toggle('hidden', S.print);
@@ -445,23 +527,30 @@ function renderSetup(){
 function startGame(){
   if(!S.print && !pool().length) return;
   S.teams = S.names.slice(0,S.nTeams).map((n,i)=>({name:(n||DEF_NAMES[i]).trim()||DEF_NAMES[i], score:0, color:COLORS[i]}));
-  S.deck = S.print ? [] : shuffle(pool()); S.active=0; S.phase='ready'; S.card=null; S.remain=S.roundTime*1000; S.endsAt=null; S.flash=null;
+  S.deck = (S.print && !isBoard()) ? [] : shuffle(pool()); S.active=0;
+  S.board = isBoard() ? makeBoard(S.goal) : []; S.phase='ready'; S.card=null; S.remain=S.roundTime*1000; S.endsAt=null; S.flash=null;
   publish();
 }
 function startRound(){
   S.phase='play'; S.roundCount=0; S.roundPts=0; S.skipUsed=false; S.covered=false;
   S.remain=S.roundTime*1000; S.endsAt=Date.now()+S.remain; if(S.print && !isPhonePaired()) S.card=null; else drawCard(); S.flash=null; publish();
 }
-function right(mode){
-  if(S.phase!=='play' || (!S.card && !mode)) return;
-  const p = MODES[mode || S.card.m].pts;
-  S.teams[S.active].score += p; S.roundCount++; S.roundPts+=p;
-  flash('✓ Erraten! +'+p, '#36d27a'); if(!S.print || isPhonePaired()) drawCard(); publish();
+function cardPts(c){ return c.d || 1; } // Spielbrett: ⭐ leicht = 1 Feld, ⭐⭐ schwer = 2 Felder
+function right(mode, pts){
+  if(S.phase!=='play') return;
+  if(isBoard()) mode = S.card ? S.card.m : fieldMode();
+  if(!S.card && !mode) return;
+  const p = isBoard() ? (S.card ? cardPts(S.card) : (pts || 1)) : MODES[mode || S.card.m].pts;
+  const won = addScore(S.active, p); S.roundCount++; S.roundPts+=p;
+  if(won){ winGame(S.active); publish(); return; }
+  flash(isBoard() ? '✓ Erraten! '+p+(p===1?' Feld':' Felder')+' vor' : '✓ Erraten! +'+p, '#36d27a');
+  if(!S.print || isPhonePaired()) drawCard(); else S.card=null;
+  publish();
 }
 function tabu(){
   if(S.phase!=='play' || (!S.card && !S.print)) return;
   const w = (S.active+1)%S.teams.length;
-  S.teams[w].score += 1;
+  if(addScore(w, 1)){ winGame(w); publish(); return; }
   flash('✗ Tabu! +1 für '+S.teams[w].name, '#ff6b6b'); if(!S.print || isPhonePaired()) drawCard(); publish();
 }
 function skip(){
@@ -487,13 +576,14 @@ function tick(){
   const r = S.phase==='play' ? remaining(S) : S.roundTime*1000;
   el.textContent = fmt(r); el.classList.toggle('low', S.phase==='play' && r<=10000);
 }
-function cardHTML(c){
+function cardHTML(c, board){
+  if(board===undefined) board = isBoard();
   const m = MODES[c.m];
   let body = `<div class="term">${esc(c.t)}</div>`;
   if(c.m==='E') body += `<div class="lab">Diese Wörter sind tabu:</div><div class="tabu">${c.w.map(esc).join('<br>')}</div>`;
   else if(c.m==='P') body += `<div class="lab">So kannst du es spielen:</div><div class="tip" style="color:${m.col}">${esc(c.w[0])}</div><div class="rule" style="color:${m.col}">Ohne Worte und ohne Geräusche!</div>`;
   else body += `<div class="rule" style="color:${m.col};font-size:20px">Keine Buchstaben, Zahlen oder Wörter!<br>Auch keine Rechenzeichen oder Symbole.</div>`;
-  return `<div class="head" style="background:${m.col}"><div class="mode">${m.icon} ${m.name.toUpperCase()}</div><div class="area">${esc(c.b)} · ${m.pts} ${m.pts===1?'Punkt':'Punkte'}</div></div>${body}`;
+  return `<div class="head" style="background:${m.col}"><div class="mode">${m.icon} ${m.name.toUpperCase()}</div><div class="area">${esc(c.b)} · ${board ? (cardPts(c)===2?'⭐⭐ schwer · 2 Felder':'⭐ leicht · 1 Feld') : (m.pts+' '+(m.pts===1?'Punkt':'Punkte'))}</div></div>${body}`;
 }
 function renderControl(){
   const $=id=>document.getElementById(id);
@@ -513,7 +603,7 @@ function renderControl(){
   $('btnSkip').disabled = S.skipUsed;
   $('btnPause').textContent = S.endsAt ? '⏸ Pause' : '▶ Weiter';
   $('btnTabu').textContent = '✗ Tabu! (+1 '+S.teams[(S.active+1)%S.teams.length].name+')';
-  $('roundInfo').textContent = S.phase==='play' ? `Diese Runde: ${S.roundCount} erraten, ${S.roundPts} Punkte`+(S.skipUsed?' · Überspringen verbraucht':'') : (S.phase==='ready'?'Karte erscheint beim Start der Runde':'');
+  $('roundInfo').textContent = S.phase==='play' ? `Diese Runde: ${S.roundCount} erraten, ${S.roundPts} ${isBoard()?'Felder vor':'Punkte'}`+(S.skipUsed?' · Überspringen verbraucht':'') : (S.phase==='ready'?(isBoard()?`Nächste Kartenart: ${MODES[fieldMode()].icon} ${MODES[fieldMode()].name}`:'Karte erscheint beim Start der Runde'):'');
   const card=$('card');
   if(S.phase==='play' && S.card){
     card.innerHTML = cardHTML(S.card) + (S.covered?'<div class="cover">Karte verdeckt<br>🙈</div>':'');
@@ -525,7 +615,8 @@ function renderControl(){
   $('btnCover').textContent = S.covered ? '👁️ Karte zeigen' : '🙈 Karte verdecken';
   $('btnCover').disabled = S.phase!=='play';
   $('cScores').innerHTML = S.teams.map((tm,i)=>`<div class="sc ${i===S.active&&S.phase!=='end'?'active':''}" style="background:${tm.color}"><div class="n">${esc(tm.name)}</div><div class="p">${tm.score}</div><div class="pm"><button data-i="${i}" data-d="-1">−</button><button data-i="${i}" data-d="1">+</button></div></div>`).join('');
-  $('cScores').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const tm=S.teams[+b.dataset.i]; tm.score=Math.max(0,tm.score+ +b.dataset.d); publish(); });
+  $('cScores').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(addScore(i, +b.dataset.d) && S.phase!=='end') winGame(i); publish(); });
+  $('cBoard').innerHTML = isBoard() ? boardHTML(S, true) : '';
   tick();
 }
 
@@ -543,13 +634,27 @@ function openCardsOnly(){
 function renderPbar(){
   const bar=document.getElementById('pbar'); bar.classList.remove('hidden');
   let h='';
-  if(S.phase==='ready') h = `<button class="gold" data-a="round">▶ Runde starten</button><button class="ghost" data-a="prev">◀ Team</button><button class="ghost" data-a="next">Team ▶</button><button class="ghost" data-a="end">🏆 Spiel beenden</button>`;
+  const paired = isPhonePaired();
+  const phoneBtn = `<button class="ghost" data-a="pair"><span class="pairdot ${paired?'on':''}"></span>📱 ${paired?'Handy verbunden':'Handy koppeln'}</button>`;
+  if(S.phase==='ready') h = `<button class="gold" data-a="round">▶ Runde starten</button><button class="ghost" data-a="prev">◀ Team</button><button class="ghost" data-a="next">Team ▶</button>${phoneBtn}<button class="ghost" data-a="end">🏆 Spiel beenden</button>`;
+  else if(S.phase==='play' && isBoard() && !(paired && S.card)){
+    const m = MODES[fieldMode()];
+    h = `<div style="flex-basis:100%;text-align:center;font-size:14px;opacity:.85">Feld-Aufgabe: ${m.icon} <b>${m.name}</b> – ${paired?'die Karte kommt aufs Handy.':'zieh eine '+m.name+'-Karte vom Stapel.'}</div>`
+      + `<button class="ok" style="background:${m.col}" data-a="ok1">✓ ⭐ leicht (1 Feld vor)</button><button class="ok" style="background:${m.col}" data-a="ok2">✓ ⭐⭐ schwer (2 Felder vor)</button><button class="bad" data-a="tabu">✗ Tabu (+1 ${esc(S.teams[(S.active+1)%S.teams.length].name)})</button><button class="ghost" data-a="pause">${S.endsAt?'⏸ Pause':'▶ Weiter'}</button><button class="ghost" data-a="stop">Runde beenden</button>`;
+  }
+  else if(S.phase==='play' && paired && S.card){
+    // Handy zeigt die Karte: das iPad kennt die Kartenart, also genügt ein Erraten-Button
+    const m = MODES[S.card.m];
+    h = `<div style="flex-basis:100%;text-align:center;font-size:14px;opacity:.85">📱 Die Karte steht auf dem Handy (${m.icon} ${m.name}${isBoard()?(cardPts(S.card)===2?' · ⭐⭐ schwer':' · ⭐ leicht'):''}). Wird sie erraten, tippe auf „✓ Erraten“.</div>`
+      + `<button class="ok" style="background:${m.col}" data-a="ok">${isBoard()?`✓ Erraten (${cardPts(S.card)===2?'⭐⭐ 2 Felder':'⭐ 1 Feld'} vor)`:`✓ Erraten +${m.pts}`}</button><button class="bad" data-a="tabu">✗ Tabu (+1 ${esc(S.teams[(S.active+1)%S.teams.length].name)})</button><button class="skip" data-a="skip" ${S.skipUsed?'disabled':''}>↷ Überspringen${S.skipUsed?' (verbraucht)':''}</button><button class="ghost" data-a="pause">${S.endsAt?'⏸ Pause':'▶ Weiter'}</button><button class="ghost" data-a="stop">Runde beenden</button>`;
+  }
   else if(S.phase==='play') h = `<button class="ok" style="background:${MODES.E.col}" data-a="E">✓ Erklären +1</button><button class="ok" style="background:${MODES.P.col}" data-a="P">✓ Pantomime +2</button><button class="ok" style="background:${MODES.Z.col}" data-a="Z">✓ Zeichnen +2</button><button class="bad" data-a="tabu">✗ Tabu (+1 ${esc(S.teams[(S.active+1)%S.teams.length].name)})</button><button class="ghost" data-a="pause">${S.endsAt?'⏸ Pause':'▶ Weiter'}</button><button class="ghost" data-a="stop">Runde beenden</button>`;
   else h = `<button class="gold" data-a="new">Neues Spiel</button>`;
   bar.innerHTML = h;
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const a=b.dataset.a;
     if(a==='round') startRound(); else if(a==='prev'){S.active=(S.active-1+S.teams.length)%S.teams.length;publish();}
     else if(a==='next'){S.active=(S.active+1)%S.teams.length;publish();} else if(a==='end'){S.phase='end';S.endsAt=null;publish();}
+    else if(a==='ok') right(); else if(a==='ok1') right(null,1); else if(a==='ok2') right(null,2); else if(a==='skip') skip(); else if(a==='pair') openPairModal();
     else if('EPZ'.includes(a)) right(a); else if(a==='tabu') tabu(); else if(a==='pause') pause();
     else if(a==='stop') endRound('Runde beendet');
     else if(a==='new'){ const keep={names:S.names,nTeams:S.nTeams,roundTime:S.roundTime,modes:S.modes,areas:S.areas,print:S.print,room:S.room}; S=Object.assign(freshState(),keep); publish(); }
@@ -571,13 +676,13 @@ function connectToHost(code){
       document.getElementById('coStatus').textContent = '🔗 Verbunden – die Karte wechselt automatisch, sobald sie am iPad dran ist.';
       document.getElementById('coCard').innerHTML = '<div class="cover">Warte auf die nächste Karte …<br>🙈</div>';
     });
-    kConn.on('data', d=>{ if(d && d.t==='card') renderKartenCard(d.card); });
+    kConn.on('data', d=>{ if(d && d.t==='card') renderKartenCard(d.card, d.board); });
     kConn.on('close', ()=>{ document.getElementById('coStatus').textContent = '❌ Verbindung getrennt. Seite neu laden.'; });
   });
   kPeer.on('error', ()=>{ if(joinStatus) joinStatus.textContent = 'Code nicht gefunden. Bitte am iPad prüfen und erneut versuchen.'; });
 }
-function renderKartenCard(card){
-  document.getElementById('coCard').innerHTML = card ? cardHTML(card) : '<div class="cover">Warte auf die nächste Karte …<br>🙈</div>';
+function renderKartenCard(card, board){
+  document.getElementById('coCard').innerHTML = card ? cardHTML(card, !!board) : '<div class="cover">Warte auf die nächste Karte …<br>🙈</div>';
 }
 function initKartenClient(){
   const room = new URLSearchParams(location.search).get('room');
@@ -626,24 +731,29 @@ function beamerTick(){
 function renderBeamer(){
   const st = B;
   const ts = document.getElementById('bTeams');
-  document.getElementById('bInfo').textContent = st.phase==='setup' ? '' : `${st.roundTime} s pro Runde · Erklären 1 P. · Pantomime/Zeichnen 2 P.`;
+  const bm = isBoard(st) && st.phase!=='setup' && st.board && st.board.length;
+  document.getElementById('beamer').classList.toggle('boardmode', !!bm);
+  const bb = document.getElementById('bBoard');
+  bb.classList.toggle('hidden', !bm); bb.innerHTML = bm ? boardHTML(st, false) : '';
+  document.getElementById('bInfo').textContent = st.phase==='setup' ? '' : (bm ? `Ziel: Feld ${st.goal} · ${st.roundTime} s pro Runde · ⭐ leichte Karte 1 Feld · ⭐⭐ schwere Karte 2 Felder` : `${st.roundTime} s pro Runde · Erklären 1 P. · Pantomime/Zeichnen 2 P.`);
   if(st.phase==='setup'){
     ts.innerHTML=''; ts.style.gridTemplateColumns='';
     document.getElementById('bStage').innerHTML = '<div class="status"><div class="big">Gleich geht\'s los!</div><div class="sub">Erklären · Pantomime · Zeichnen</div></div>';
     celebrated=false; return;
   }
   ts.style.gridTemplateColumns = `repeat(${st.teams.length},1fr)`;
-  ts.innerHTML = st.teams.map((t,i)=>`<div class="bt ${i===st.active&&st.phase!=='end'?'active':''}" style="background:${t.color}">${i===st.active&&st.phase!=='end'?'<div class="badge">ist dran</div>':''}<div class="n">${esc(t.name)}</div><div class="p">${t.score}</div></div>`).join('');
+  ts.innerHTML = st.teams.map((t,i)=>`<div class="bt ${i===st.active&&st.phase!=='end'?'active':''}" style="background:${t.color}">${i===st.active&&st.phase!=='end'?'<div class="badge">ist dran</div>':''}<div class="n">${esc(t.name)}</div><div class="p">${t.score}${bm?`<span class="goalof"> / ${st.goal}</span>`:''}</div></div>`).join('');
   const stage = document.getElementById('bStage');
   const at = st.teams[st.active];
   if(st.phase==='ready'){
     celebrated=false;
-    stage.innerHTML = `<div class="status"><div class="big" style="color:${at.color};filter:brightness(1.5)">${esc(at.name)}</div><div class="big">ist dran!</div><div class="sub">Wer kommt nach vorne?</div></div>`;
+    const nm = bm ? MODES[fieldMode(st)] : null;
+    stage.innerHTML = `<div class="status"><div class="big" style="color:${at.color};filter:brightness(1.5)">${esc(at.name)}</div><div class="big">ist dran!</div>${nm?`<div class="modechip" style="background:${nm.col};margin:2vh 0 0">${nm.icon} Feld: ${nm.name}</div>`:''}<div class="sub">Wer kommt nach vorne?</div></div>`;
   } else if(st.phase==='play'){
-    const m = st.card ? MODES[st.card.m] : MODES.E;
+    const m = st.card ? MODES[st.card.m] : (bm ? MODES[fieldMode(st)] : MODES.E);
     stage.innerHTML = `<div class="ring" id="bRing"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="8"/><circle id="bArc" cx="50" cy="50" r="45" fill="none" stroke="#f5c542" stroke-width="8" stroke-linecap="round"/></svg><div class="t" id="bT"></div></div>
-      <div class="status">${st.card?`<div class="modechip" style="background:${m.col}">${m.icon} ${m.name}</div>`:''}<div class="big">Begriff in Bearbeitung</div><div class="dots"><span></span><span></span><span></span></div>
-      <div class="sub">${st.endsAt?'':'⏸ Pause · '}Diese Runde: ${st.roundCount} erraten · ${st.roundPts} ${st.roundPts===1?'Punkt':'Punkte'}</div></div>`;
+      <div class="status">${(st.card||bm)?`<div class="modechip" style="background:${m.col}">${m.icon} ${m.name}${(bm&&st.card)?(cardPts(st.card)===2?' · ⭐⭐':' · ⭐'):''}</div>`:''}<div class="big">Begriff in Bearbeitung</div><div class="dots"><span></span><span></span><span></span></div>
+      <div class="sub">${st.endsAt?'':'⏸ Pause · '}Diese Runde: ${st.roundCount} erraten · ${st.roundPts} ${bm?(st.roundPts===1?'Feld vor':'Felder vor'):(st.roundPts===1?'Punkt':'Punkte')}</div></div>`;
     beamerTick();
   } else if(st.phase==='end'){
     const ranked = st.teams.map(t=>t).sort((a,b)=>b.score-a.score);
