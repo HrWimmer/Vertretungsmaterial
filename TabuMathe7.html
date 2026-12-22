@@ -211,6 +211,7 @@ input,select{font-family:inherit;font-size:17px;min-height:44px;border-radius:10
     <p class="muted small">Mit dem Handy scannen (oder den Code eingeben) – zeigt dann automatisch die Karte, die gerade am iPad dran ist.</p>
     <div class="qrbox" id="pairQr"></div>
     <div class="codetxt" id="pairCodeText">----</div>
+    <p class="small" id="pairServerStatus" style="font-weight:700;margin:6px 0 2px">⏳ Verbinde mit dem Kopplungs-Server …</p>
     <p class="muted small" id="pairStatusText">⚪ Noch kein Handy verbunden</p>
     <button class="ghost" id="btnPairClose" style="margin-top:10px">Schließen</button>
   </div>
@@ -449,22 +450,43 @@ function updatePairStatus(on){
 function sendCardToPhone(){
   if(isPhonePaired()) try{ kartenConn.send({t:'card', card:S.card, board:isBoard()}); }catch(e){}
 }
-function wireKartenConn(){
-  kartenConn.on('open', ()=>{ updatePairStatus(true); if(S.phase==='play' && !S.card){ drawCard(); publish(); } else sendCardToPhone(); });
-  kartenConn.on('close', ()=>{ kartenConn=null; updatePairStatus(false); });
-  kartenConn.on('error', ()=>{ kartenConn=null; updatePairStatus(false); });
+const PEER_PREFIX = 'TABU7-';
+function setPairInfo(t){ const el=document.getElementById('pairServerStatus'); if(el) el.textContent=t; }
+function wireKartenConn(c){
+  c.on('open', ()=>{
+    if(kartenConn && kartenConn!==c){ try{ kartenConn.close(); }catch(e){} } // altes Handy ersetzen
+    kartenConn = c; updatePairStatus(true);
+    if(S.phase==='play' && !S.card){ drawCard(); publish(); } else sendCardToPhone();
+  });
+  const drop = ()=>{ if(kartenConn===c){ kartenConn=null; updatePairStatus(false); } };
+  c.on('close', drop); c.on('error', drop);
 }
 function ensureHostPeer(){
-  if(hostPeer) return;
+  if(hostPeer && !hostPeer.destroyed){
+    if(hostPeer.disconnected){ try{ hostPeer.reconnect(); }catch(e){} }
+    return;
+  }
+  if(typeof Peer==='undefined'){ setPairInfo('⚠️ Kopplung nicht möglich (PeerJS fehlt).'); return; }
   if(!S.room){ S.room=genCode(); save(); }
+  setPairInfo('⏳ Verbinde mit dem Kopplungs-Server …');
   try{
-    hostPeer = new Peer('TABU7-'+S.room);
-    hostPeer.on('connection', c=>{ kartenConn=c; wireKartenConn(); });
-    hostPeer.on('error', e=>{ console.error('PeerJS-Fehler (Handy-Kopplung):', e); });
-  }catch(e){ console.error(e); }
+    const p = new Peer(PEER_PREFIX+S.room);
+    hostPeer = p;
+    p.on('open', ()=>setPairInfo('✅ Bereit – jetzt den QR-Code mit dem Handy scannen.'));
+    p.on('connection', c=>wireKartenConn(c));
+    p.on('disconnected', ()=>{ if(p.destroyed) return; setPairInfo('⏳ Server-Verbindung unterbrochen – verbinde neu …'); setTimeout(()=>{ try{ if(!p.destroyed) p.reconnect(); }catch(e){} }, 1500); });
+    p.on('error', e=>{
+      console.error('PeerJS-Fehler (Handy-Kopplung):', e);
+      if(e.type==='unavailable-id'){ // Code ist noch in einem anderen Fenster/Gerät belegt → neuen Code holen
+        try{ p.destroy(); }catch(_){}
+        hostPeer=null; S.room=genCode(); save(); ensureHostPeer(); refreshPairModal(); return;
+      }
+      if(['network','server-error','socket-error','socket-closed','browser-incompatible'].includes(e.type))
+        setPairInfo('⚠️ Kein Kontakt zum Kopplungs-Server. Ist das iPad online? Notfalls Seite neu laden.');
+    });
+  }catch(e){ console.error(e); setPairInfo('⚠️ Kopplung nicht möglich.'); }
 }
-function openPairModal(){
-  ensureHostPeer();
+function refreshPairModal(){
   document.getElementById('pairCodeText').textContent = S.room || '----';
   updatePairStatus(isPhonePaired());
   const qrEl = document.getElementById('pairQr'); qrEl.innerHTML='';
@@ -473,6 +495,10 @@ function openPairModal(){
   } else {
     new QRCode(qrEl, {text: baseUrl()+'?room='+S.room+'#karten', width:150, height:150, colorDark:'#000000', colorLight:'#ffffff', correctLevel: QRCode.CorrectLevel.M});
   }
+}
+function openPairModal(){
+  ensureHostPeer();
+  refreshPairModal();
   document.getElementById('pairModal').classList.remove('hidden');
 }
 
@@ -481,6 +507,8 @@ function initControl(){
   try{ const o = JSON.parse(localStorage.getItem(KEY)); if(o && o.teams) S = Object.assign(freshState(), o); }catch(e){}
   if(!S) S = freshState();
   if(S.phase==='play' && S.endsAt){ S.remain = Math.max(0,S.endsAt-Date.now()); S.endsAt=null; } // nach Neuladen pausiert
+  if(isHostedOnline()) setTimeout(ensureHostPeer, 300);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && hostPeer) ensureHostPeer(); });
   window.addEventListener('message', ev=>{ if(ev.data && ev.data.tabuHello){ beamerWin = ev.source; publish(); } });
   if(bc) bc.onmessage = ev=>{ if(ev.data && ev.data.tabuHello) publish(); };
   const $=id=>document.getElementById(id);
@@ -686,24 +714,48 @@ function renderPbar(){
 
 /* ===================== KARTEN-CLIENT (Handy, per PeerJS gekoppelt) ===================== */
 function connectToHost(code){
-  const joinStatus = document.getElementById('joinStatus');
-  if(joinStatus) joinStatus.textContent = 'Verbinde …';
-  let kPeer;
-  try{ kPeer = new Peer(); }catch(e){ if(joinStatus) joinStatus.textContent = 'Verbindung nicht möglich (PeerJS fehlt).'; return; }
-  kPeer.on('open', ()=>{
-    const kConn = kPeer.connect('TABU7-'+code);
+  const st = t=>{ const a=document.getElementById('coStatus'); if(a) a.textContent=t; const j=document.getElementById('joinStatus'); if(j) j.textContent=t; };
+  if(typeof Peer==='undefined'){ st('Verbindung nicht möglich (PeerJS fehlt).'); return; }
+  let kPeer, tries=0, connected=false, timer=null, scheduled=false;
+  try{ kPeer = new Peer(); }catch(e){ st('Verbindung nicht möglich.'); return; }
+  st('⏳ Verbinde mit dem Kopplungs-Server …');
+  const giveUp = ()=>st('❌ Keine Verbindung zum iPad. Am iPad „📱 Handy koppeln“ öffnen – dort muss „✅ Bereit“ stehen – und den QR-Code neu scannen. Beide Geräte brauchen Internet.');
+  const retry = ()=>{
+    if(connected || scheduled) return;
+    if(tries>=15){ giveUp(); return; }
+    scheduled=true; setTimeout(()=>{ scheduled=false; attempt(); }, 2500);
+  };
+  const attempt = ()=>{
+    if(connected) return;
+    if(kPeer.disconnected){ try{ kPeer.reconnect(); }catch(e){} retry(); return; }
+    tries++;
+    st(`🔎 Suche das iPad (Code ${code}) … Versuch ${tries}`);
+    let kConn;
+    try{ kConn = kPeer.connect(PEER_PREFIX+code, {reliable:true}); }catch(e){ kConn=null; }
+    if(!kConn){ retry(); return; } // Server-Verbindung gerade weg: später erneut
+    clearTimeout(timer);
+    timer = setTimeout(()=>{ if(!connected){ try{ kConn.close(); }catch(e){} retry(); } }, 9000);
     kConn.on('open', ()=>{
+      connected=true; clearTimeout(timer);
       document.getElementById('joinScreen').classList.add('hidden');
       document.getElementById('cardsOnly').classList.remove('hidden');
       document.getElementById('coBtnRow').classList.add('hidden');
-      document.getElementById('coStatus').textContent = '🔗 Verbunden – die Karte wechselt automatisch, sobald sie am iPad dran ist.';
+      st('🔗 Verbunden – die Karte wechselt automatisch, sobald sie am iPad dran ist.');
       document.getElementById('coCard').innerHTML = '<div class="cover">Warte auf die nächste Karte …<br>🙈</div>';
     });
     kConn.on('data', d=>{ if(d && d.t==='card') renderKartenCard(d.card, d.board); });
-    kConn.on('close', ()=>{ document.getElementById('coStatus').textContent = '❌ Verbindung getrennt. Seite neu laden.'; });
+    kConn.on('close', ()=>{ if(connected){ connected=false; tries=0; st('⚠️ Verbindung getrennt – verbinde neu …'); retry(); } });
+  };
+  kPeer.on('open', attempt);
+  kPeer.on('disconnected', ()=>{ setTimeout(()=>{ try{ if(!kPeer.destroyed) kPeer.reconnect(); }catch(e){} }, 1500); });
+  kPeer.on('error', e=>{
+    if(e.type==='peer-unavailable'){ clearTimeout(timer); st(`🔎 iPad mit Code ${code} noch nicht gefunden – neuer Versuch …`); retry(); }
+    else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){ st('⚠️ Kein Kontakt zum Kopplungs-Server. Internet am Handy prüfen – neuer Versuch …'); retry(); }
+    else if(e.type==='disconnected'){ retry(); }
+    else { st('⚠️ Verbindungsfehler ('+e.type+') – neuer Versuch …'); retry(); }
   });
-  kPeer.on('error', ()=>{ if(joinStatus) joinStatus.textContent = 'Code nicht gefunden. Bitte am iPad prüfen und erneut versuchen.'; });
 }
+
 function renderKartenCard(card, board){
   document.getElementById('coCard').innerHTML = card ? cardHTML(card, !!board) : '<div class="cover">Warte auf die nächste Karte …<br>🙈</div>';
 }
