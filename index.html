@@ -43,13 +43,14 @@
     text-transform: uppercase;
     letter-spacing: 0.08em;
   }
-  .section-title:first-of-type { margin-top: 0; }
+  .section-title { margin-top: 0; }
+  section + section .section-title { margin-top: 2.5rem; }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 1rem;
   }
-  a.card {
+  .card {
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
@@ -79,6 +80,24 @@
     color: #c7cbf7;
     line-height: 1.4;
   }
+  .card.gruppe { cursor: default; }
+  .card.gruppe .title { margin-top: 0.1rem; }
+  .card.gruppe:hover { transform: none; background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); }
+  .pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.35rem; }
+  .pills a {
+    text-decoration: none; color: #0a0b2e; background: #ffcc00; font-weight: 700; font-size: 0.9rem;
+    padding: 0.45rem 0.75rem; border-radius: 999px; min-height: 36px; display: inline-flex; align-items: center;
+    transition: transform 0.12s ease, background 0.12s ease;
+  }
+  .pills a:hover, .pills a:focus-visible { background: #fff1a8; transform: translateY(-2px); }
+  .pills a small { font-weight: 600; opacity: 0.75; margin-left: 0.3rem; }
+  .filter { display: flex; flex-wrap: wrap; gap: 0.45rem; justify-content: center; margin: -1rem 0 2rem; }
+  .filter button {
+    font: inherit; font-weight: 700; color: #f5f5ff; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 999px; padding: 0.45rem 0.95rem; min-height: 40px; cursor: pointer;
+  }
+  .filter button.an { background: #ffcc00; color: #0a0b2e; border-color: #ffcc00; }
+  .weg { display: none !important; }
   footer {
     text-align: center;
     margin-top: 3rem;
@@ -94,190 +113,144 @@
   </header>
 
   <main>
+    <div class="filter" id="filter"><button data-f="alle" class="an">Alle Spiele</button><button data-f="5" class="">Klasse 5</button><button data-f="6" class="">Klasse 6</button><button data-f="7" class="">Klasse 7</button><button data-f="8" class="">Klasse 8</button><button data-f="9" class="">Klasse 9</button><button data-f="10" class="">Klasse 10</button><button data-f="11" class="">Klasse 11</button></div>
+
+    <section>
     <div class="section-title">Jeopardy-Quizspiele</div>
     <div class="grid">
-      <a class="card" href="JeopardyAbschlussKlasse5.html">
+      <div class="card gruppe">
         <span class="emoji">🧮</span>
-        <span class="title">Mathe Jeopardy – 5. Klasse</span>
-        <span class="desc">Gymnasium Bayern, Abschluss-Quiz</span>
-      </a>
-      <a class="card" href="JeopardyWeihnachtenKlasse5Mathe.html">
+        <span class="title">Mathe-Jeopardy zum Schuljahresende</span>
+        <span class="desc">Gymnasium Bayern, Abschluss-Quiz (ab Klasse 6 mit Känguru-Fragen)</span>
+        <div class="pills"><a href="JeopardyAbschlussKlasse5.html" data-k="5">Klasse 5</a><a href="2.JeopardyAbschlussKlasse5.html" data-k="5">Klasse 5<small>Jahresrückblick</small></a><a href="JeopardyAbschlussKlasse6.html" data-k="6">Klasse 6</a><a href="JeopardyAbschlussKlasse7.html" data-k="7">Klasse 7</a><a href="JeopardyAbschlussKlasse8.html" data-k="8">Klasse 8</a><a href="JeopardyAbschlussKlasse9.html" data-k="9">Klasse 9</a><a href="JeopardyAbschlussKlasse10.html" data-k="10">Klasse 10</a><a href="JeopardyAbschlussKlasse11.html" data-k="11">Klasse 11</a></div>
+      </div>
+      <div class="card gruppe">
+        <span class="emoji">🚀</span>
+        <span class="title">Jeopardy zum Schuljahresstart</span>
+        <span class="desc">Wiederholung des Stoffs aus den Vorjahren</span>
+        <div class="pills"><a href="JeopardyStartM7.html" data-k="7">Mathe 7<small>Stoff 5/6</small></a><a href="JeopardyStartM9Quadratwurzeln.html" data-k="9">Mathe 9<small>Stoff 8 + Wurzeln</small></a><a href="JeopardyStartP8.html" data-k="8">Physik 8<small>Stoff 7</small></a></div>
+      </div>
+      <div class="card gruppe">
         <span class="emoji">🎄</span>
-        <span class="title">Jeopardy Weihnachten Klasse 5 Mathe</span>
-        <span class="desc">Weihnachtswissen trifft Zahlen & Rechnen</span>
-      </a>
-      <a class="card" href="JeopardyWeihnachtenKlasse7Mathe.html">
-        <span class="emoji">🎄</span>
-        <span class="title">Jeopardy Weihnachten Klasse 7 Mathe</span>
-        <span class="desc">Weihnachtswissen trifft Terme, Symmetrie &amp; Konstruktionen</span>
-      </a>
-      <a class="card" href="JeopardyWeihnachtenKlasse9Mathe.html">
-        <span class="emoji">🎄</span>
-        <span class="title">Jeopardy Weihnachten Klasse 9 Mathe</span>
-        <span class="desc">Weihnachtswissen trifft Wurzeln, Parabeln &amp; Lösungsformel</span>
-      </a>
-      <a class="card" href="2.JeopardyAbschlussKlasse5.html">
-        <span class="emoji">🧮</span>
-        <span class="title">Mathe Jeopardy – 5. Klasse (Jahresrückblick)</span>
-        <span class="desc">Zweite Version, Jahresrückblick</span>
-      </a>
-      <a class="card" href="JeopardyAbschlussKlasse6.html">
-        <span class="emoji">🧮</span>
-        <span class="title">Mathe Jeopardy – 6. Klasse</span>
-        <span class="desc">Gymnasium Bayern, Abschluss-Quiz inkl. Känguru</span>
-      </a>
-      <a class="card" href="JeopardyAbschlussKlasse7.html">
-        <span class="emoji">📐</span>
-        <span class="title">Mathe Jeopardy – 7. Klasse</span>
-        <span class="desc">Gymnasium Bayern, Abschluss-Quiz inkl. Känguru</span>
-      </a>
-      <a class="card" href="JeopardyAbschlussKlasse8.html">
-        <span class="emoji">🎲</span>
-        <span class="title">Mathe Jeopardy – 8. Klasse</span>
-        <span class="desc">Gymnasium Bayern, Abschluss-Quiz inkl. Känguru</span>
-      </a>
-      <a class="card" href="JeopardyAbschlussKlasse9.html">
-        <span class="emoji">📏</span>
-        <span class="title">Mathe Jeopardy – 9. Klasse</span>
-        <span class="desc">Gymnasium Bayern, Abschluss-Quiz inkl. Känguru</span>
-      </a>
-      <a class="card" href="JeopardyAbschlussKlasse10.html">
-        <span class="emoji">🌊</span>
-        <span class="title">Mathe Jeopardy – 10. Klasse</span>
-        <span class="desc">Gymnasium Bayern, Abschluss-Quiz inkl. Känguru</span>
-      </a>
-      <a class="card" href="JeopardyAbschlussKlasse11.html">
-        <span class="emoji">📉</span>
-        <span class="title">Mathe Jeopardy – 11. Klasse</span>
-        <span class="desc">Gymnasium Bayern, Abschluss-Quiz inkl. Känguru</span>
-      </a>
-      <a class="card" href="JeopardyAllgemeinwissenUnterstufe.html">
-        <span class="emoji">🌍</span>
-        <span class="title">Allgemeinwissen Jeopardy – Unterstufe</span>
-        <span class="desc">Klasse 5–7</span>
-      </a>
-      <a class="card" href="JeopardyAllgemeinwissenMittelstufeeinfach.html">
-        <span class="emoji">🌍</span>
-        <span class="title">Allgemeinwissen Jeopardy – 9. Klasse</span>
-        <span class="desc">Quizduell Edition</span>
-      </a>
-      <a class="card" href="JeopardyAllgemeinwissenschwierig.html">
-        <span class="emoji">🌍</span>
-        <span class="title">Allgemeinwissen Jeopardy – 9. Klasse</span>
-        <span class="desc">Pro Edition, schwieriger</span>
-      </a>
-      <a class="card" href="JeopardyStartM7.html">
-        <span class="emoji">📐</span>
-        <span class="title">Mathe Jeopardy – Start 7. Klasse</span>
-        <span class="desc">Wiederholung aus Klasse 5/6</span>
-      </a>
-      <a class="card" href="JeopardyStartM9Quadratwurzeln.html">
-        <span class="emoji">√</span>
-        <span class="title">Mathe Jeopardy – Start 9. Klasse (mit Quadratwurzeln)</span>
-        <span class="desc">Wiederholung aus Klasse 8 + Quadratwurzeln</span>
-      </a>
-      <a class="card" href="JeopardyStartP8.html">
+        <span class="title">Weihnachts-Jeopardy Mathe</span>
+        <span class="desc">Weihnachtswissen trifft den Mathe-Stoff der Klasse</span>
+        <div class="pills"><a href="JeopardyWeihnachtenKlasse5Mathe.html" data-k="5">Klasse 5</a><a href="JeopardyWeihnachtenKlasse7Mathe.html" data-k="7">Klasse 7</a><a href="JeopardyWeihnachtenKlasse9Mathe.html" data-k="9">Klasse 9</a></div>
+      </div>
+      <div class="card gruppe">
         <span class="emoji">⚡</span>
-        <span class="title">Physik Jeopardy – Start 8. Klasse</span>
-        <span class="desc">Wiederholung aus Klasse 7 (NuT-Physik)</span>
-      </a>
-      <a class="card" href="Ph9_Jeopardy_Wiederholung-Ph7-9_Scf%20(2).html">
-        <span class="emoji">⚡</span>
-        <span class="title">Physik Jeopardy – Wiederholung 7 bis 9</span>
-        <span class="desc">Wiederholung Physik der Klassen 7, 8 und 9</span>
+        <span class="title">Physik-Jeopardy</span>
+        <span class="desc">Wiederholung Physik</span>
+        <div class="pills"><a href="JeopardyStartP8.html" data-k="8">Start 8<small>Stoff 7</small></a><a href="Ph9_Jeopardy_Wiederholung-Ph7-9_Scf%20(2).html" data-k="9">Wiederholung 7–9</a></div>
+      </div>
+      <div class="card gruppe">
+        <span class="emoji">🌍</span>
+        <span class="title">Allgemeinwissen-Jeopardy</span>
+        <span class="desc">Für jedes Fach und jede Vertretungsstunde</span>
+        <div class="pills"><a href="JeopardyAllgemeinwissenUnterstufe.html" data-k="5 6 7">Unterstufe<small>Klasse 5–7</small></a><a href="JeopardyAllgemeinwissenMittelstufeeinfach.html" data-k="8 9 10">Mittelstufe<small>Quizduell Edition</small></a><a href="JeopardyAllgemeinwissenschwierig.html" data-k="8 9 10 11">Mittelstufe Pro<small>schwieriger</small></a></div>
+      </div>
+    </div>
+    </section>
+
+    <section>
+    <div class="section-title">Erklären &amp; Raten</div>
+    <div class="grid">
+      <div class="card gruppe">
+        <span class="emoji">🗣️</span>
+        <span class="title">Tabu</span>
+        <span class="desc">Begriffe erklären, ohne die Tabu-Wörter zu sagen · Mathe auch als Spielbrett wie Activity, Handy als Kartenstapel</span>
+        <div class="pills"><a href="TabuMathe5.html" data-k="5">Mathe 5</a><a href="TabuMathe7.html" data-k="7">Mathe 7</a><a href="TabuMathe9.html" data-k="9">Mathe 9</a><a href="Ph9_Tabu_Spiel_Scf%20(4).html" data-k="9">Physik 9</a></div>
+      </div>
+      <a class="card" href="MatheAgenten.html?set=allgemein" data-k="alle">
+        <span class="emoji">🕵️</span>
+        <span class="title">Wort-Agenten</span>
+        <span class="desc">Teamspiel mit Hinweiswörtern – Begriffe frei wählbar: Allgemein, Weihnachten, Mathe 5–10, Physik 7–11/12 · auch zu zweit</span>
       </a>
     </div>
+    </section>
 
-    <div class="section-title">Mathe-Duell-Spiele</div>
+    <section>
+    <div class="section-title">Würfel &amp; Wahrscheinlichkeit</div>
     <div class="grid">
-      <a class="card" href="mathe_fu_ball_bruchrechnen.html">
-        <span class="emoji">⚽</span>
-        <span class="title">Mathe-Fußball: Bruchrechnen</span>
-        <span class="desc">Spiel 1 gegen 1 oder in Teams</span>
+      <a class="card" href="Projekt%20Roulette/index.html" data-k="alle">
+        <span class="emoji">🎡</span>
+        <span class="title">Klassen-Roulette</span>
+        <span class="desc">Wahrscheinlichkeit live: Lehrkraft eröffnet einen Tisch, alle Teams setzen gleichzeitig</span>
       </a>
-      <a class="card" href="mathe_fu_ball_wurzelrechnen.html">
-        <span class="emoji">⚽</span>
-        <span class="title">Mathe-Fußball: Wurzelrechnen</span>
-        <span class="desc">Spiel 1 gegen 1 oder in Teams &middot; 9. Klasse</span>
+      <a class="card" href="Wuerfelreihen.html" data-k="alle">
+        <span class="emoji">🎨</span>
+        <span class="title">Würfelreihen</span>
+        <span class="desc">Vier Farbreihen ankreuzen: Würfeltisch am Beamer, Spielzettel auf jedem Gerät · viele Varianten</span>
       </a>
-    </div>
-
-    <div class="section-title">Kopfrechnen &amp; Strategiespiele</div>
-    <div class="grid">
-      <a class="card" href="1000undraus.html">
+      <a class="card" href="Schweinespielchen.html" data-k="alle">
+        <span class="emoji">🐷</span>
+        <span class="title">Das Schweinespiel (Pig)</span>
+        <span class="desc">Weiterwürfeln oder sichern? Das Risiko-Würfelspiel</span>
+      </a>
+      <a class="card" href="1000undraus.html" data-k="alle">
         <span class="emoji">🎲</span>
         <span class="title">1000 und raus</span>
         <span class="desc">Das Würfelspiel</span>
       </a>
-      <a class="card" href="Schweinespielchen.html">
-        <span class="emoji">🐷</span>
-        <span class="title">Das Schweinespiel (Pig)</span>
-        <span class="desc">Das Risiko-Würfelspiel</span>
+    </div>
+    </section>
+
+    <section>
+    <div class="section-title">Quiz &amp; Duelle</div>
+    <div class="grid">
+      <a class="card" href="Projekt%20Quizduell/index.html" data-k="8">
+        <span class="emoji">⚡</span>
+        <span class="title">MINT QuizDuell</span>
+        <span class="desc">Mathe &amp; Physik 8. Klasse, Live-Duell zu zweit</span>
       </a>
-      <a class="card" href="NimSpiel.html">
-        <span class="emoji">➖</span>
-        <span class="title">Das Nim-Spiel (15 Striche)</span>
-        <span class="desc">Strategie- &amp; Modulo-Spiel</span>
+      <a class="card" href="Projekt%20WerwirdMillionar/index.html" data-k="8">
+        <span class="emoji">💎</span>
+        <span class="title">Wer wird Millionär?</span>
+        <span class="desc">Mathe 8. Klasse, 15 Fragen, Gewinnstufen &amp; Joker</span>
       </a>
-      <a class="card" href="Zielzahljagd.html">
+      <div class="card gruppe">
+        <span class="emoji">⚽</span>
+        <span class="title">Mathe-Fußball</span>
+        <span class="desc">Spiel 1 gegen 1 oder in Teams</span>
+        <div class="pills"><a href="mathe_fu_ball_bruchrechnen.html" data-k="5 6">Bruchrechnen</a><a href="mathe_fu_ball_wurzelrechnen.html" data-k="9">Wurzelrechnen<small>Klasse 9</small></a></div>
+      </div>
+    </div>
+    </section>
+
+    <section>
+    <div class="section-title">Knobeln &amp; Kopfrechnen</div>
+    <div class="grid">
+      <a class="card" href="Zielzahljagd.html" data-k="alle">
         <span class="emoji">🎯</span>
         <span class="title">Die Zielzahl-Jagd</span>
         <span class="desc">Kopfrechnen mit allen 6 Zahlen</span>
       </a>
+      <a class="card" href="NimSpiel.html" data-k="alle">
+        <span class="emoji">➖</span>
+        <span class="title">Das Nim-Spiel (15 Striche)</span>
+        <span class="desc">Strategie- &amp; Modulo-Spiel</span>
+      </a>
     </div>
+    </section>
 
-    <div class="section-title">Quizduell (Live 1-gegen-1)</div>
-    <div class="grid">
-      <a class="card" href="Projekt%20Quizduell/index.html">
-        <span class="emoji">⚡</span>
-        <span class="title">MINT QuizDuell</span>
-        <span class="desc">8. Klasse: Mathe &amp; Physik, Live-Duell zu zweit</span>
-      </a>
-    </div>
-
-    <div class="section-title">Wer wird Millionär?</div>
-    <div class="grid">
-      <a class="card" href="Projekt%20WerwirdMillionar/index.html">
-        <span class="emoji">💎</span>
-        <span class="title">Wer wird Millionär? – Mathe 8. Klasse</span>
-        <span class="desc">Gymnasium Bayern, 15 Fragen, Gewinnstufen &amp; Joker</span>
-      </a>
-    </div>
-
-    <div class="section-title">Klassen-Roulette (Live, viele Teams)</div>
-    <div class="grid">
-      <a class="card" href="Projekt%20Roulette/index.html">
-        <span class="emoji">🎡</span>
-        <span class="title">Klassen-Roulette – Wahrscheinlichkeit live</span>
-        <span class="desc">Lehrkraft eröffnet einen Tisch, alle Teams setzen gleichzeitig</span>
-      </a>
-    </div>
-
-    <div class="section-title">Tabu-Spiele</div>
-    <div class="grid">
-      <a class="card" href="TabuMathe5.html">
-        <span class="emoji">🗣️</span>
-        <span class="title">Mathe-Tabu – 5. Klasse</span>
-        <span class="desc">Zahlen, Teilbarkeit, Addition/Subtraktion &amp; Weihnachten · auch als Spielbrett wie Activity</span>
-      </a>
-      <a class="card" href="TabuMathe7.html">
-        <span class="emoji">📐</span>
-        <span class="title">Mathe-Tabu – 7. Klasse</span>
-        <span class="desc">Terme, Termumformungen, Symmetrie &amp; Konstruktionen · auch als Spielbrett</span>
-      </a>
-      <a class="card" href="TabuMathe9.html">
-        <span class="emoji">√</span>
-        <span class="title">Mathe-Tabu – 9. Klasse</span>
-        <span class="desc">Quadratwurzeln, reelle Zahlen, Parabeln &amp; Gleichungen · auch als Spielbrett</span>
-      </a>
-      <a class="card" href="Ph9_Tabu_Spiel_Scf%20(4).html">
-        <span class="emoji">🔬</span>
-        <span class="title">Physik-Tabu – 9. Klasse</span>
-        <span class="desc">Begriffe erklären, zeichnen &amp; vorspielen</span>
-      </a>
-    </div>
   </main>
 
   <footer>Vertretungsmaterial &middot; Hauptmenü</footer>
+<script>
+// Klassenfilter: blendet Spiele aus, die nicht zur gewählten Klasse passen (Spiele für alle bleiben sichtbar)
+(function(){
+  const passt = (k, f) => f === 'alle' || !k || k === 'alle' || k.split(' ').includes(f);
+  function filtere(f){
+    document.querySelectorAll('#filter button').forEach(b => b.classList.toggle('an', b.dataset.f === f));
+    document.querySelectorAll('.pills a').forEach(a => a.classList.toggle('weg', !passt(a.dataset.k, f)));
+    document.querySelectorAll('.card.gruppe').forEach(c => c.classList.toggle('weg', !c.querySelector('.pills a:not(.weg)')));
+    document.querySelectorAll('a.card').forEach(c => c.classList.toggle('weg', !passt(c.dataset.k, f)));
+    document.querySelectorAll('section').forEach(s => s.classList.toggle('weg', !s.querySelector('.card:not(.weg)')));
+    try{ localStorage.setItem('menu-klasse', f); }catch(e){}
+  }
+  document.querySelectorAll('#filter button').forEach(b => b.onclick = () => filtere(b.dataset.f));
+  let f = 'alle'; try{ f = localStorage.getItem('menu-klasse') || 'alle'; }catch(e){}
+  filtere(f);
+})();
+</script>
 </body>
 </html>

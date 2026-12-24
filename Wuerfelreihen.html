@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Würfelreihen</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<script src="qrcode.local.js"></script>
+<style>
+  :root{ --bg:#0f172a; --panel:#1e293b; --text:#f1f5f9; --muted:#94a3b8; --gold:#fbbf24;
+         --rot:#dc2626; --gelb:#eab308; --gruen:#16a34a; --blau:#2563eb; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; min-height:100%; }
+  body{ font-family:Nunito, system-ui, sans-serif; background:radial-gradient(circle at 50% 0%, #1e293b, #0b1120 70%); color:var(--text); }
+  button{ font-family:inherit; touch-action:manipulation; cursor:pointer; border:0; }
+  .hidden{ display:none !important; }
+  #backToMenu{ position:fixed; top:12px; left:12px; z-index:50; background:rgba(15,23,42,.85); color:#fff; padding:8px 14px; border-radius:999px; font-size:14px; text-decoration:none; border:1px solid rgba(255,255,255,.25); }
+  h1,h2{ font-family:Fredoka, sans-serif; font-weight:700; }
+  .knopf{ min-height:48px; padding:0 20px; border-radius:14px; font-weight:800; font-size:17px; color:#fff; background:#334155; }
+  .knopf.gold{ background:linear-gradient(135deg,#fbbf24,#f59e0b); color:#2a1800; }
+  .knopf:disabled{ opacity:.4; cursor:default; }
+  @media (hover:hover){ .knopf:not(:disabled):hover{ filter:brightness(1.12); } }
+  .karte{ background:var(--panel); border-radius:20px; padding:18px; }
+  .zeile{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  input.text{ min-height:48px; border-radius:12px; border:2px solid #475569; background:#0f172a; color:#fff; font-size:18px; font-weight:800; padding:0 12px; font-family:inherit; }
+
+  /* ---------- Start ---------- */
+  #start{ max-width:980px; margin:0 auto; padding:64px 18px 40px; text-align:center; }
+  #start h1{ font-size:clamp(38px,6vw,64px); margin:0; }
+  #start h1 span{ color:var(--gold); }
+  .unter{ color:var(--muted); font-size:18px; margin:6px 0 28px; }
+  .wahl{ display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+  .wahl button{ background:var(--panel); border:2px solid #334155; border-radius:20px; padding:22px 18px; color:var(--text); text-align:left; min-height:150px; }
+  @media (hover:hover){ .wahl button:hover{ border-color:var(--gold); } }
+  .wahl .ic{ font-size:38px; } .wahl .t{ font-family:Fredoka; font-size:23px; font-weight:700; margin:6px 0 4px; } .wahl .i{ color:var(--muted); font-size:15px; }
+  .regeln{ text-align:left; background:rgba(30,41,59,.7); border-radius:18px; padding:16px 22px; margin-top:24px; color:#cbd5e1; font-size:15px; line-height:1.55; }
+  .regeln b{ color:#fff; }
+
+  /* ---------- Würfeltisch ---------- */
+  #tisch{ min-height:100vh; padding:12px 16px 20px; }
+  .tkopf{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-left:96px; min-height:52px; }
+  .tkopf .dran{ flex:1; text-align:center; font-family:Fredoka; font-size:clamp(22px,2.8vw,40px); font-weight:700; }
+  .tgrid{ display:grid; grid-template-columns:1.3fr 1fr; gap:16px; margin-top:12px; }
+  @media (max-width:900px){ .tgrid{ grid-template-columns:1fr; } }
+  .wuerfel{ display:flex; gap:clamp(10px,1.6vw,22px); justify-content:center; flex-wrap:wrap; padding:18px 6px; }
+  .w{ width:clamp(70px,9vw,130px); aspect-ratio:1; border-radius:20%; box-shadow:0 6px 0 rgba(0,0,0,.35), 0 10px 20px rgba(0,0,0,.35); position:relative; }
+  .w.weiss{ background:#f8fafc; } .w.rot{ background:var(--rot); } .w.gelb{ background:var(--gelb); } .w.gruen{ background:var(--gruen); } .w.blau{ background:var(--blau); }
+  .w .p{ position:absolute; width:19%; height:19%; border-radius:50%; background:#111827; transform:translate(-50%,-50%); }
+  .w.rot .p, .w.gruen .p, .w.blau .p{ background:#fff; } .w.gelb .p{ background:#1f2937; }
+  .w.weg{ opacity:.18; filter:grayscale(1); }
+  .w.weg::after{ content:'🔒'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:40%; }
+  .w.rollt{ animation:rollen .5s ease-out; }
+  @keyframes rollen{ 0%{ transform:rotate(-200deg) scale(.6); } 70%{ transform:rotate(15deg) scale(1.08); } 100%{ transform:rotate(0) scale(1); } }
+  .summe{ text-align:center; font-family:Fredoka; font-size:clamp(26px,3.4vw,50px); }
+  .summe b{ display:inline-block; min-width:1.6em; padding:0 .3em; border-radius:14px; background:#f8fafc; color:#0f172a; margin-left:8px; }
+  .kombis{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:14px; }
+  .kombi{ border-radius:14px; padding:10px 12px; font-weight:900; font-size:clamp(17px,1.8vw,24px); text-align:center; color:#fff; }
+  .kombi.rot{ background:var(--rot); } .kombi.gelb{ background:var(--gelb); color:#1f2937; } .kombi.gruen{ background:var(--gruen); } .kombi.blau{ background:var(--blau); }
+  .kombi.zu{ opacity:.25; }
+  .kombi small{ display:block; font-size:12px; opacity:.85; font-weight:800; }
+  .hinweisTxt{ color:var(--muted); text-align:center; margin-top:10px; font-size:15px; }
+  .spielerListe{ display:flex; flex-wrap:wrap; gap:8px; }
+  .sp{ padding:8px 14px; border-radius:12px; background:#0f172a; border:2px solid #334155; font-weight:800; }
+  .sp.akt{ border-color:var(--gold); background:#3b2f0a; }
+  .schloss{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:8px; }
+  .schloss button{ min-height:48px; border-radius:12px; color:#fff; font-weight:900; font-size:15px; }
+  .schloss .rot{ background:var(--rot); } .schloss .gelb{ background:var(--gelb); color:#1f2937; } .schloss .gruen{ background:var(--gruen); } .schloss .blau{ background:var(--blau); }
+  .schloss .zu{ filter:grayscale(.7) brightness(.6); outline:3px solid #fff; }
+  .stat{ display:flex; align-items:flex-end; gap:4px; height:150px; margin-top:10px; padding:0 4px; }
+  .stat .s{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; position:relative; }
+  .stat .bar{ width:100%; background:linear-gradient(180deg,#fbbf24,#d97706); border-radius:6px 6px 0 0; min-height:2px; }
+  .stat .erw{ position:absolute; left:8%; right:8%; border-top:3px dashed #93c5fd; }
+  .stat .l{ font-size:12px; color:var(--muted); margin-top:3px; font-weight:800; }
+  .stat .n{ font-size:11px; color:#fde68a; font-weight:800; }
+  .qrbox{ display:inline-block; background:#fff; padding:8px; border-radius:12px; }
+
+  /* ---------- Spielzettel ---------- */
+  #zettel{ max-width:1100px; margin:0 auto; padding:58px 10px 30px; }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .tab{ min-height:44px; padding:0 14px; border-radius:12px; background:#0f172a; border:2px solid #334155; color:#cbd5e1; font-weight:800; }
+  .tab.an{ border-color:var(--gold); color:#fff; background:#3b2f0a; }
+  .blatt{ background:#f8fafc; color:#0f172a; border-radius:18px; padding:10px; box-shadow:0 8px 24px rgba(0,0,0,.35); }
+  .reihe{ display:grid; grid-template-columns:repeat(11,minmax(0,1fr)) minmax(0,1.1fr); gap:clamp(3px,.6vw,7px); padding:clamp(5px,.8vw,9px); border-radius:14px; margin-bottom:8px; position:relative; }
+  .reihe.rot{ background:var(--rot); } .reihe.gelb{ background:var(--gelb); } .reihe.gruen{ background:var(--gruen); } .reihe.blau{ background:var(--blau); }
+  .feld{ aspect-ratio:1; padding:0; min-width:0; border-radius:10px; background:rgba(255,255,255,.92); font-family:Fredoka; font-weight:700; font-size:clamp(16px,3vw,34px); display:flex; align-items:center; justify-content:center; position:relative; color:inherit; }
+  .feld.x::after{ content:'✕'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#0f172a; font-size:1.35em; font-weight:700; }
+  .feld.tot{ opacity:.35; }
+  .feld.schl{ border-radius:50%; font-size:clamp(14px,2.4vw,28px); }
+  .reihe.bunt{ background:linear-gradient(90deg,#334155,#475569); }
+  .feld.zf-rot{ color:#b91c1c; } .feld.zf-gelb{ color:#a16207; } .feld.zf-gruen{ color:#15803d; } .feld.zf-blau{ color:#1d4ed8; }
+  .reihe.bunt .feld.zf-rot{ background:#fecaca; } .reihe.bunt .feld.zf-gelb{ background:#fef08a; } .reihe.bunt .feld.zf-gruen{ background:#bbf7d0; } .reihe.bunt .feld.zf-blau{ background:#bfdbfe; }
+  .feld .stern{ position:absolute; top:2px; right:4px; font-size:.45em; color:#f59e0b; text-shadow:0 0 2px #fff; }
+  .feld .mk{ position:absolute; top:1px; left:3px; font-size:.55em; line-height:1; }
+  .feld.glueck{ box-shadow:inset 0 0 0 3px #16a34a; } .feld.pech{ box-shadow:inset 0 0 0 3px #475569; background:#e2e8f0; }
+  .feld.prim{ box-shadow:inset 0 0 0 3px #a855f7; }
+  .w.tippbar{ cursor:pointer; outline:4px dashed var(--gold); outline-offset:4px; }
+  .fehl button.neu.x{ background:#e0f2fe; border-color:#0284c7; color:#0284c7; }
+  .fehl button.joker{ font-size:20px; } .fehl button.joker.x{ background:#dcfce7; border-color:#16a34a; color:#16a34a; }
+  .reihe.zu::after{ content:''; position:absolute; inset:0; background:rgba(15,23,42,.35); border-radius:14px; pointer-events:none; }
+  .unten{ display:flex; gap:14px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-top:8px; padding:4px 6px; }
+  .fehl{ display:flex; gap:8px; align-items:center; font-weight:900; }
+  .fehl button{ width:46px; height:46px; border-radius:10px; background:#e2e8f0; color:#0f172a; font-size:22px; font-weight:900; border:2px solid #94a3b8; }
+  .fehl button.x{ background:#fee2e2; border-color:#dc2626; color:#dc2626; }
+  .punkte{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-family:Fredoka; font-size:clamp(15px,2vw,22px); font-weight:700; }
+  .punkte span{ padding:4px 10px; border-radius:10px; color:#fff; }
+  .punkte .gesamt{ background:#0f172a; font-size:1.2em; }
+  .zknoepfe{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; justify-content:center; }
+  .toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; padding:12px 18px; border-radius:14px; border:2px solid var(--gold); font-weight:800; z-index:60; opacity:0; transition:opacity .25s; pointer-events:none; max-width:92vw; text-align:center; }
+  .toast.zeigen{ opacity:1; }
+  .tri{ font-size:12px; color:#475569; text-align:center; margin-top:6px; }
+</style>
+</head>
+<body>
+<a href="index.html" id="backToMenu">← Menü</a>
+
+<!-- ===================== Start ===================== -->
+<div id="start">
+  <h1>🎲 Würfel<span>reihen</span></h1>
+  <p class="unter">Kreuze in vier Farbreihen sammeln – jeder würfelt mit, aber nur einer darf kombinieren.</p>
+  <div class="wahl">
+    <button data-go="tisch"><div class="ic">🎲</div><div class="t">Würfeltisch</div><div class="i">Für das iPad bzw. den Beamer: hier wird gewürfelt, und alle sehen die Würfel.</div></button>
+    <button data-go="zettel"><div class="ic">📝</div><div class="t">Spielzettel</div><div class="i">Für jedes Gerät der Mitspieler (Handy, Tablet). Mehrere Spieler können sich ein Gerät teilen.</div></button>
+  </div>
+  <div class="regeln">
+    <b>So wird gespielt:</b> Reihum ist ein Spieler aktiv und würfelt mit sechs Würfeln (2 weiße, rot, gelb, grün, blau).<br>
+    <b>1.</b> <b>Alle</b> dürfen die <b>Summe der beiden weißen Würfel</b> in einer beliebigen Reihe ankreuzen.<br>
+    <b>2.</b> Der <b>aktive Spieler</b> darf zusätzlich <b>einen weißen und einen farbigen Würfel</b> kombinieren und die Summe in der Reihe dieser Farbe ankreuzen.<br>
+    Kreuze werden in jeder Reihe <b>von links nach rechts</b> gesetzt; übersprungene Zahlen sind verloren. Kreuzt der aktive Spieler gar nichts an, bekommt er einen <b>Fehlwurf (−5)</b>.<br>
+    Die letzte Zahl einer Reihe (12 bzw. 2) darf man erst ab <b>5 Kreuzen</b> in dieser Reihe ankreuzen. Dann ist die Reihe für alle <b>geschlossen</b> (das Schloss zählt als zusätzliches Kreuz), und der Würfel dieser Farbe fällt weg.<br>
+    <b>Spielende:</b> wenn zwei Reihen geschlossen sind oder jemand vier Fehlwürfe hat. Punkte je Reihe: 1 Kreuz = 1, 2 = 3, 3 = 6, 4 = 10, … (Dreieckszahlen).<br>
+    <b>Varianten</b> (am Würfeltisch wählen): <b>Bunt gemischt</b> – die Felder jeder Reihe sind verschiedenfarbig · <b>Bonus-Sterne ★</b> – Sternfelder geben ein Bonuskreuz in einer anderen Reihe · <b>Joker</b> – 2 Joker pro Spieler für eine beliebige Zahl.<br>
+    <b>Eigene Erfindungen:</b> <b>Zahlen-Chaos 🌀</b> – jede Reihe ist durcheinandergewürfelt · <b>Glück &amp; Pech 🍀💀</b> – Kleeblätter zählen doppelt, Totenköpfe kosten Punkte · <b>Serien-Bonus 🔗</b> – Punkte für lückenlose Dreierketten · <b>Primzahl-Jagd 🟣</b> – Primzahlen bringen Extrapunkte · <b>Neuwurf 🔄</b> – 3-mal im Spiel einen Würfel neu würfeln.
+  </div>
+</div>
+
+<!-- ===================== Würfeltisch ===================== -->
+<div id="tischStart" class="hidden" style="max-width:760px;margin:0 auto;padding:64px 18px">
+  <h1 style="font-size:clamp(30px,5vw,48px);margin:0 0 12px;text-align:center">🎲 Würfeltisch</h1>
+  <div class="karte">
+    <div style="font-weight:800;margin-bottom:6px">Wer spielt mit? (in Spielreihenfolge)</div>
+    <div id="namenListe"></div>
+    <div class="zeile" style="margin-top:8px">
+      <input class="text" id="neuerName" placeholder="Name oder Team" autocomplete="off" autocorrect="off" spellcheck="false" style="flex:1;min-width:160px">
+      <button class="knopf" id="bNameDazu">+ Hinzufügen</button>
+    </div>
+    <div style="font-weight:800;margin:16px 0 6px">Spielvariante</div>
+    <div class="zeile" id="variantenWahl"></div>
+    <div class="zeile" style="margin-top:8px"><button class="knopf" id="bJoker"></button><button class="knopf" id="bNeuwurf"></button></div>
+    <div id="varianteInfo" style="color:#cbd5e1;font-size:14px;margin-top:8px"></div>
+    <div class="zeile" style="justify-content:center;margin-top:16px"><button class="knopf gold" id="bTischStart">▶ Spiel starten</button></div>
+    <div style="display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:16px">
+      <div class="qrbox" id="qrZettel"></div>
+      <div style="max-width:330px;color:#cbd5e1">Mitspieler scannen diesen QR-Code und öffnen damit ihren <b>Spielzettel</b>. Eine Verbindung zum Würfeltisch ist nicht nötig.</div>
+    </div>
+  </div>
+</div>
+
+<div id="tisch" class="hidden">
+  <div class="tkopf">
+    <div class="dran" id="dranAnz"></div>
+    <span id="tischVariante" style="color:#cbd5e1;font-weight:800"></span>
+    <button class="knopf" id="bQrZeigen">📱 QR für Spielzettel</button>
+    <button class="knopf" id="bNeuesSpiel">Neues Spiel</button>
+  </div>
+  <div class="tgrid">
+    <div class="karte">
+      <div class="wuerfel" id="wuerfel"></div>
+      <div class="summe" id="summeAnz"></div>
+      <div class="hinweisTxt" id="ablaufTxt"></div>
+      <div class="zeile" style="justify-content:center;margin-top:14px">
+        <button class="knopf gold" id="bWuerfeln" style="min-width:200px;font-size:20px">🎲 Würfeln</button>
+        <button class="knopf" id="bWeiter">Nächster Spieler ▶</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="karte">
+        <div style="font-weight:800;margin-bottom:8px">Reihenfolge</div>
+        <div class="spielerListe" id="spielerListe"></div>
+      </div>
+      <div class="karte">
+        <div style="font-weight:800">Geschlossene Reihen <span style="color:var(--muted);font-weight:600;font-size:14px">(antippen, wenn jemand eine Reihe schließt)</span></div>
+        <div class="schloss" id="schloss"></div>
+      </div>
+      <div class="karte">
+        <div style="font-weight:800">📊 Wie oft fiel welche Summe der weißen Würfel? <span style="color:var(--muted);font-weight:600;font-size:14px" id="statN"></span></div>
+        <div class="stat" id="stat"></div>
+        <div style="color:var(--muted);font-size:13px;margin-top:6px">Balken = so oft gefallen · <span style="color:#93c5fd">gestrichelt</span> = so oft zu erwarten (z. B. 7 mit Wahrscheinlichkeit 6/36)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Spielzettel ===================== -->
+<div id="zettel" class="hidden">
+  <div class="tabs" id="tabs"></div>
+  <div class="blatt" id="blatt"></div>
+  <div class="zknoepfe">
+    <button class="knopf" id="bRueck">↶ Rückgängig</button>
+    <button class="knopf" id="bSpielerDazu">+ Spieler an diesem Gerät</button>
+    <button class="knopf" id="bUmbenennen">✎ Name</button>
+    <button class="knopf" id="bNeuerZettel">Neuer Zettel</button>
+  </div>
+  <div class="tri">Punkte pro Reihe: 1 · 3 · 6 · 10 · 15 · 21 · 28 · 36 · 45 · 55 · 66 · 78 (Dreieckszahlen)</div>
+</div>
+
+<div id="qrOverlay" class="hidden" style="position:fixed;inset:0;background:rgba(2,6,23,.8);display:flex;align-items:center;justify-content:center;z-index:70">
+  <div class="karte" style="text-align:center"><div style="font-weight:800;margin-bottom:10px">Spielzettel öffnen</div><div class="qrbox" id="qrZettel2"></div><div style="margin-top:12px"><button class="knopf" id="bQrZu">Schließen</button></div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const FARBEN = ['rot', 'gelb', 'gruen', 'blau'];
+const FNAME = { rot: 'Rot', gelb: 'Gelb', gruen: 'Grün', blau: 'Blau' };
+const REIHE = { rot: [2,3,4,5,6,7,8,9,10,11,12], gelb: [2,3,4,5,6,7,8,9,10,11,12], gruen: [12,11,10,9,8,7,6,5,4,3,2], blau: [12,11,10,9,8,7,6,5,4,3,2] };
+const tri = n => n * (n + 1) / 2;
+function toast(t){ const e = $('toast'); e.textContent = t; e.classList.add('zeigen'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('zeigen'), 2200); }
+const lade = (k, d) => { try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? d; }catch(e){ return d; } };
+const sichere = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+function ansicht(id){ ['start', 'tischStart', 'tisch', 'zettel'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+
+/* ===================== Würfeltisch ===================== */
+let T = lade('wr-tisch', null);   // { spieler:[], akt:0, wurf:null, zu:{}, stat:{2..12}, gewuerfelt:false }
+let namen = lade('wr-namen', ['Spieler 1', 'Spieler 2', 'Spieler 3']);
+
+function zeichneNamen(){
+  $('namenListe').innerHTML = namen.map((n, i) => `<div class="zeile" style="margin:4px 0"><span style="width:28px;color:#94a3b8;font-weight:800">${i + 1}.</span><input class="text" data-i="${i}" value="${n.replace(/"/g, '&quot;')}" style="flex:1" autocomplete="off" autocorrect="off" spellcheck="false"><button class="knopf" data-weg="${i}" aria-label="entfernen">✕</button></div>`).join('');
+  $('namenListe').querySelectorAll('input').forEach(e => e.oninput = () => { namen[+e.dataset.i] = e.value; sichere('wr-namen', namen); });
+  $('namenListe').querySelectorAll('[data-weg]').forEach(b => b.onclick = () => { namen.splice(+b.dataset.weg, 1); sichere('wr-namen', namen); zeichneNamen(); });
+  $('bTischStart').disabled = namen.filter(n => n.trim()).length < 1;
+}
+$('bNameDazu').onclick = () => { const v = $('neuerName').value.trim() || `Spieler ${namen.length + 1}`; namen.push(v); $('neuerName').value = ''; sichere('wr-namen', namen); zeichneNamen(); };
+$('neuerName').addEventListener('keydown', e => { if(e.key === 'Enter') $('bNameDazu').click(); });
+let wahlV = lade('wr-variante', 'klassisch'), wahlJ = lade('wr-joker', false);
+const INFO = {
+  klassisch: 'Jede Reihe hat eine Farbe. Farbkombinationen kommen in die Reihe der gleichen Farbe.',
+  bunt: 'Die Felder jeder Reihe sind bunt gemischt. Die weiße Summe darf in jedes Feld, eine Farbkombination nur in ein Feld dieser Farbe. Das Schloss hat die Farbe des letzten Feldes.',
+  sterne: 'In jeder Reihe gibt es zwei ★-Felder. Wer eines ankreuzt, bekommt sofort ein Bonuskreuz: das nächste freie Feld in einer anderen Reihe. Ketten sind möglich!',
+  chaos: 'Die Zahlen jeder Reihe stehen in zufälliger Reihenfolge (für alle gleich, über den QR-Code). Es wird weiter von links nach rechts angekreuzt – die 7 kann also ganz vorne oder ganz hinten stehen. Jedes Spiel hat eine neue Mischung.',
+  glueck: 'Je Reihe zwei 🍀-Felder: Sie zählen wie zwei Kreuze. Je Reihe ein 💀-Feld: Es zählt als Kreuz, kostet aber 5 Punkte. Lohnt sich das Risiko?',
+  serie: 'Für jede lückenlose Kette von 3 direkt nebeneinanderliegenden Kreuzen in einer Reihe gibt es 3 Bonuspunkte (6 Kreuze am Stück = 6 Punkte usw.). Wer nichts überspringt, wird belohnt.',
+  prim: 'Alle Primzahlfelder (2, 3, 5, 7, 11) sind lila umrandet. Jedes angekreuzte Primzahlfeld bringt 2 Extrapunkte. Welche Primzahl fällt am häufigsten?',
+};
+let wahlN = lade('wr-neuwurf', false), wahlS = lade('wr-seed', 0) || neuerSeed();
+function neuerSeed(){ const x = 1000 + Math.floor(Math.random() * 9000); sichere('wr-seed', x); return x; }
+function zeichneVarianten(){
+  $('variantenWahl').innerHTML = Object.keys(VARIANTEN).map(v => `<button class="knopf ${v === wahlV ? 'gold' : ''}" data-v="${v}">${VARIANTEN[v].name}</button>`).join('');
+  $('variantenWahl').querySelectorAll('button').forEach(b => b.onclick = () => { wahlV = b.dataset.v; sichere('wr-variante', wahlV); zeichneVarianten(); zeichneQr(); });
+  $('bJoker').textContent = wahlJ ? '✓ 🃏 Mit 2 Jokern pro Spieler' : '🃏 Joker dazunehmen';
+  $('bJoker').className = 'knopf' + (wahlJ ? ' gold' : '');
+  $('bNeuwurf').textContent = wahlN ? '✓ 🔄 Mit 3 Neuwürfen pro Spieler' : '🔄 Neuwürfe dazunehmen';
+  $('bNeuwurf').className = 'knopf' + (wahlN ? ' gold' : '');
+  $('varianteInfo').innerHTML = INFO[wahlV] + (wahlJ ? '<br>🃏 <b>Joker:</b> Jeder hat 2 Joker. Mit einem Joker darf man im eigenen Zug einmal eine beliebige Zahl ankreuzen.' : '')
+    + (wahlN ? '<br>🔄 <b>Neuwurf:</b> Jeder hat 3 Neuwürfe. Der aktive Spieler darf direkt nach dem Würfeln einen Würfel antippen und neu würfeln (einmal pro Zug) und streicht dafür einen Neuwurf auf seinem Zettel.' : '');
+}
+$('bJoker').onclick = () => { wahlJ = !wahlJ; sichere('wr-joker', wahlJ); zeichneVarianten(); zeichneQr(); };
+$('bNeuwurf').onclick = () => { wahlN = !wahlN; sichere('wr-neuwurf', wahlN); zeichneVarianten(); zeichneQr(); };
+function zettelUrl(v, j, n, sd){ return location.origin + location.pathname + `?v=${v}${j ? '&j=1' : ''}${n ? '&n=1' : ''}${v === 'chaos' ? '&s=' + sd : ''}#zettel`; }
+function zeichneQr(ziel = 'qrZettel', v = wahlV, j = wahlJ, n = wahlN, sd = wahlS){
+  const q = $(ziel); if(!q) return; q.innerHTML = '';
+  if(window.QRCode && location.protocol.startsWith('http')) new QRCode(q, { text: zettelUrl(v, j, n, sd), width: 140, height: 140, correctLevel: QRCode.CorrectLevel.M });
+  else q.innerHTML = '<div style="color:#333;font-size:12px;width:140px">QR-Code erscheint, sobald die Seite online ist.</div>';
+}
+$('bTischStart').onclick = () => {
+  T = { spieler: namen.map(n => n.trim()).filter(Boolean), akt: 0, wurf: null, zu: {}, stat: {}, gewuerfelt: false, v: wahlV, j: wahlJ, n: wahlN, s: wahlS, neu: false };
+  sichere('wr-tisch', T); ansicht('tisch'); zeichneTisch();
+};
+$('bQrZeigen').onclick = () => { zeichneQr('qrZettel2', T.v, T.j, T.n, T.s); $('qrOverlay').classList.remove('hidden'); };
+$('bQrZu').onclick = () => $('qrOverlay').classList.add('hidden');
+$('bNeuesSpiel').onclick = () => { if(!confirm('Neues Spiel beginnen?')) return; T = null; sichere('wr-tisch', null); wahlS = neuerSeed(); ansicht('tischStart'); zeichneNamen(); zeichneVarianten(); zeichneQr(); };
+
+const AUGEN = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function wuerfelHTML(cls, wert, rollt, weg){
+  const POS = [25, 50, 75];   // Augen an festen Stellen (3 × 3 Raster)
+  const p = (AUGEN[wert || 1] || []).map(k => `<div class="p" style="left:${POS[k % 3]}%;top:${POS[Math.floor(k / 3)]}%"></div>`).join('');
+  return `<div class="w ${cls} ${rollt ? 'rollt' : ''} ${weg ? 'weg' : ''}" aria-label="${cls} ${wert || ''}">${wert ? p : ''}</div>`;
+}
+
+function zeichneTisch(rollt = false){
+  const w = T.wurf;
+  $('dranAnz').innerHTML = `🎲 <span style="color:var(--gold)">${T.spieler[T.akt]}</span> ist dran`;
+  $('tischVariante').textContent = varianteText(T.v, T.j, T.n) + (T.v === 'chaos' ? ' · Mischung ' + T.s : '');
+  $('wuerfel').innerHTML = [['weiss', w && w.w1], ['weiss', w && w.w2], ...FARBEN.map(f => [f, w && w[f]])]
+    .map(([c, v], k) => wuerfelHTML(c, v, rollt, c !== 'weiss' && T.zu[c]).replace('<div class="w ', `<div data-k="${k}" class="w ${T.n && w && !T.neu && v ? 'tippbar ' : ''}`)).join('');
+  if(T.n && w && !T.neu) $('wuerfel').querySelectorAll('.w.tippbar').forEach(e => e.onclick = () => neuwurf(+e.dataset.k));
+  if(w){
+    $('summeAnz').innerHTML = `Für alle: weiße Würfel <b>${w.w1 + w.w2}</b>`;
+    $('ablaufTxt').innerHTML = `Erst dürfen <b>alle</b> die weiße Summe ankreuzen. Dann darf <b>${T.spieler[T.akt]}</b> zusätzlich <b>einen weißen + einen farbigen Würfel</b> kombinieren${T.v === 'bunt' ? ' (in ein Feld dieser Farbe)' : ' (in der Reihe dieser Farbe)'}. Hat ${T.spieler[T.akt]} gar nichts angekreuzt: Fehlwurf!${T.n && !T.neu ? `<br>🔄 Neuwurf? ${T.spieler[T.akt]} darf jetzt <b>einen Würfel antippen</b> und neu würfeln (Neuwurf auf dem Zettel streichen).` : ''}`;
+  } else {
+    $('summeAnz').innerHTML = '';
+    $('ablaufTxt').textContent = `${T.spieler[T.akt]} würfelt.`;
+  }
+  $('bWuerfeln').disabled = T.gewuerfelt;
+  $('bWeiter').disabled = !T.gewuerfelt;
+  $('spielerListe').innerHTML = T.spieler.map((n, i) => `<div class="sp ${i === T.akt ? 'akt' : ''}">${i === T.akt ? '🎲 ' : ''}${n}</div>`).join('');
+  $('schloss').innerHTML = FARBEN.map(f => `<button class="${f} ${T.zu[f] ? 'zu' : ''}" data-f="${f}">${T.zu[f] ? '🔒 ' : ''}${FNAME[f]}</button>`).join('');
+  $('schloss').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const f = b.dataset.f; T.zu[f] = !T.zu[f]; sichere('wr-tisch', T); zeichneTisch();
+    const anzahl = FARBEN.filter(x => T.zu[x]).length;
+    if(T.zu[f]) toast(anzahl >= 2 ? '🏁 Zwei Reihen geschlossen – Spielende! Jetzt alle Punkte zusammenzählen.' : `🔒 ${FNAME[f]} ist geschlossen – der Würfel fällt weg.`);
+  });
+  zeichneStat();
+}
+
+function zeichneStat(){
+  const n = Object.values(T.stat).reduce((a, b) => a + b, 0);
+  $('statN').textContent = n ? `(${n} Würfe)` : '';
+  const max = Math.max(1, ...Object.values(T.stat), n * 6 / 36);
+  let h = '';
+  for(let s = 2; s <= 12; s++){
+    const k = T.stat[s] || 0, erw = n * (6 - Math.abs(7 - s)) / 36;
+    h += `<div class="s"><div class="n">${k || ''}</div><div class="bar" style="height:${85 * k / max}%"></div><div class="erw" style="bottom:calc(${85 * erw / max}% + 18px)"></div><div class="l">${s}</div></div>`;
+  }
+  $('stat').innerHTML = h;
+}
+
+$('bWuerfeln').onclick = () => {
+  const r = () => 1 + Math.floor(Math.random() * 6);
+  T.wurf = { w1: r(), w2: r() }; FARBEN.forEach(f => T.wurf[f] = T.zu[f] ? null : r());
+  const s = T.wurf.w1 + T.wurf.w2; T.stat[s] = (T.stat[s] || 0) + 1;
+  T.gewuerfelt = true; sichere('wr-tisch', T); zeichneTisch(true);
+  try{ const ctx = new (window.AudioContext || window.webkitAudioContext)(); for(let k = 0; k < 6; k++){ const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = 180 + Math.random() * 120; g.gain.setValueAtTime(.05, ctx.currentTime + k * .06); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + k * .06 + .05); o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + k * .06); o.stop(ctx.currentTime + k * .06 + .06); } }catch(e){}
+};
+function neuwurf(k){
+  const namen6 = ['w1', 'w2', ...FARBEN], key = namen6[k];
+  if(!confirm(`${T.spieler[T.akt]}: diesen Würfel neu würfeln? (Neuwurf auf dem Zettel streichen)`)) return;
+  const alt = T.wurf.w1 + T.wurf.w2; T.stat[alt]--;
+  T.wurf[key] = 1 + Math.floor(Math.random() * 6); T.neu = true;
+  const s = T.wurf.w1 + T.wurf.w2; T.stat[s] = (T.stat[s] || 0) + 1;
+  sichere('wr-tisch', T); zeichneTisch(); toast('🔄 Neu gewürfelt!');
+}
+$('bWeiter').onclick = () => { T.akt = (T.akt + 1) % T.spieler.length; T.wurf = null; T.gewuerfelt = false; T.neu = false; sichere('wr-tisch', T); zeichneTisch(); };
+document.addEventListener('keydown', e => { if($('tisch').classList.contains('hidden') || e.target.tagName === 'INPUT') return; if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); (T.gewuerfelt ? $('bWeiter') : $('bWuerfeln')).click(); } });
+
+/* ===================== Varianten ===================== */
+const VARIANTEN = {
+  klassisch: { name: 'Klassisch' },
+  bunt:      { name: 'Bunt gemischt' },
+  sterne:    { name: 'Bonus-Sterne ★' },
+  chaos:     { name: 'Zahlen-Chaos 🌀' },
+  glueck:    { name: 'Glück & Pech 🍀💀' },
+  serie:     { name: 'Serien-Bonus 🔗' },
+  prim:      { name: 'Primzahl-Jagd 🟣' },
+};
+const KLEE = { rot: [1, 8], gelb: [2, 9], gruen: [0, 7], blau: [3, 8] };
+const PECH = { rot: 5, gelb: 6, gruen: 4, blau: 5 };
+const PRIM = [2, 3, 5, 7, 11];
+function gemischt(id, sd){   // feste Zufallsreihenfolge je Reihe aus der Mischungsnummer
+  let a = (sd * 2654435761 + FARBEN.indexOf(id) * 97 + 13) >>> 0;
+  const r = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const z = REIHE[id].slice(); for(let i = z.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [z[i], z[j]] = [z[j], z[i]]; } return z;
+}
+// Sternfelder (Index in der Reihe) für die Variante „Bonus-Sterne“
+const STERNE = { rot: [3, 7], gelb: [2, 6], gruen: [4, 8], blau: [1, 5] };
+// Aufbau einer Reihe je Variante: Zahlen, Farbe jedes Feldes, Farbe des Schlosses
+function reihenAufbau(v, sd){
+  return FARBEN.map((id, r) => {
+    const zahlen = v === 'chaos' ? gemischt(id, sd || 1) : REIHE[id];
+    const zellen = zahlen.map((_, i) => v === 'bunt' ? FARBEN[(r + i) % 4] : id);
+    return { id, zahlen, zellen, schloss: zellen[10], hinter: v === 'bunt' ? 'bunt' : id, sterne: v === 'sterne' ? STERNE[id] : [] };
+  });
+}
+function varianteText(v, joker, neu){ return (VARIANTEN[v] || VARIANTEN.klassisch).name + (joker ? ' + 2 Joker' : '') + (neu ? ' + 3 Neuwürfe' : ''); }
+
+/* ===================== Spielzettel ===================== */
+let Z = lade('wr-zettel', null);   // { aktiv:0, v, joker, zettel:[{ name, r:{rot:[idx...],...}, zu:{}, schloss:{}, fehl:0, joker:0, bonus:0, verlauf:[] }] }
+const neuerZettel = name => ({ name, r: { rot: [], gelb: [], gruen: [], blau: [] }, zu: {}, schloss: {}, fehl: 0, joker: 0, neu: 0, bonus: 0, verlauf: [] });
+if(!Z || !Z.zettel || !Z.zettel.length) Z = { aktiv: 0, v: 'klassisch', joker: false, zettel: [neuerZettel('Ich')] };
+const zs = () => Z.zettel[Z.aktiv];
+
+function reihePunkte(z, f){ return tri(z.r[f].length + (z.schloss[f] ? 1 : 0) + (Z.v === 'glueck' ? z.r[f].filter(i => KLEE[f].includes(i)).length : 0)); }
+function zahlBei(f, i){ return reihenAufbau(Z.v, Z.s).find(R => R.id === f).zahlen[i]; }
+function extraPunkte(z){   // Bonus/Malus der eigenen Varianten
+  let p = 0;
+  FARBEN.forEach(f => {
+    const k = z.r[f];
+    if(Z.v === 'glueck' && k.includes(PECH[f])) p -= 5;
+    if(Z.v === 'prim') p += 2 * k.filter(i => PRIM.includes(zahlBei(f, i))).length;
+    if(Z.v === 'serie'){ const s = k.slice().sort((a, b) => a - b); let lauf = 0, vor = -9; s.forEach(i => { lauf = i === vor + 1 ? lauf + 1 : 1; vor = i; if(lauf % 3 === 0) p += 3; }); }
+  });
+  return p;
+}
+function gesamt(z){ return FARBEN.reduce((s, f) => s + reihePunkte(z, f), 0) + extraPunkte(z) - 5 * z.fehl; }
+
+function zeichneZettel(){
+  $('tabs').innerHTML = Z.zettel.length > 1 ? Z.zettel.map((z, i) => `<button class="tab ${i === Z.aktiv ? 'an' : ''}" data-i="${i}">${z.name} · ${gesamt(z)}</button>`).join('') : '';
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { Z.aktiv = +b.dataset.i; sichere('wr-zettel', Z); zeichneZettel(); });
+  const z = zs();
+  let h = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 6px 8px">
+      <span style="font-family:Fredoka;font-size:22px;font-weight:700">📝 ${z.name}</span>
+      <span style="font-size:14px;font-weight:800;color:#475569">Variante: ${varianteText(Z.v, Z.joker, Z.neuwurf)}${Z.v === 'chaos' ? ' · Mischung ' + Z.s : ''}</span></div>`;
+  if(z.bonus > 0) h += `<div style="background:#fef3c7;color:#92400e;font-weight:900;border-radius:12px;padding:8px 12px;margin:0 6px 8px;text-align:center">★ Bonuskreuz! Tippe in eine <b>andere Reihe</b> – das nächste freie Feld wird angekreuzt.</div>`;
+  reihenAufbau(Z.v, Z.s).forEach(R => {
+    const f = R.id, kreuze = z.r[f], letzt = kreuze.length ? Math.max(...kreuze) : -1, zu = z.zu[f] || z.schloss[f];
+    h += `<div class="reihe ${R.hinter} ${zu ? 'zu' : ''}">`;
+    R.zahlen.forEach((zahl, i) => {
+      const x = kreuze.includes(i), tot = !x && (i < letzt || zu), stern = R.sterne.includes(i);
+      const klee = Z.v === 'glueck' && KLEE[f].includes(i), pech = Z.v === 'glueck' && PECH[f] === i, prim = Z.v === 'prim' && i < 10 && PRIM.includes(zahl);
+      const mk = klee ? '<span class="mk">🍀</span>' : pech ? '<span class="mk">💀</span>' : '';
+      h += `<button class="feld zf-${R.zellen[i]} ${x ? 'x' : ''} ${tot ? 'tot' : ''} ${klee ? 'glueck' : ''} ${pech ? 'pech' : ''} ${prim ? 'prim' : ''}" data-f="${f}" data-i="${i}" aria-label="${FNAME[R.zellen[i]]} ${zahl}">${zahl}${stern ? '<span class="stern">★</span>' : ''}${mk}</button>`;
+    });
+    h += `<button class="feld schl zf-${R.schloss} ${z.schloss[f] ? 'x' : ''}" data-f="${f}" data-schloss="1" aria-label="Schloss ${FNAME[R.schloss]}">${z.zu[f] && !z.schloss[f] ? '🔒' : '🔓'}</button></div>`;
+  });
+  h += `<div class="unten"><div class="fehl">Fehlwürfe: ${[0, 1, 2, 3].map(k => `<button class="${k < z.fehl ? 'x' : ''}" data-fehl="${k}">${k < z.fehl ? '✕' : ''}</button>`).join('')}</div>`;
+  if(Z.joker) h += `<div class="fehl">Joker: ${[0, 1].map(k => `<button class="joker ${k < z.joker ? 'x' : ''}" data-joker="${k}" title="Joker benutzt?">${k < z.joker ? '✓' : '🃏'}</button>`).join('')}</div>`;
+  if(Z.neuwurf) h += `<div class="fehl">Neuwürfe: ${[0, 1, 2].map(k => `<button class="neu ${k < z.neu ? 'x' : ''}" data-neu="${k}" title="Neuwurf benutzt?">${k < z.neu ? '✓' : '🔄'}</button>`).join('')}</div>`;
+  const ex = extraPunkte(z), exTxt = { glueck: '💀', serie: '🔗', prim: '🟣' }[Z.v];
+  h += `<div class="punkte">${FARBEN.map(f => `<span style="background:${Z.v === 'bunt' ? '#475569' : 'var(--' + f + ')'}">${reihePunkte(z, f)}</span>`).join('+')}${exTxt ? ` ${ex < 0 ? '−' : '+'} <span style="background:${ex < 0 ? '#475569' : '#7c3aed'}">${exTxt} ${Math.abs(ex)}</span>` : ''} − <span style="background:#64748b">${5 * z.fehl}</span> = <span class="gesamt">${gesamt(z)}</span></div></div>`;
+  $('blatt').innerHTML = h;
+  $('blatt').querySelectorAll('.feld').forEach(b => b.onclick = () => b.dataset.schloss ? tippeSchloss(b.dataset.f) : kreuze(b.dataset.f, +b.dataset.i));
+  $('blatt').querySelectorAll('[data-fehl]').forEach(b => b.onclick = () => tippeFehl(+b.dataset.fehl));
+  $('blatt').querySelectorAll('[data-joker]').forEach(b => b.onclick = () => tippeJoker(+b.dataset.joker));
+  $('blatt').querySelectorAll('[data-neu]').forEach(b => b.onclick = () => { const k = +b.dataset.neu; merke(z); z.neu = k < z.neu ? k : k + 1; sichere('wr-zettel', Z); zeichneZettel(); });
+  $('bRueck').disabled = !z.verlauf.length;
+}
+
+function merke(z){ z.verlauf.push(JSON.stringify({ r: z.r, zu: z.zu, schloss: z.schloss, fehl: z.fehl, joker: z.joker, neu: z.neu, bonus: z.bonus, bonusVon: z.bonusVon })); if(z.verlauf.length > 80) z.verlauf.shift(); }
+const sternBei = (f, i) => Z.v === 'sterne' && STERNE[f].includes(i);
+
+function kreuze(f, i){
+  const z = zs(), k = z.r[f];
+  if(z.bonus > 0){ bonusKreuz(f); return; }
+  if(k.includes(i)){ toast('Schon angekreuzt. Zum Korrigieren „Rückgängig“ benutzen.'); return; }
+  if(z.zu[f] || z.schloss[f]){ toast('Diese Reihe ist geschlossen.'); return; }
+  const letzt = k.length ? Math.max(...k) : -1;
+  if(i < letzt){ toast('Nur nach rechts! Übersprungene Zahlen sind verloren.'); return; }
+  if(Z.v === 'glueck' && PECH[f] === i && !confirm('💀 Totenkopf-Feld: zählt als Kreuz, kostet aber 5 Punkte. Trotzdem ankreuzen?')) return;
+  if(i === 10 && k.length < 5){ toast(`Die letzte Zahl geht erst ab 5 Kreuzen in dieser Reihe (du hast ${k.length}).`); return; }
+  const luecke = i - letzt - 1;
+  merke(z); setzeKreuz(z, f, i);
+  if(!z.bonus && luecke >= 3) toast(`Achtung: ${luecke} Zahlen übersprungen.`);
+  sichere('wr-zettel', Z); zeichneZettel();
+}
+function setzeKreuz(z, f, i){
+  z.r[f].push(i);
+  if(i === 10){ z.schloss[f] = true; z.zu[f] = true; toast('🔒 Reihe geschlossen! Sag es am Würfeltisch an.'); }
+  if(sternBei(f, i)){
+    const moeglich = FARBEN.some(g => g !== f && naechstesFeld(z, g) !== null);
+    if(moeglich){ z.bonus = (z.bonus || 0) + 1; z.bonusVon = f; toast('★ Sternfeld! Du bekommst ein Bonuskreuz.'); }
+  }
+}
+function naechstesFeld(z, f){
+  if(z.zu[f] || z.schloss[f]) return null;
+  const k = z.r[f], i = (k.length ? Math.max(...k) : -1) + 1;
+  return i <= 9 ? i : null;      // das Schlossfeld (12 bzw. 2) gibt es nicht als Bonus
+}
+function bonusKreuz(f){
+  const z = zs();
+  if(f === z.bonusVon){ toast('Das Bonuskreuz muss in eine andere Reihe.'); return; }
+  const i = naechstesFeld(z, f);
+  if(i === null){ toast('In dieser Reihe ist kein Bonusfeld mehr frei.'); return; }
+  merke(z); z.bonus--; setzeKreuz(z, f, i);
+  if(z.bonus > 0 && !FARBEN.some(g => g !== z.bonusVon && naechstesFeld(z, g) !== null)) z.bonus = 0;
+  sichere('wr-zettel', Z); zeichneZettel();
+}
+function tippeSchloss(f){
+  const z = zs();
+  if(z.bonus > 0){ bonusKreuz(f); return; }
+  if(z.schloss[f]){ toast('Du hast diese Reihe selbst geschlossen.'); return; }
+  merke(z); z.zu[f] = !z.zu[f];
+  toast(z.zu[f] ? 'Reihe ist zu (von jemand anderem geschlossen).' : 'Reihe wieder offen.');
+  sichere('wr-zettel', Z); zeichneZettel();
+}
+function tippeFehl(k){
+  const z = zs(); merke(z);
+  z.fehl = k < z.fehl ? k : k + 1;
+  if(z.fehl >= 4) toast('🏁 Vier Fehlwürfe – das Spiel ist zu Ende!');
+  sichere('wr-zettel', Z); zeichneZettel();
+}
+function tippeJoker(k){
+  const z = zs(); merke(z);
+  z.joker = k < z.joker ? k : k + 1;
+  if(k >= z.joker - 1 && z.joker > 0) toast('🃏 Joker benutzt: Kreuze jetzt eine beliebige Zahl an (nur im eigenen Zug).');
+  sichere('wr-zettel', Z); zeichneZettel();
+}
+$('bRueck').onclick = () => { const z = zs(); const v = z.verlauf.pop(); if(!v) return; Object.assign(z, JSON.parse(v)); sichere('wr-zettel', Z); zeichneZettel(); };
+$('bSpielerDazu').onclick = () => { const n = prompt('Name des weiteren Spielers an diesem Gerät:', `Spieler ${Z.zettel.length + 1}`); if(!n) return; Z.zettel.push(neuerZettel(n.trim())); Z.aktiv = Z.zettel.length - 1; sichere('wr-zettel', Z); zeichneZettel(); };
+$('bUmbenennen').onclick = () => { const n = prompt('Dein Name:', zs().name); if(!n) return; zs().name = n.trim(); sichere('wr-zettel', Z); zeichneZettel(); };
+$('bNeuerZettel').onclick = () => { if(!confirm('Neues Spiel: alle Zettel auf diesem Gerät leeren? (Namen bleiben)')) return; Z.zettel = Z.zettel.map(z => neuerZettel(z.name)); sichere('wr-zettel', Z); zeichneZettel(); };
+
+/* Variante aus dem QR-Code übernehmen (…?v=bunt&j=1#zettel) */
+function varianteAusAdresse(){
+  const q = new URLSearchParams(location.search);
+  const v = q.get('v'), j = q.get('j') === '1', n = q.get('n') === '1', sd = +q.get('s') || 0;
+  if(v && VARIANTEN[v] && (v !== Z.v || j !== !!Z.joker || n !== !!Z.neuwurf || (v === 'chaos' && sd !== Z.s))){
+    const leer = Z.zettel.every(z => !z.verlauf.length);
+    if(leer || confirm(`Am Würfeltisch wird „${varianteText(v, j, n)}“ gespielt. Zettel umstellen und leeren?`)){
+      Z.v = v; Z.joker = j; Z.neuwurf = n; Z.s = sd; Z.zettel = Z.zettel.map(z => neuerZettel(z.name)); sichere('wr-zettel', Z);
+    }
+  }
+}
+
+/* ===================== Navigation ===================== */
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
+function route(){
+  const h = location.hash.replace('#', '');
+  if(h === 'tisch'){
+    if(T && T.spieler && T.spieler.length){ ansicht('tisch'); zeichneTisch(); }
+    else { ansicht('tischStart'); zeichneNamen(); zeichneVarianten(); zeichneQr(); }
+  }
+  else if(h === 'zettel'){ varianteAusAdresse(); ansicht('zettel'); zeichneZettel(); if(zs().name === 'Ich' && !zs().verlauf.length){ setTimeout(() => { const n = prompt('Wie heißt du?', ''); if(n){ zs().name = n.trim(); sichere('wr-zettel', Z); zeichneZettel(); } }, 200); } }
+  else ansicht('start');
+}
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

@@ -184,9 +184,8 @@
                     <div id="awardTeamButtons" class="flex flex-wrap justify-center gap-2">
                         <!-- Dynamic team buttons inserted here -->
                     </div>
-                    <button onclick="closeQuestionModal()" class="mt-2 text-xs text-gray-400 hover:text-gray-200 underline">
-                        Keine Punkte vergeben / Schließen
-                    </button>
+                    <span id="awardHint" class="text-[11px] text-emerald-300/80"></span>
+                    <button id="awardCloseBtn" onclick="closeQuestionModal()" class="mt-2 text-xs text-gray-400 hover:text-gray-200 underline">Keine Punkte vergeben / Schließen</button>
                 </div>
             </div>
 
@@ -846,16 +845,33 @@
         }
 
         function renderAwardButtons(points) {
+            // Mehrere Teams können Punkte bekommen: antippen = Punkte geben, nochmal antippen = zurücknehmen
             const btnContainer = document.getElementById('awardTeamButtons');
             btnContainer.innerHTML = '';
+            const q = gameState.currentQ || {};
+            const won = q.won || [];
 
             gameState.teams.forEach((team, idx) => {
+                const got = won.includes(idx);
                 const btn = document.createElement('button');
-                btn.className = `px-4 py-2 bg-gradient-to-r ${team.color} text-white font-bold rounded-xl text-xs md:text-sm shadow hover:brightness-125 transition transform hover:scale-105 flex items-center space-x-1`;
-                btn.innerHTML = `<span>+${points} Pkt:</span> <span>${team.name}</span>`;
+                btn.className = `px-4 py-2 bg-gradient-to-r ${team.color} text-white font-bold rounded-xl text-xs md:text-sm shadow hover:brightness-125 transition transform flex items-center space-x-1 ${got ? 'ring-4 ring-yellow-300 scale-105' : 'hover:scale-105'}`;
+                btn.innerHTML = got
+                    ? `<span>✓ ${team.name}</span> <span>+${points}</span>`
+                    : `<span>+${points} Pkt:</span> <span>${team.name}</span>`;
+                btn.title = got ? 'Nochmal antippen, um die Punkte zurückzunehmen' : 'Punkte geben';
                 btn.onclick = () => awardPoints(idx, points);
                 btnContainer.appendChild(btn);
             });
+
+            const closeBtn = document.getElementById('awardCloseBtn');
+            if (closeBtn) {
+                closeBtn.textContent = won.length ? '✓ Fertig – zurück zum Spielbrett' : 'Keine Punkte vergeben / Schließen';
+                closeBtn.className = won.length
+                    ? 'mt-2 px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-sm transition'
+                    : 'mt-2 text-xs text-gray-400 hover:text-gray-200 underline';
+            }
+            const hint = document.getElementById('awardHint');
+            if (hint) hint.textContent = gameState.teams.length > 1 ? 'Mehrere Teams möglich · nochmal antippen nimmt die Punkte zurück' : '';
         }
 
         function revealSolution() {
@@ -867,11 +883,20 @@
         }
 
         function awardPoints(teamIdx, points) {
-            sound.playCorrect();
-            gameState.teams[teamIdx].score += points;
-            closeQuestionModal();
+            const q = gameState.currentQ;
+            if (!q) return;
+            q.won = q.won || [];
+            if (q.won.includes(teamIdx)) {
+                q.won = q.won.filter(i => i !== teamIdx);
+                gameState.teams[teamIdx].score -= points;
+                sound.playClick();
+            } else {
+                q.won.push(teamIdx);
+                gameState.teams[teamIdx].score += points;
+                sound.playCorrect();
+            }
+            renderAwardButtons(points);
             renderScoreboard();
-            checkGameCompletion();
         }
 
         function adjustScore(teamIdx, delta) {
@@ -896,8 +921,11 @@
             // Fenster IMMER sofort schließen, unabhängig davon, was danach passiert
             document.getElementById('questionModal').classList.add('hidden');
             stopTimer();
-            if (gameState.currentQ && (gameState.currentQ.autoUsed || !document.getElementById('solutionBox').classList.contains('hidden'))) {
+            const hatPunkte = gameState.currentQ && gameState.currentQ.won && gameState.currentQ.won.length;
+            if (gameState.currentQ && (gameState.currentQ.autoUsed || hatPunkte || !document.getElementById('solutionBox').classList.contains('hidden'))) {
                 markQuestionAsUsed();
+                renderScoreboard();
+                checkGameCompletion();
             }
         }
 

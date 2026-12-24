@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mathe-Agenten</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<script src="qrcode.local.js"></script>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --text:#f1f5f9; --muted:#94a3b8; --gold:#fbbf24;
+    --rot:#dc2626; --rotd:#7f1d1d; --blau:#2563eb; --blaud:#1e3a8a; --neutral:#d6c7a1; --neutrald:#8a7b56; --bombe:#0b0b0b;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; min-height:100%; }
+  body{ font-family:Nunito, system-ui, sans-serif; background:radial-gradient(circle at 50% 0%, #1e293b, #0b1120 70%); color:var(--text); }
+  button{ font-family:inherit; touch-action:manipulation; cursor:pointer; border:0; }
+  .hidden{ display:none !important; }
+  #backToMenu{ position:fixed; top:12px; left:12px; z-index:50; background:rgba(15,23,42,.85); color:#fff; padding:8px 14px; border-radius:999px; font-size:14px; text-decoration:none; border:1px solid rgba(255,255,255,.25); }
+  h1{ font-family:Fredoka, sans-serif; font-weight:700; }
+  .knopf{ min-height:48px; padding:0 20px; border-radius:14px; font-weight:800; font-size:17px; color:#fff; background:#334155; }
+  .knopf.gold{ background:linear-gradient(135deg,#fbbf24,#f59e0b); color:#2a1800; }
+  .knopf.rot{ background:var(--rot); } .knopf.blau{ background:var(--blau); }
+  .knopf:disabled{ opacity:.4; cursor:default; }
+  @media (hover:hover){ .knopf:not(:disabled):hover{ filter:brightness(1.12); } }
+
+  /* ---------- Start ---------- */
+  #start{ max-width:980px; margin:0 auto; padding:64px 18px 40px; text-align:center; }
+  #start h1{ font-size:clamp(38px,6vw,64px); margin:0; }
+  #start h1 span{ color:var(--gold); }
+  .unter{ color:var(--muted); font-size:18px; margin:6px 0 28px; }
+  .wahl{ display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; }
+  .wahl button{ background:var(--panel); border:2px solid #334155; border-radius:20px; padding:22px 18px; color:var(--text); text-align:left; min-height:150px; }
+  @media (hover:hover){ .wahl button:hover{ border-color:var(--gold); } }
+  .wahl .ic{ font-size:38px; } .wahl .t{ font-family:Fredoka; font-size:23px; font-weight:700; margin:6px 0 4px; } .wahl .i{ color:var(--muted); font-size:15px; }
+  .regeln{ text-align:left; background:rgba(30,41,59,.7); border-radius:18px; padding:16px 22px; margin-top:24px; color:#cbd5e1; font-size:15px; line-height:1.5; }
+  .regeln b{ color:#fff; }
+
+  /* ---------- Schlüsselkarte (Handy / Laptop) ---------- */
+  #schluessel{ max-width:620px; margin:0 auto; padding:62px 14px 30px; }
+  .karte{ background:var(--panel); border-radius:20px; padding:18px; }
+  .karte h2{ font-family:Fredoka; margin:0 0 10px; font-size:24px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 14px; }
+  .chip{ min-height:44px; padding:0 14px; border-radius:12px; background:#0f172a; color:#cbd5e1; border:2px solid #334155; font-weight:800; font-size:15px; }
+  .chip.an{ border-color:var(--gold); color:#fff; background:#3b2f0a; }
+  .zeile{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .codeEingabe{ min-height:52px; width:180px; font-size:26px; font-weight:900; letter-spacing:6px; text-align:center; text-transform:uppercase; border-radius:12px; border:2px solid #475569; background:#0f172a; color:#fff; font-family:inherit; }
+  .codeAnzeige{ text-align:center; margin:4px 0 12px; }
+  .codeAnzeige .c{ font-family:Fredoka; font-size:46px; letter-spacing:8px; color:var(--gold); }
+  .codeAnzeige .h{ color:var(--muted); font-size:14px; }
+  .beginnt{ text-align:center; font-weight:900; font-size:20px; padding:8px; border-radius:12px; margin-bottom:10px; }
+  .kgitter{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; padding:8px; border-radius:16px; border:6px solid transparent; }
+  .kfeld{ aspect-ratio:1.35; border-radius:9px; display:flex; align-items:center; justify-content:center; text-align:center; font-weight:900; font-size:clamp(9px,2.6vw,15px); line-height:1.05; padding:3px; word-break:break-word; hyphens:auto; color:#fff; position:relative; }
+  .kfeld.R{ background:var(--rot); } .kfeld.B{ background:var(--blau); } .kfeld.N{ background:var(--neutral); color:#3b3220; } .kfeld.X{ background:var(--bombe); outline:2px solid #ef4444; }
+  .kfeld.weg{ opacity:.28; }
+  .kfeld.weg::after{ content:'✓'; position:absolute; top:2px; right:4px; font-size:12px; }
+  .legende{ display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin:10px 0 4px; font-weight:800; font-size:14px; color:#cbd5e1; }
+  .legende span::before{ content:''; display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; background:var(--f); }
+  .klein{ color:var(--muted); font-size:13px; text-align:center; margin-top:8px; }
+
+  /* ---------- Spielbrett ---------- */
+  #brett{ height:100vh; display:flex; flex-direction:column; padding:10px 14px 12px; }
+  #brettStart{ max-width:760px; margin:0 auto; padding:64px 18px; text-align:center; }
+  #brettStart .karte{ text-align:left; }
+  .qrbox{ display:inline-block; background:#fff; padding:10px; border-radius:14px; }
+  .kopf{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-left:96px; min-height:52px; }
+  .stand{ display:flex; gap:10px; }
+  .stand div{ padding:6px 14px; border-radius:12px; font-family:Fredoka; font-size:clamp(18px,2.2vw,30px); font-weight:700; }
+  .stand .r{ background:var(--rotd); } .stand .b{ background:var(--blaud); }
+  .zug{ flex:1; text-align:center; font-family:Fredoka; font-size:clamp(20px,2.6vw,36px); font-weight:700; }
+  .hinweisAnz{ font-family:Fredoka; font-size:clamp(18px,2.2vw,30px); color:var(--gold); }
+  .gitter{ flex:1; display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:repeat(5,1fr); gap:clamp(6px,1vw,12px); margin:10px 0; min-height:0; }
+  .wort{ border-radius:clamp(8px,1vw,14px); background:linear-gradient(180deg,#f8f3e6,#e8dcc0); color:#1f2937; display:flex; align-items:center; justify-content:center; text-align:center; padding:4px 6px;
+         font-weight:900; font-size:clamp(14px,2.3vw,40px); line-height:1.05; text-transform:uppercase; letter-spacing:.02em; box-shadow:0 4px 0 #b9a77a, 0 6px 14px rgba(0,0,0,.35); position:relative; word-break:break-word; hyphens:auto; transition:transform .15s; touch-action:manipulation; }
+  .wort.lang{ font-size:clamp(11px,1.65vw,30px); } .wort.sehrlang{ font-size:clamp(10px,1.3vw,24px); }
+  .wort.wahl{ outline:5px solid var(--gold); transform:scale(1.03); z-index:2; }
+  .wort.auf{ box-shadow:none; color:#fff; }
+  .wort.auf.R{ background:linear-gradient(180deg,#ef4444,#b91c1c); } .wort.auf.B{ background:linear-gradient(180deg,#3b82f6,#1d4ed8); }
+  .wort.auf.N{ background:linear-gradient(180deg,#cbb98d,#a8956a); color:#3b3220; } .wort.auf.X{ background:#0b0b0b; color:#ef4444; }
+  .wort.auf .w{ opacity:.55; font-size:.7em; }
+  .wort .sym{ position:absolute; top:6%; right:7%; font-size:.8em; }
+  .wort.ende:not(.auf){ opacity:.95; }
+  .wort.ende.R:not(.auf){ background:linear-gradient(180deg,#fecaca,#f87171); } .wort.ende.B:not(.auf){ background:linear-gradient(180deg,#bfdbfe,#60a5fa); }
+  .wort.ende.X:not(.auf){ background:#374151; color:#fca5a5; }
+  @media (hover:hover){ .wort:not(.auf):hover{ transform:translateY(-2px); } }
+  .fuss{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:center; }
+  .fuss input{ min-height:46px; border-radius:12px; border:2px solid #475569; background:#0f172a; color:#fff; font-size:18px; font-weight:800; padding:0 12px; font-family:inherit; }
+  .fuss #hWort{ width:200px; text-transform:uppercase; } .fuss #hZahl{ width:70px; text-align:center; }
+  .timer{ font-family:Fredoka; font-size:26px; min-width:80px; text-align:center; }
+  .timer.knapp{ color:#f87171; }
+  /* ---------- Zu zweit (Duo) ---------- */
+  #duoBrett{ height:100vh; display:flex; flex-direction:column; padding:10px 14px 12px; }
+  .duoStand{ display:flex; gap:10px; flex-wrap:wrap; }
+  .duoStand div{ padding:6px 14px; border-radius:12px; font-family:Fredoka; font-size:clamp(17px,2vw,28px); font-weight:700; background:#14532d; }
+  .duoStand .zuege{ background:#334155; }
+  .wort.gefunden{ background:linear-gradient(180deg,#22c55e,#15803d); color:#fff; box-shadow:none; }
+  .wort.bombe{ background:#0b0b0b; color:#ef4444; box-shadow:none; }
+  .wort .neutr{ position:absolute; bottom:6%; left:6%; display:flex; gap:4px; }
+  .wort .neutr span{ font-size:clamp(10px,1vw,15px); background:#a8956a; color:#fff; border-radius:6px; padding:1px 6px; text-transform:none; letter-spacing:0; }
+  .wort.neutral2{ background:linear-gradient(180deg,#cbb98d,#a8956a); color:#3b3220; }
+  #duoGitter.zeigeKarte .wort.kG:not(.gefunden){ background:linear-gradient(180deg,#86efac,#22c55e); }
+  #duoGitter.zeigeKarte .wort.kX:not(.gefunden){ background:#111827; color:#fca5a5; }
+  #duoGitter.zeigeKarte .wort.kN:not(.gefunden){ background:linear-gradient(180deg,#e7dcc0,#cbb98d); color:#6b5e3f; }
+  .halten{ min-height:52px; padding:0 18px; border-radius:14px; font-weight:900; font-size:17px; color:#fff; background:#7c3aed; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  .halten.aktiv{ background:#a78bfa; outline:3px solid #fff; }
+  .kfeld.G{ background:#16a34a; } 
+  #frage{ position:fixed; left:50%; transform:translateX(-50%); bottom:84px; background:#0b1120; border:2px solid var(--gold); border-radius:16px; padding:12px; display:flex; gap:10px; align-items:center; z-index:20; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+  #frage b{ font-size:18px; margin:0 6px; }
+  #ende{ position:fixed; inset:0; background:rgba(2,6,23,.72); display:flex; align-items:center; justify-content:center; z-index:30; }
+  #ende .box{ background:var(--panel); border-radius:24px; padding:28px 34px; text-align:center; border:3px solid var(--gold); max-width:90vw; }
+  #ende h2{ font-family:Fredoka; font-size:clamp(30px,4vw,54px); margin:6px 0; }
+  #flash{ position:fixed; top:16%; left:50%; transform:translateX(-50%); font-family:Fredoka; font-size:clamp(26px,3.5vw,48px); padding:12px 28px; border-radius:18px; z-index:25; pointer-events:none; opacity:0; transition:opacity .25s; }
+  #flash.zeigen{ opacity:1; }
+</style>
+</head>
+<body>
+<a href="index.html" id="backToMenu">← Menü</a>
+
+<!-- ===================== Startauswahl ===================== -->
+<div id="start">
+  <h1 id="haupttitel">🕵️ Mathe-<span>Agenten</span></h1>
+  <p class="unter">Zwei Teams, 25 Begriffe, ein Hinweis pro Zug: Wer findet zuerst alle eigenen Agenten?</p>
+  <div class="wahl">
+    <button data-go="brett"><div class="ic">📺</div><div class="t">Spielbrett</div><div class="i">Für das iPad bzw. den Beamer. Hier sehen alle die 25 Begriffe, und hier wird aufgedeckt.</div></button>
+    <button data-go="schluessel"><div class="ic">🔑</div><div class="t">Schlüsselkarte</div><div class="i">Fürs Handy der beiden Ansager: zeigt geheim, welche Begriffe zu welchem Team gehören.</div></button>
+    <button data-go="duo"><div class="ic">👥</div><div class="t">Zu zweit</div><div class="i">Kooperativ: Zwei Spieler finden gemeinsam 15 Agenten – ideal für Partnerarbeit an einem Tablet.</div></button>
+    <button data-go="laptop"><div class="ic">💻</div><div class="t">Laptop + Beamer</div><div class="i">Schlüsselkarte am Laptop, Spielbrett in einem zweiten Fenster auf dem Beamer.</div></button>
+  </div>
+  <div class="regeln">
+    <b>So wird gespielt:</b> Zwei Teams (Rot und Blau) haben je einen Ansager. Nur die Ansager sehen die Schlüsselkarte. Der Ansager des Teams, das dran ist, nennt <b>ein Wort und eine Zahl</b>, z. B. „Dreieck 2“: Das Wort soll zu genau so vielen Begriffen seines Teams passen.
+    Sein Team tippt nacheinander auf Begriffe. Eigene Farbe: weiterraten (höchstens Zahl + 1). Andere Farbe oder neutral: der Zug ist vorbei. <b>Die 💣 Bombe</b> verliert sofort.
+    Das Team, das anfängt, hat 9 Begriffe, das andere 8. Wer zuerst alle eigenen Begriffe aufgedeckt hat, gewinnt. Der Hinweis darf kein Begriff vom Spielbrett sein und ihn nicht enthalten.
+  </div>
+</div>
+
+<!-- ===================== Schlüsselkarte ===================== -->
+<div id="schluessel" class="hidden">
+  <div class="karte" id="sNeu">
+    <h2>🔑 Schlüsselkarte</h2>
+    <div>Welche Begriffe sollen ins Spiel?</div>
+    <div class="chips" id="poolChips"></div>
+    <div class="zeile">
+      <button class="knopf gold" id="bNeuKarte">✨ Neue Schlüsselkarte</button>
+    </div>
+    <hr style="border:0;border-top:1px solid #334155;margin:18px 0">
+    <div>Der andere Ansager hat schon eine Karte? Dann hier seinen Code eingeben:</div>
+    <div class="zeile" style="margin-top:8px">
+      <input class="codeEingabe" id="sCode" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="••••••">
+      <button class="knopf" id="bCodeOeffnen">Öffnen</button>
+    </div>
+    <p class="klein" id="sFehler"></p>
+  </div>
+  <div id="sKarte" class="hidden">
+    <div class="codeAnzeige"><div class="h">Code fürs Spielbrett und für den zweiten Ansager</div><div class="c" id="sCodeAnz"></div></div>
+    <div class="beginnt" id="sBeginnt"></div>
+    <div class="kgitter" id="sGitter"></div>
+    <div class="legende"><span style="--f:var(--rot)">Rot</span><span style="--f:var(--blau)">Blau</span><span style="--f:var(--neutral)">neutral</span><span style="--f:#000">💣 Bombe</span></div>
+    <p class="klein">Tipp: Aufgedeckte Begriffe antippen, dann werden sie hier blass. Den Bildschirm nicht den anderen zeigen! 🤫</p>
+    <div class="zeile" style="justify-content:center;margin-top:10px">
+      <button class="knopf hidden" id="bBeamerFenster">📽️ Spielbrett-Fenster öffnen</button>
+      <button class="knopf" id="bAndereKarte">↺ Andere Karte</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Spielbrett ===================== -->
+<div id="brettStart" class="hidden">
+  <h1 style="font-size:clamp(32px,5vw,52px);margin:0">📺 Spielbrett</h1>
+  <p class="unter">Ein Ansager erstellt auf seinem Handy eine Schlüsselkarte und tippt hier den Code ein.</p>
+  <div class="karte">
+    <div class="zeile" style="justify-content:center">
+      <input class="codeEingabe" id="bCode" type="password" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Code">
+      <button class="knopf gold" id="bStart">▶ Spiel starten</button>
+    </div>
+    <p class="klein" id="bFehler"></p>
+    <div style="display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px">
+      <div class="qrbox" id="qrSchluessel"></div>
+      <div style="max-width:330px;color:#cbd5e1">Die Ansager scannen diesen QR-Code, wählen „Neue Schlüsselkarte“ (bzw. geben den Code des anderen Ansagers ein) und tippen den Code hier <b>verdeckt</b> ein.</div>
+    </div>
+    <div class="zeile" style="justify-content:center;margin-top:14px">
+      <span style="color:#94a3b8">Zeit pro Zug:</span>
+      <div class="chips" id="zeitChips" style="margin:0"></div>
+    </div>
+  </div>
+</div>
+
+<div id="brett" class="hidden">
+  <div class="kopf">
+    <div class="stand"><div class="r" id="restR">🔴 9</div><div class="b" id="restB">🔵 8</div></div>
+    <div class="zug" id="zugAnz"></div>
+    <div class="hinweisAnz" id="hinweisAnz"></div>
+    <div class="timer hidden" id="timer"></div>
+  </div>
+  <div class="gitter" id="gitter"></div>
+  <div class="fuss">
+    <input id="hWort" placeholder="Hinweis-Wort" autocomplete="off" autocorrect="off" spellcheck="false">
+    <input id="hZahl" placeholder="Zahl" inputmode="numeric" autocomplete="off">
+    <button class="knopf" id="bHinweis">Hinweis zeigen</button>
+    <button class="knopf gold" id="bZugEnde">⏭ Zug beenden</button>
+    <button class="knopf" id="bRueck">↶ Rückgängig</button>
+    <button class="knopf" id="bNeuesSpiel">Neues Spiel</button>
+  </div>
+</div>
+<!-- ===================== Zu zweit (Duo) ===================== -->
+<div id="duoStart" class="hidden" style="max-width:760px;margin:0 auto;padding:64px 18px">
+  <h1 style="font-size:clamp(30px,5vw,48px);margin:0;text-align:center">👥 Zu zweit</h1>
+  <p class="unter" style="text-align:center">Gemeinsam statt gegeneinander: Findet zusammen alle 15 Agenten in höchstens 9 Zügen.</p>
+  <div class="karte">
+    <div>Welche Begriffe sollen ins Spiel?</div>
+    <div class="chips" id="duoChips"></div>
+    <div class="zeile"><button class="knopf gold" id="bDuoNeu">✨ Neues Spiel zu zweit</button></div>
+    <hr style="border:0;border-top:1px solid #334155;margin:18px 0">
+    <div>Spielt ihr mit zwei Geräten? Dann auf dem zweiten Gerät den Code eingeben:</div>
+    <div class="zeile" style="margin-top:8px">
+      <input class="codeEingabe" id="duoCode" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="••••••">
+      <button class="knopf" id="bDuoCode">Spielbrett öffnen</button>
+      <button class="knopf" id="bDuoNurKarte">Nur meine Karte</button>
+    </div>
+    <p class="klein" id="duoFehler"></p>
+  </div>
+  <div class="regeln">
+    <b>So geht's zu zweit:</b> Ihr seid ein Team. Jeder hat <b>seine eigene Seite</b> der Schlüsselkarte (A oder B) mit <b>9 Agenten</b> 🟩, <b>3 Bomben</b> 💣 und 13 neutralen Begriffen. Manche Agenten stehen auf beiden Seiten – insgesamt gibt es 15.
+    Abwechselnd gibt einer einen Hinweis (ein Wort + eine Zahl), der andere tippt Begriffe an. Entscheidend ist immer die Karte des <b>Hinweisgebers</b>: Agent = weiterraten, neutral = Zug vorbei, Bombe = verloren.
+    Ihr habt nur <b>9 Züge</b>. Zum Nachschauen der eigenen Karte den Knopf <b>„👁 Karte A“</b> bzw. <b>„👁 Karte B“</b> gedrückt halten – der Partner schaut so lange weg.
+  </div>
+</div>
+
+<div id="duoBrett" class="hidden">
+  <div class="kopf">
+    <div class="duoStand"><div id="duoGefunden">🟩 0 / 15</div><div class="zuege" id="duoZuege">⏳ 9 Züge</div></div>
+    <div class="zug" id="duoZug"></div>
+    <div class="hinweisAnz" id="duoCodeAnz" style="font-size:16px;color:#94a3b8"></div>
+  </div>
+  <div class="gitter" id="duoGitter"></div>
+  <div class="fuss">
+    <button class="halten" id="bHaltA">👁 Karte A</button>
+    <button class="halten" id="bHaltB">👁 Karte B</button>
+    <button class="knopf gold" id="bDuoZugEnde">⏭ Zug beenden</button>
+    <button class="knopf" id="bDuoRueck">↶ Rückgängig</button>
+    <button class="knopf" id="bDuoNeuSpiel">Neues Spiel</button>
+  </div>
+</div>
+
+<div id="duoKarte" class="hidden" style="max-width:620px;margin:0 auto;padding:62px 14px 30px">
+  <div class="zeile" style="justify-content:center;margin-bottom:10px"><button class="knopf" id="bSeiteA">Ich bin Spieler A</button><button class="knopf" id="bSeiteB">Ich bin Spieler B</button></div>
+  <div class="beginnt" id="duoKarteTitel" style="background:#16a34a"></div>
+  <div class="kgitter" id="duoKarteGitter" style="border-color:#16a34a"></div>
+  <div class="legende"><span style="--f:#16a34a">Agent</span><span style="--f:var(--neutral)">neutral</span><span style="--f:#000">💣 Bombe</span></div>
+  <p class="klein">Nur du schaust auf diese Seite! Gefundene Begriffe antippen, dann werden sie blass.</p>
+</div>
+
+<div id="frage" class="hidden"><b id="frageWort"></b><button class="knopf gold" id="bAufdecken">Aufdecken</button><button class="knopf" id="bAbbrechen">Abbrechen</button></div>
+<div id="ende" class="hidden"><div class="box"><div style="font-size:60px" id="endeIcon">🏆</div><h2 id="endeText"></h2><p id="endeSub" style="color:#cbd5e1"></p><div class="zeile" style="justify-content:center"><button class="knopf" id="bEndeBrett">Spielbrett ansehen</button><button class="knopf gold" id="bEndeNeu">Neues Spiel</button></div></div></div>
+<div id="flash"></div>
+
+<script>
+/* =====================================================================
+   WORTLISTEN – Doppelbedeutungen machen das Spiel spannend.
+   ===================================================================== */
+const POOLS = {
+  A: { name: 'Allgemein', gruppe: 'b', worte: `Hund Katze Schule Bank Schloss Bahn Feder Ball Brücke Turm Stern Mond Sonne Apfel Pizza Kuchen Schiff Flugzeug Auto Fahrrad Berg Meer Insel Wald Baum Blume König Königin Ritter Drache Pirat Detektiv Arzt Koch Feuer Wasser Eis Schnee Regen Wind Blitz Gold Diamant Ring Krone Schatz Schlüssel Tür Fenster Treppe Leiter Kerze Licht Schatten Geist Roboter Rakete Planet Erde Handy Computer Maus Spinne Biene Honig Löwe Elefant Pinguin Delfin Hai Fisch Schlange Frosch Adler Eule Fuchs Hase Pferd Kuh Musik Gitarre Klavier Trommel Theater Kino Film Buch Brief Zeitung Post Geschenk Party Fußball Tor Schuh Hut Brille Jacke Knopf Nadel Faden Schere Papier Stift Farbe Pinsel Rose Herz Kopf Hand Fuß Auge Zahn Nase Ohr Stuhl Tisch Bett Lampe Glas Flasche Tasse Löffel Gabel Messer Teller Pfanne Ofen Burg Kirche Museum Zoo Zirkus Hotel Strand Wüste Vulkan Höhle Brunnen Garten Hafen Kapitän Anker Segel Welle Paris Rom Berlin Amerika Afrika Ägypten Schokolade Zucker Salz Brot Käse Banane Zitrone Erdbeere Nuss Tee Kaffee Milch Ei Wolke Gewitter Nebel Regenbogen Krankenhaus Bahnhof Flughafen Polizei Feuerwehr Bauer Prinzessin Zauberer Hexe Märchen Riese Zwerg Kobold Ferien Reise Koffer Zelt Karte Kompass Taschenlampe Batterie Strom Kabel Magnet Motor Rad Lenkrad Ampel Straße Tunnel Kreuzung Taxi Bus Hubschrauber Kanone Schwert Schild Pfeil Bogen Helm Rüstung Mumie Dinosaurier Skelett Knochen Mantel Zylinder Kegel Kugel Würfel Netz Spiegel Uhr Kalender Münze Bruch Wurzel Zähler`.split(' ') },
+  W: { name: 'Weihnachten', gruppe: 'b', worte: `Weihnachtsbaum Christbaum Stern Engel Krippe Kerze Adventskranz Adventskalender Türchen Plätzchen Lebkuchen Kinderpunsch Nikolaus Weihnachtsmann Christkind Rentier Schlitten Schneemann Schneeflocke Geschenk Geschenkpapier Schleife Glocke Lametta Christbaumkugel Lichterkette Tannenzapfen Mistelzweig Stollen Zimt Nuss Mandarine Marzipan Weihnachtsmarkt Krampus Stiefel Wunschzettel Bescherung Heiligabend Silvester Feuerwerk Kamin Socke Wichtel Elf Zuckerstange Hirte Schaf Esel Ochse Stall Gold Weihrauch Myrrhe Bethlehem Nordpol Schlittschuh Rodel Eiszapfen Frost Winter Mütze Schal Handschuh Fondue Raclette Karpfen Gans Bratapfel Spekulatius Vanillekipferl Keks Ausstechform Weihnachtslied Chor Orgel Kirche Krippenspiel Kranz Tanne Schneeball Iglu Eisbär Pinguin Pyramide Räuchermännchen Nussknacker Engelshaar Glühwürmchen Ferien Familie Kerzenschein Sternsinger Krone Kamel`.split(' ') },
+  M5: { name: '5', gruppe: 'm', worte: `Zahl Ziffer Million Milliarde Stellenwert Runden Diagramm Säule Strichliste Zahlenstrahl Minus Plus Summe Differenz Produkt Quotient Rest Term Klammer Rechenbaum Vorrang Null Negativ Temperatur Kontostand Gerade Strecke Strahl Punkt Kreis Radius Mittelpunkt Zirkel Lineal Geodreieck Senkrecht Parallel Abstand Quadrat Rechteck Fläche Umfang Würfel Quader Netz Kante Ecke Länge Meter Kilogramm Gramm Tonne Sekunde Stunde Euro Cent Maßstab Koordinate Achse Muster Teiler Vielfaches Überschlag`.split(' ') },
+  M6: { name: '6', gruppe: 'm', worte: `Bruch Zähler Nenner Bruchstrich Kürzen Erweitern Kehrwert Dezimalzahl Komma Prozent Anteil Primzahl Quersumme Teilbarkeit Gemischt Volumen Liter Kubikmeter Oberfläche Winkel Scheitel Schenkel Spitz Stumpf Rechter Vollwinkel Winkelmesser Kreisdiagramm Symmetrie Spiegelachse Drehung Zufall Häufigkeit Mittelwert Vergleichen Periode Doppelbruch Zahlenstrahl Sektor Quadrant`.split(' ') },
+  M7: { name: '7', gruppe: 'm', worte: `Variable Termwert Wertetabelle Gliederungsbaum Termart Potenz Basis Exponent Distributivgesetz Kommutativgesetz Assoziativgesetz Ausmultiplizieren Ausklammern Faktorisieren Binom Gleichung Lösung Äquivalenz Achsensymmetrie Punktsymmetrie Mittelsenkrechte Winkelhalbierende Lot Konstruktion Ortslinie Dreieck Kongruenz Gleichschenklig Gleichseitig Winkelsumme Umkreis Inkreis Raute Drachenviereck Trapez Parallelogramm Viereck Tarif Prozentsatz Grundwert`.split(' ') },
+  M8: { name: '8', gruppe: 'm', worte: `Funktion Graph Proportional Antiproportional Steigung Gerade Achsenabschnitt Nullstelle Schnittpunkt Gleichungssystem Einsetzen Bruchterm Definitionsmenge Bruchgleichung Wahrscheinlichkeit Laplace Ereignis Ergebnis Zufallsexperiment Kreiszahl Pi Kreisfläche Kreisumfang Kreisbogen Kreissektor Prisma Zylinder Mantelfläche Grundfläche Netz Ungleichung Intervall Betrag Hyperbel Zuordnung`.split(' ') },
+  M9: { name: '9', gruppe: 'm', worte: `Wurzel Quadratwurzel Radikand Irrational Reell Rational Intervallschachtelung Heron Parabel Scheitelpunkt Normalparabel Streckung Verschiebung Lösungsformel Diskriminante Nullstellenform Quadratische Ergänzung Pythagoras Kathete Hypotenuse Thaleskreis Sinus Kosinus Tangens Ankathete Gegenkathete Pyramide Kegel Baumdiagramm Pfadregel Mehrstufig Ähnlichkeit Strahlensatz Zentrische Streckung`.split(' ') },
+  M10: { name: '10', gruppe: 'm', worte: `Exponentialfunktion Wachstum Zerfall Halbwertszeit Zinseszins Logarithmus Kugel Kugelvolumen Kegelstumpf Bogenmaß Sinusfunktion Periode Amplitude Polynom Grad Asymptote Unendlich Vierfeldertafel Bedingt Unabhängig Ganzrational Symmetrie Verdopplung Prozentuale Abnahme Kapital Laufzeit Einheitskreis Phase Monotonie Grenzwert`.split(' ') },
+  P7: { name: '7', gruppe: 'p', worte: `Licht Lichtstrahl Lichtquelle Schatten Kernschatten Halbschatten Sonnenfinsternis Mondfinsternis Reflexion Brechung Einfallswinkel Linse Sammellinse Zerstreuungslinse Brennpunkt Brennweite Lupe Netzhaut Prisma Spektrum Lichtgeschwindigkeit Lichtjahr Bewegung Geschwindigkeit Kraft Gewichtskraft Masse Newton Federkraftmesser Reibung Trägheit Kraftpfeil Hebel Drehmoment Dichte Ortsfaktor Lochkamera Lichtbündel Totalreflexion`.split(' ') },
+  P8: { name: '8', gruppe: 'p', worte: `Energie Lageenergie Bewegungsenergie Spannenergie Energieerhaltung Arbeit Leistung Watt Joule Wirkungsgrad Flaschenzug Stromkreis Schalter Glühlampe Leitung Isolator Leiter Elektron Ladung Stromstärke Ampere Spannung Volt Widerstand Ohm Reihenschaltung Parallelschaltung Kurzschluss Sicherung Steckdose Multimeter Kennlinie Kraftwerk Solarzelle Temperatur Wärme Kelvin Thermometer Teilchenmodell Aggregatzustand`.split(' ') },
+  P9: { name: '9', gruppe: 'p', worte: `Nordpol Südpol Magnetfeld Feldlinie Spule Elektromagnet Relais Elektromotor Generator Induktion Transformator Wechselstrom Gleichstrom Atom Atomkern Proton Neutron Isotop Radioaktivität Strahlung Alphastrahlung Betastrahlung Gammastrahlung Halbwertszeit Zerfall Geigerzähler Kernspaltung Kernfusion Kettenreaktion Reaktor Abschirmung Ionisierung Nuklid Elementarladung Kraftfeld Dynamo`.split(' ') },
+  P10: { name: '10', gruppe: 'p', worte: `Beschleunigung Fallbeschleunigung Trägheitsgesetz Wechselwirkung Impuls Stoß Rückstoß Kreisbewegung Zentripetalkraft Umlaufdauer Frequenz Bahngeschwindigkeit Wurfparabel Luftwiderstand Gravitation Planetenbahn Kepler Satellit Schwerelosigkeit Schwingung Pendel Feder Amplitude Periodendauer Welle Wellenlänge Resonanz Schall Ultraschall Echo Dezibel Tonhöhe Lautstärke Raumfahrt Umlaufbahn`.split(' ') },
+  P11: { name: '11/12', gruppe: 'p', worte: `Feldstärke Kondensator Kapazität Coulomb Potenzial Lorentzkraft Magnetfluss Selbstinduktion Schwingkreis Interferenz Beugung Doppelspalt Gitter Photon Photoeffekt Quant Planck Unschärfe Dualismus Elektronenbeugung Orbital Energieniveau Spektrallinie Laser Röntgen Relativität Zeitdilatation Bindungsenergie Massendefekt Neutrino Teilchenbeschleuniger Quantenobjekt Superposition Fadenstrahlrohr Braunsche Röhre`.split(' ') },
+};
+// Reihenfolge für den Code (Bitmaske) – nicht ändern, sonst passen alte Codes nicht mehr
+const POOL_KEYS = ['A', 'W', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'P7', 'P8', 'P9', 'P10', 'P11'];
+const DUO_BIT = 1 << POOL_KEYS.length;   // Code für das Spiel zu zweit
+const POOL_BITS = DUO_BIT - 1;
+
+/* ===================== Code → Spiel (ohne Verbindung) =====================
+   Code = 4 Zufallszeichen + 1 Ziffer für die Wortlisten (Bitmaske).
+   Aus dem Code berechnet jedes Gerät genau dieselben Wörter und Farben. */
+const ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function hash(str){ let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
+  for(let i = 0; i < str.length; i++){ const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  return (h1 >>> 0); }
+function zufall(seed){ let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function mischen(arr, r){ const a = arr.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function neuerCode(maske){ let c = ''; const r = crypto.getRandomValues(new Uint32Array(3)); for(let i = 0; i < 3; i++) c += ZEICHEN[r[i] % ZEICHEN.length]; return c + ZEICHEN[(maske >> 10) & 31] + ZEICHEN[(maske >> 5) & 31] + ZEICHEN[maske & 31]; }
+function maskeAusCode(code){ return ZEICHEN.indexOf(code[3]) * 1024 + ZEICHEN.indexOf(code[4]) * 32 + ZEICHEN.indexOf(code[5]); }
+const istDuoCode = code => !!(maskeAusCode(code) & DUO_BIT);
+function pruefeCode(code){
+  code = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return null;
+  const m = maskeAusCode(code);
+  if((m & POOL_BITS) < 1 || m >= (DUO_BIT << 1)) return null;
+  return code;
+}
+function spielAusCode(code){
+  const r = zufall(hash('agenten-v2-' + code));
+  const maske = maskeAusCode(code);
+  const gewaehlt = POOL_KEYS.filter((k, i) => maske & (1 << i));
+  const gesehen = new Set();
+  const listen = {};
+  gewaehlt.forEach(k => { listen[k] = POOLS[k].worte.filter(w => { if(gesehen.has(w)) return false; gesehen.add(w); return true; }); });
+  let worte = [];
+  const begriffe = gewaehlt.filter(k => POOLS[k].gruppe === 'b'), mathe = gewaehlt.filter(k => POOLS[k].gruppe !== 'b');   // Fachbegriffe (Mathe/Physik)
+  if(begriffe.length && mathe.length){                     // Mischung: etwa die Hälfte Mathe, die Hälfte andere Begriffe
+    const m = mischen(mathe.flatMap(k => listen[k]), r).slice(0, 13);
+    const b = mischen(begriffe.flatMap(k => listen[k]).filter(w => !m.includes(w)), r).slice(0, 25 - m.length);
+    worte = mischen(m.concat(b), r);
+  } else {
+    worte = mischen(gewaehlt.flatMap(k => listen[k]), r).slice(0, 25);
+  }
+  const startTeam = r() < 0.5 ? 'R' : 'B';
+  const anderes = startTeam === 'R' ? 'B' : 'R';
+  const farben = mischen([...Array(9).fill(startTeam), ...Array(8).fill(anderes), ...Array(7).fill('N'), 'X'], r);
+  // Spiel zu zweit: jede Seite 9 Agenten (G), 3 Bomben (X), 13 neutral (N); zusammen 15 Agenten
+  const paare = mischen([...Array(3).fill('GG'), ...Array(5).fill('GN'), 'GX', 'XG', 'XN', 'XX', ...Array(5).fill('NG'), 'NX', ...Array(7).fill('NN')], r);
+  const duo = { A: paare.map(p => p[0]), B: paare.map(p => p[1]) };
+  return { code, worte, farben, startTeam, duo };
+}
+
+/* ===================== Hilfen ===================== */
+const $ = id => document.getElementById(id);
+const TEAM = { R: { name: 'Team Rot', emoji: '🔴', farbe: '#dc2626' }, B: { name: 'Team Blau', emoji: '🔵', farbe: '#2563eb' } };
+function ansicht(id){ ['start', 'schluessel', 'brettStart', 'brett', 'duoStart', 'duoBrett', 'duoKarte'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+function flash(text, farbe){ const f = $('flash'); f.textContent = text; f.style.background = farbe; f.classList.add('zeigen'); clearTimeout(f._t); f._t = setTimeout(() => f.classList.remove('zeigen'), 1500); }
+const ton = (() => { let ctx = null; return (freq, dauer = .15, typ = 'sine') => { try{ ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.type = typ; o.frequency.value = freq; g.gain.setValueAtTime(.18, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + dauer); o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dauer); }catch(e){} }; })();
+function langKlasse(w){ return w.length > 11 ? 'sehrlang' : w.length > 8 ? 'lang' : ''; }
+
+/* ===================== Schlüsselkarte ===================== */
+/* Voreinstellung je nach Spielvariante: MatheAgenten.html?set=allgemein bzw. ?set=weihnachten */
+const SET = (new URLSearchParams(location.search).get('set') || 'mathe').toLowerCase();
+const VARIANTE = {
+  mathe:       { titel: 'Mathe-<span>Agenten</span>', tab: 'Mathe-Agenten', wahl: { A: true, M5: true } },
+  allgemein:   { titel: 'Wort-<span>Agenten</span>', tab: 'Wort-Agenten', wahl: { A: true } },
+  weihnachten: { titel: 'Weihnachts-<span>Agenten</span> 🎄', tab: 'Weihnachts-Agenten', wahl: { W: true } },
+  physik:      { titel: 'Physik-<span>Agenten</span> ⚛️', tab: 'Physik-Agenten', wahl: { A: true, P7: true } },
+}[SET] || { titel: 'Mathe-<span>Agenten</span>', tab: 'Mathe-Agenten', wahl: { A: true, M5: true } };
+let poolWahl = (() => { try{ const g = JSON.parse(localStorage.getItem('agenten-wahl-' + SET)); if(g && POOL_KEYS.some(k => g[k])) return g; }catch(e){} return Object.assign({}, VARIANTE.wahl); })();
+let markiert = new Set();
+let laptopModus = false, beamerFenster = null, aktuellerCode = null;
+
+function zeichnePoolChips(ziel = 'poolChips', knopf = 'bNeuKarte'){
+  const chip = k => `<button class="chip ${poolWahl[k] ? 'an' : ''}" data-k="${k}">${poolWahl[k] ? '✓ ' : ''}${POOLS[k].gruppe !== 'b' ? 'Klasse ' : ''}${POOLS[k].name}</button>`;
+  $(ziel).innerHTML = `<div style="width:100%;color:#94a3b8;font-size:14px;font-weight:800">Begriffe</div>${POOL_KEYS.filter(k => POOLS[k].gruppe === 'b').map(chip).join('')}
+    <div style="width:100%;color:#94a3b8;font-size:14px;font-weight:800;margin-top:4px">Mathe-Begriffe (Jahrgangsstufe, auch mehrere)</div>${POOL_KEYS.filter(k => POOLS[k].gruppe === 'm').map(chip).join('')}
+    <div style="width:100%;color:#94a3b8;font-size:14px;font-weight:800;margin-top:4px">Physik-Begriffe (Jahrgangsstufe, auch mehrere)</div>${POOL_KEYS.filter(k => POOLS[k].gruppe === 'p').map(chip).join('')}`;
+  $(ziel).querySelectorAll('.chip').forEach(b => b.onclick = () => { poolWahl[b.dataset.k] = !poolWahl[b.dataset.k]; try{ localStorage.setItem('agenten-wahl-' + SET, JSON.stringify(poolWahl)); }catch(e){} zeichnePoolChips(ziel, knopf); });
+  $(knopf).disabled = !POOL_KEYS.some(k => poolWahl[k]);
+}
+function maskeAusWahl(){ return POOL_KEYS.reduce((m, k, i) => m + (poolWahl[k] ? 1 << i : 0), 0); }
+
+function zeigeSchluessel(code){
+  const sp = spielAusCode(code);
+  aktuellerCode = code;
+  try{ const alt = JSON.parse(localStorage.getItem('agenten-schluessel') || '{}'); markiert = new Set(alt.code === code ? alt.m : []); }catch(e){ markiert = new Set(); }
+  $('sNeu').classList.add('hidden'); $('sKarte').classList.remove('hidden');
+  $('sCodeAnz').textContent = code;
+  const t = TEAM[sp.startTeam];
+  $('sBeginnt').textContent = `${t.emoji} ${t.name} beginnt (9 Begriffe)`;
+  $('sBeginnt').style.background = t.farbe;
+  $('sGitter').style.borderColor = t.farbe;
+  $('sGitter').innerHTML = sp.worte.map((w, i) => `<div class="kfeld ${sp.farben[i]} ${markiert.has(i) ? 'weg' : ''}" data-i="${i}">${sp.farben[i] === 'X' ? '💣<br>' : ''}${w}</div>`).join('');
+  $('sGitter').querySelectorAll('.kfeld').forEach(el => el.onclick = () => {
+    const i = +el.dataset.i; markiert.has(i) ? markiert.delete(i) : markiert.add(i); el.classList.toggle('weg');
+    try{ localStorage.setItem('agenten-schluessel', JSON.stringify({ code, m: [...markiert] })); }catch(e){}
+  });
+  $('bBeamerFenster').classList.toggle('hidden', !laptopModus);
+  if(beamerFenster && !beamerFenster.closed) try{ beamerFenster.postMessage({ agentenCode: code }, location.origin); }catch(e){}
+  try{ localStorage.setItem('agenten-letzter-code', code); }catch(e){}
+}
+
+$('bNeuKarte').onclick = () => { zeigeSchluessel(neuerCode(maskeAusWahl())); if(laptopModus && (!beamerFenster || beamerFenster.closed)) oeffneBeamerFenster(); };
+$('bCodeOeffnen').onclick = () => { const c = pruefeCode($('sCode').value); if(c && istDuoCode(c)){ $('sFehler').textContent = 'Das ist ein Code für das Spiel zu zweit. Bitte unter „👥 Zu zweit“ öffnen.'; return; } if(!c){ $('sFehler').textContent = 'Der Code hat 6 Zeichen (Buchstaben und Zahlen), z. B. K7MQAB.'; return; } zeigeSchluessel(c); };
+$('sCode').addEventListener('keydown', e => { if(e.key === 'Enter') $('bCodeOeffnen').click(); });
+$('bAndereKarte').onclick = () => { if(!confirm('Wirklich eine andere Schlüsselkarte? Das Spielbrett braucht dann den neuen Code.')) return; $('sKarte').classList.add('hidden'); $('sNeu').classList.remove('hidden'); };
+
+/* Laptop-Modus: Spielbrett in zweitem Fenster, Code wird per Nachricht übergeben (steht nicht in der Adresse) */
+function oeffneBeamerFenster(){
+  beamerFenster = window.open(location.pathname + location.search + '#brettfenster', 'agentenBeamer', 'width=1280,height=800');
+  if(!beamerFenster){ alert('Das Fenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.'); return; }
+}
+$('bBeamerFenster').onclick = oeffneBeamerFenster;
+window.addEventListener('message', ev => {
+  if(ev.origin !== location.origin) return;
+  if(ev.data && ev.data.agentenHallo && aktuellerCode && ev.source) ev.source.postMessage({ agentenCode: aktuellerCode }, location.origin);
+  if(ev.data && ev.data.agentenCode && location.hash === '#brettfenster') starteSpiel(ev.data.agentenCode);
+});
+
+/* ===================== Spielbrett ===================== */
+let S = null;             // { code, auf: [indices], zug: 'R'|'B', hinweis: '', ende: null|{gewinner, grund}, verlauf: [] }
+let SP = null;            // Spiel aus Code
+let auswahl = null, zeitProZug = 0, timerEnde = 0, timerId = null;
+
+function speichereBrett(){ try{ localStorage.setItem('agenten-brett-' + SET, JSON.stringify(S)); }catch(e){} }
+function rest(team){ return SP.farben.filter((f, i) => f === team && !S.auf.includes(i)).length; }
+
+function starteSpiel(code, alt){
+  SP = spielAusCode(code);
+  S = alt && alt.code === code ? alt : { code, auf: [], zug: SP.startTeam, hinweis: '', ende: null, verlauf: [] };
+  ansicht('brett'); speichereBrett(); zeichneBrett(); starteTimer();
+}
+
+function zeichneBrett(){
+  const endeAktiv = !!S.ende;
+  $('gitter').innerHTML = SP.worte.map((w, i) => {
+    const auf = S.auf.includes(i), f = SP.farben[i];
+    const cls = ['wort', langKlasse(w), auf ? 'auf ' + f : '', endeAktiv ? 'ende ' + f : '', auswahl === i ? 'wahl' : ''].join(' ');
+    const sym = auf ? (f === 'X' ? '💣' : f === 'N' ? '' : TEAM[f].emoji) : (endeAktiv && f === 'X' ? '💣' : '');
+    return `<button class="${cls}" data-i="${i}">${sym ? `<span class="sym">${sym}</span>` : ''}<span class="w">${w}</span></button>`;
+  }).join('');
+  $('gitter').querySelectorAll('.wort').forEach(b => b.onclick = () => waehle(+b.dataset.i));
+  $('restR').textContent = `🔴 ${rest('R')}`; $('restB').textContent = `🔵 ${rest('B')}`;
+  const t = TEAM[S.zug];
+  $('zugAnz').innerHTML = endeAktiv ? `${TEAM[S.ende.gewinner].emoji} ${TEAM[S.ende.gewinner].name} gewinnt!` : `${t.emoji} <span style="color:${t.farbe};filter:brightness(1.6)">${t.name}</span> ist dran`;
+  $('hinweisAnz').textContent = S.hinweis ? `💬 ${S.hinweis}` : '';
+  ['bZugEnde', 'bHinweis', 'hWort', 'hZahl'].forEach(id => $(id).disabled = endeAktiv);
+  $('bRueck').disabled = !S.verlauf.length;
+}
+
+function waehle(i){
+  if(S.ende || S.auf.includes(i)) return;
+  auswahl = i; ton(520, .06);
+  $('bAufdecken').onclick = () => { if(auswahl !== null) deckeAuf(auswahl); };
+  $('bAbbrechen').onclick = () => { auswahl = null; $('frage').classList.add('hidden'); zeichneBrett(); };
+  $('frageWort').textContent = `„${SP.worte[i]}“`;
+  $('frage').classList.remove('hidden'); zeichneBrett();
+}
+$('bAbbrechen').onclick = () => { auswahl = null; $('frage').classList.add('hidden'); zeichneBrett(); };
+$('bAufdecken').onclick = () => { if(auswahl !== null) deckeAuf(auswahl); };
+
+function deckeAuf(i){
+  $('frage').classList.add('hidden'); auswahl = null;
+  S.verlauf.push({ i, zug: S.zug, hinweis: S.hinweis });
+  S.auf.push(i);
+  const f = SP.farben[i], gegner = S.zug === 'R' ? 'B' : 'R';
+  if(f === 'X'){
+    S.ende = { gewinner: gegner, grund: `${TEAM[S.zug].name} hat die 💣 Bombe erwischt.` };
+    ton(110, .6, 'sawtooth');
+  } else if(rest('R') === 0 || rest('B') === 0){
+    const g = rest('R') === 0 ? 'R' : 'B';
+    S.ende = { gewinner: g, grund: g === S.zug ? 'Alle eigenen Agenten gefunden!' : `${TEAM[S.zug].name} hat den letzten Agenten des Gegners aufgedeckt.` };
+    ton(880, .3); setTimeout(() => ton(1175, .4), 150);
+  } else if(f === S.zug){
+    flash('✓ Richtig! Weiterraten oder Zug beenden', TEAM[S.zug].farbe); ton(784, .15);
+  } else {
+    flash(f === 'N' ? '😐 Neutral – Zug vorbei' : `${TEAM[f].emoji} Gegnerfarbe – Zug vorbei`, f === 'N' ? '#8a7b56' : TEAM[f].farbe);
+    ton(220, .25, 'square'); wechsleZug();
+  }
+  speichereBrett(); zeichneBrett();
+  if(S.ende){ stoppeTimer(); zeigeEnde(); }
+}
+
+function wechsleZug(){ S.zug = S.zug === 'R' ? 'B' : 'R'; S.hinweis = ''; $('hWort').value = ''; $('hZahl').value = ''; starteTimer(); }
+$('bZugEnde').onclick = () => { if(S.ende) return; S.verlauf.push({ i: null, zug: S.zug, hinweis: S.hinweis }); wechsleZug(); speichereBrett(); zeichneBrett(); flash(`${TEAM[S.zug].emoji} ${TEAM[S.zug].name} ist dran`, TEAM[S.zug].farbe); };
+$('bRueck').onclick = () => {
+  const v = S.verlauf.pop(); if(!v) return;
+  if(v.i !== null) S.auf = S.auf.filter(x => x !== v.i);
+  S.zug = v.zug; S.hinweis = v.hinweis; S.ende = null; $('ende').classList.add('hidden');
+  speichereBrett(); zeichneBrett(); starteTimer();
+};
+$('bHinweis').onclick = () => {
+  const w = $('hWort').value.trim().toUpperCase(), z = $('hZahl').value.trim();
+  if(!w) return;
+  const verboten = SP.worte.find((x, i) => { if(S.auf.includes(i)) return false; const X = x.toUpperCase(); return X === w || (w.length >= 4 && X.includes(w)) || (X.length >= 4 && w.includes(X)); });
+  if(verboten){ flash(`⚠️ „${w}“ ist zu nah an „${verboten}“`, '#b45309'); return; }
+  S.hinweis = w + (z ? ' · ' + z : ''); speichereBrett(); zeichneBrett();
+};
+['hWort', 'hZahl'].forEach(id => $(id).addEventListener('keydown', e => { if(e.key === 'Enter') $('bHinweis').click(); }));
+
+function zeigeEnde(){
+  const g = TEAM[S.ende.gewinner];
+  $('endeIcon').textContent = S.ende.grund.includes('Bombe') ? '💣' : '🏆';
+  $('endeText').textContent = `${g.emoji} ${g.name} gewinnt!`;
+  $('endeText').style.color = g.farbe; $('endeText').style.filter = 'brightness(1.5)';
+  $('endeSub').textContent = S.ende.grund;
+  $('bEndeNeu').onclick = neuesSpiel;
+  $('ende').classList.remove('hidden');
+}
+$('bEndeBrett').onclick = () => $('ende').classList.add('hidden');
+const neuesSpiel = () => { if(S && !S.ende && S.auf.length && !confirm('Laufendes Spiel beenden?')) return; $('ende').classList.add('hidden'); stoppeTimer(); S = null; try{ localStorage.removeItem('agenten-brett-' + SET); }catch(e){} $('bCode').value = ''; ansicht('brettStart'); };
+$('bEndeNeu').onclick = neuesSpiel; $('bNeuesSpiel').onclick = neuesSpiel;
+
+/* Timer pro Zug (optional) */
+function zeichneZeitChips(){
+  $('zeitChips').innerHTML = [0, 60, 90, 120].map(s => `<button class="chip ${s === zeitProZug ? 'an' : ''}" data-s="${s}">${s ? s + ' s' : 'aus'}</button>`).join('');
+  $('zeitChips').querySelectorAll('.chip').forEach(b => b.onclick = () => { zeitProZug = +b.dataset.s; try{ localStorage.setItem('agenten-zeit', zeitProZug); }catch(e){} zeichneZeitChips(); });
+}
+function stoppeTimer(){ clearInterval(timerId); timerId = null; $('timer').classList.add('hidden'); }
+function starteTimer(){
+  stoppeTimer(); if(!zeitProZug || !S || S.ende) return;
+  timerEnde = Date.now() + zeitProZug * 1000; $('timer').classList.remove('hidden');
+  const tick = () => {
+    const s = Math.max(0, Math.ceil((timerEnde - Date.now()) / 1000));
+    $('timer').textContent = `⏱ ${s}`; $('timer').classList.toggle('knapp', s <= 10);
+    if(s <= 0){ stoppeTimer(); ton(300, .4, 'square'); S.verlauf.push({ i: null, zug: S.zug, hinweis: S.hinweis }); wechsleZug(); speichereBrett(); zeichneBrett(); flash(`⏱ Zeit um! ${TEAM[S.zug].name} ist dran`, TEAM[S.zug].farbe); }
+  };
+  tick(); timerId = setInterval(tick, 250);
+}
+
+$('bStart').onclick = () => {
+  const c = pruefeCode($('bCode').value);
+  if(c && istDuoCode(c)){ $('bFehler').textContent = 'Das ist ein Code für das Spiel zu zweit. Bitte im Menü „👥 Zu zweit“ wählen.'; return; }
+  if(!c){ $('bFehler').textContent = 'Der Code hat 6 Zeichen (Buchstaben und Zahlen), z. B. K7MQAB.'; return; }
+  $('bFehler').textContent = ''; $('bCode').value = ''; starteSpiel(c);
+};
+$('bCode').addEventListener('keydown', e => { if(e.key === 'Enter') $('bStart').click(); });
+
+/* ===================== Zu zweit (Duo, kooperativ) ===================== */
+let D = null, DSP = null, duoAuswahl = null, haltSeite = null;
+const DUO_KEY = () => 'agenten-duo-' + SET;
+function speichereDuo(){ try{ localStorage.setItem(DUO_KEY(), JSON.stringify(D)); }catch(e){} }
+const anderer = s => s === 'A' ? 'B' : 'A';
+function duoRest(seite){ return DSP.duo[seite].filter((k, i) => k === 'G' && !D.gef.includes(i)).length; }
+
+function starteDuo(code, alt){
+  DSP = spielAusCode(code);
+  D = alt && alt.code === code ? alt : { code, gef: [], neu: { A: [], B: [] }, bombe: null, geber: 'A', zuege: 9, ende: null, verlauf: [] };
+  duoAuswahl = null; haltSeite = null;
+  ansicht('duoBrett'); speichereDuo(); zeichneDuo();
+}
+
+function zeichneDuo(){
+  const grid = $('duoGitter');
+  grid.innerHTML = DSP.worte.map((w, i) => {
+    const g = D.gef.includes(i), nA = D.neu.A.includes(i), nB = D.neu.B.includes(i), b = D.bombe === i;
+    const k = haltSeite ? 'k' + DSP.duo[haltSeite][i] : '';
+    const cls = ['wort', langKlasse(w), g ? 'gefunden' : '', b ? 'bombe' : '', (nA && nB && !g) ? 'neutral2' : '', k, duoAuswahl === i ? 'wahl' : ''].join(' ');
+    const marken = (!g && !(nA && nB)) ? (nA ? '<span>A: neutral</span>' : '') + (nB ? '<span>B: neutral</span>' : '') : '';
+    const sym = g ? '✓' : b ? '💣' : (haltSeite && DSP.duo[haltSeite][i] === 'X') ? '💣' : '';
+    return `<button class="${cls}" data-i="${i}">${sym ? `<span class="sym">${sym}</span>` : ''}<span class="w">${w}</span>${marken ? `<div class="neutr">${marken}</div>` : ''}</button>`;
+  }).join('');
+  grid.classList.toggle('zeigeKarte', !!haltSeite);
+  grid.querySelectorAll('.wort').forEach(el => el.onclick = () => duoWaehle(+el.dataset.i));
+  $('duoGefunden').textContent = `🟩 ${D.gef.length} / 15`;
+  $('duoZuege').textContent = `⏳ ${D.zuege} ${D.zuege === 1 ? 'Zug' : 'Züge'} übrig`;
+  $('duoZug').innerHTML = D.ende ? (D.ende.sieg ? '🎉 Geschafft!' : '😢 Leider verloren')
+    : haltSeite ? `👁 Karte von Spieler ${haltSeite}` : `💬 Hinweis von <span style="color:var(--gold)">Spieler ${D.geber}</span> – Spieler ${anderer(D.geber)} rät`;
+  $('duoCodeAnz').textContent = `Code: ${D.code}`;
+  $('bDuoRueck').disabled = !D.verlauf.length;
+  $('bDuoZugEnde').disabled = !!D.ende;
+  $('bHaltA').classList.toggle('aktiv', haltSeite === 'A'); $('bHaltB').classList.toggle('aktiv', haltSeite === 'B');
+}
+
+function duoWaehle(i){
+  if(D.ende || haltSeite || D.gef.includes(i)) return;
+  if(D.neu[D.geber].includes(i)){ flash(`Für Spieler ${D.geber} ist „${DSP.worte[i]}“ neutral`, '#8a7b56'); return; }
+  duoAuswahl = i; ton(520, .06);
+  $('frageWort').textContent = `„${DSP.worte[i]}“`;
+  $('frage').classList.remove('hidden');
+  $('bAufdecken').onclick = () => duoAufdecken(i);
+  $('bAbbrechen').onclick = () => { duoAuswahl = null; $('frage').classList.add('hidden'); zeichneDuo(); };
+  zeichneDuo();
+}
+
+function sicherungDuo(){ D.verlauf.push(JSON.stringify({ gef: D.gef, neu: D.neu, bombe: D.bombe, geber: D.geber, zuege: D.zuege, ende: D.ende })); }
+function duoAufdecken(i){
+  $('frage').classList.add('hidden'); duoAuswahl = null;
+  sicherungDuo();
+  const k = DSP.duo[D.geber][i];
+  if(k === 'G'){
+    D.gef.push(i); ton(784, .15);
+    if(D.gef.length >= 15){ D.ende = { sieg: true, grund: `Alle 15 Agenten gefunden – mit ${D.zuege} ${D.zuege === 1 ? 'Zug' : 'Zügen'} Reserve!` }; ton(880, .3); setTimeout(() => ton(1175, .4), 150); }
+    else flash(duoRest(D.geber) ? '🟩 Agent gefunden! Weiterraten oder Zug beenden' : `🟩 Alle Agenten von Spieler ${D.geber} gefunden!`, '#15803d');
+  } else if(k === 'N'){
+    D.neu[D.geber].push(i); ton(220, .25, 'square');
+    flash(`😐 Neutral für Spieler ${D.geber} – Zug vorbei`, '#8a7b56');
+    duoZugEnde(false);
+  } else {
+    D.bombe = i; D.ende = { sieg: false, grund: `„${DSP.worte[i]}“ war eine 💣 Bombe auf der Karte von Spieler ${D.geber}.` }; ton(110, .6, 'sawtooth');
+  }
+  speichereDuo(); zeichneDuo();
+  if(D.ende) zeigeDuoEnde();
+}
+function duoZugEnde(sichern = true){
+  if(D.ende) return;
+  if(sichern) sicherungDuo();
+  D.zuege--;
+  if(D.zuege <= 0 && D.gef.length < 15){ D.ende = { sieg: false, grund: `Die Züge sind aufgebraucht – ${D.gef.length} von 15 Agenten gefunden.` }; }
+  else {
+    const n = anderer(D.geber);
+    if(duoRest(n) > 0) D.geber = n;                     // abwechselnd; wer keine Agenten mehr hat, gibt keinen Hinweis mehr
+    if(sichern) flash(`💬 Jetzt gibt Spieler ${D.geber} den Hinweis`, '#7c3aed');
+  }
+  speichereDuo(); zeichneDuo();
+  if(D.ende) zeigeDuoEnde();
+}
+function zeigeDuoEnde(){
+  $('endeIcon').textContent = D.ende.sieg ? '🎉' : (D.bombe !== null ? '💣' : '⏳');
+  $('endeText').textContent = D.ende.sieg ? 'Geschafft!' : 'Leider verloren';
+  $('endeText').style.color = D.ende.sieg ? '#4ade80' : '#f87171'; $('endeText').style.filter = '';
+  $('endeSub').textContent = D.ende.grund + ' Haltet „👁 Karte A/B“ gedrückt, um die Lösung zu sehen.';
+  $('bEndeNeu').onclick = duoNeuesSpiel;
+  $('ende').classList.remove('hidden');
+}
+function duoNeuesSpiel(){
+  if(D && !D.ende && D.gef.length && !confirm('Laufendes Spiel beenden?')) return;
+  $('ende').classList.add('hidden'); D = null; try{ localStorage.removeItem(DUO_KEY()); }catch(e){}
+  ansicht('duoStart'); zeichnePoolChips('duoChips', 'bDuoNeu');
+}
+$('bDuoZugEnde').onclick = () => duoZugEnde(true);
+$('bDuoRueck').onclick = () => { const v = D.verlauf.pop(); if(!v) return; Object.assign(D, JSON.parse(v)); $('ende').classList.add('hidden'); speichereDuo(); zeichneDuo(); };
+$('bDuoNeuSpiel').onclick = duoNeuesSpiel;
+// Karte nur zeigen, solange der Knopf gedrückt gehalten wird
+[['bHaltA', 'A'], ['bHaltB', 'B']].forEach(([id, seite]) => {
+  const el = $(id);
+  const an = e => { e.preventDefault(); if(D){ haltSeite = seite; zeichneDuo(); } };
+  const aus = () => { if(haltSeite){ haltSeite = null; zeichneDuo(); } };
+  el.addEventListener('pointerdown', an); ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => el.addEventListener(t, aus));
+  el.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+$('bDuoNeu').onclick = () => starteDuo(neuerCode(maskeAusWahl() | DUO_BIT));
+function duoCodeLesen(){
+  const c = pruefeCode($('duoCode').value);
+  if(!c || !istDuoCode(c)){ $('duoFehler').textContent = c ? 'Das ist ein Code für das Teamspiel, nicht für das Spiel zu zweit.' : 'Der Code hat 6 Zeichen, z. B. K7MQAB.'; return null; }
+  $('duoFehler').textContent = ''; return c;
+}
+$('bDuoCode').onclick = () => { const c = duoCodeLesen(); if(c) starteDuo(c); };
+$('bDuoNurKarte').onclick = () => { const c = duoCodeLesen(); if(c) zeigeDuoKarte(c, null); };
+
+/* Eigene Seite auf dem eigenen Handy */
+function zeigeDuoKarte(code, seite){
+  ansicht('duoKarte');
+  const sp = spielAusCode(code);
+  $('bSeiteA').onclick = () => zeigeDuoKarte(code, 'A'); $('bSeiteB').onclick = () => zeigeDuoKarte(code, 'B');
+  $('bSeiteA').className = 'knopf' + (seite === 'A' ? ' gold' : ''); $('bSeiteB').className = 'knopf' + (seite === 'B' ? ' gold' : '');
+  if(!seite){ $('duoKarteTitel').textContent = 'Wähle deine Seite'; $('duoKarteGitter').innerHTML = ''; return; }
+  let weg = new Set(); try{ const a = JSON.parse(localStorage.getItem('agenten-duokarte') || '{}'); if(a.k === code + seite) weg = new Set(a.m); }catch(e){}
+  $('duoKarteTitel').textContent = `Karte von Spieler ${seite} · Code ${code}`;
+  $('duoKarteGitter').innerHTML = sp.worte.map((w, i) => `<div class="kfeld ${sp.duo[seite][i]} ${weg.has(i) ? 'weg' : ''}" data-i="${i}">${sp.duo[seite][i] === 'X' ? '💣<br>' : ''}${w}</div>`).join('');
+  $('duoKarteGitter').querySelectorAll('.kfeld').forEach(el => el.onclick = () => {
+    const i = +el.dataset.i; weg.has(i) ? weg.delete(i) : weg.add(i); el.classList.toggle('weg');
+    try{ localStorage.setItem('agenten-duokarte', JSON.stringify({ k: code + seite, m: [...weg] })); }catch(e){}
+  });
+}
+
+/* ===================== Start / Navigation ===================== */
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
+function route(){
+  const h = location.hash.replace('#', '');
+  laptopModus = h === 'laptop';
+  if(h === 'schluessel' || h === 'laptop'){ ansicht('schluessel'); $('sKarte').classList.add('hidden'); $('sNeu').classList.remove('hidden'); zeichnePoolChips(); }
+  else if(h === 'brett'){
+    let alt = null; try{ alt = JSON.parse(localStorage.getItem('agenten-brett-' + SET) || 'null'); }catch(e){}
+    if(alt && pruefeCode(alt.code) && !alt.ende) starteSpiel(alt.code, alt); else ansicht('brettStart');
+    const q = $('qrSchluessel'); q.innerHTML = '';
+    const url = location.origin + location.pathname + location.search + '#schluessel';
+    if(window.QRCode && location.protocol.startsWith('http')) new QRCode(q, { text: url, width: 150, height: 150, correctLevel: QRCode.CorrectLevel.M });
+    else q.innerHTML = '<div style="color:#333;font-size:12px;width:150px">QR-Code erscheint, sobald die Seite online ist.</div>';
+  }
+  else if(h === 'duo'){
+    let alt = null; try{ alt = JSON.parse(localStorage.getItem(DUO_KEY()) || 'null'); }catch(e){}
+    if(alt && pruefeCode(alt.code) && istDuoCode(alt.code) && !alt.ende) starteDuo(alt.code, alt);
+    else { ansicht('duoStart'); zeichnePoolChips('duoChips', 'bDuoNeu'); }
+  }
+  else if(h === 'brettfenster'){ $('backToMenu').classList.add('hidden'); ansicht('brettStart'); $('brettStart').innerHTML = '<p class="unter" style="padding-top:30vh">Warte auf die Schlüsselkarte am Laptop …</p>'; if(window.opener) window.opener.postMessage({ agentenHallo: true }, location.origin); }
+  else ansicht('start');
+  $('backToMenu').classList.toggle('hidden', h === 'brettfenster');
+}
+try{ zeitProZug = +(localStorage.getItem('agenten-zeit') || 0); }catch(e){}
+$('haupttitel').innerHTML = '🕵️ ' + VARIANTE.titel; document.title = VARIANTE.tab;
+zeichneZeitChips();
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
