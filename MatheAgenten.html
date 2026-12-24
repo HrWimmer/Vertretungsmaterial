@@ -151,7 +151,7 @@
     <hr style="border:0;border-top:1px solid #334155;margin:18px 0">
     <div>Der andere Ansager hat schon eine Karte? Dann hier seinen Code eingeben:</div>
     <div class="zeile" style="margin-top:8px">
-      <input class="codeEingabe" id="sCode" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="••••••">
+      <input class="codeEingabe" id="sCode" maxlength="7" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="•••••••">
       <button class="knopf" id="bCodeOeffnen">Öffnen</button>
     </div>
     <p class="klein" id="sFehler"></p>
@@ -175,7 +175,7 @@
   <p class="unter">Ein Ansager erstellt auf seinem Handy eine Schlüsselkarte und tippt hier den Code ein.</p>
   <div class="karte">
     <div class="zeile" style="justify-content:center">
-      <input class="codeEingabe" id="bCode" type="password" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Code">
+      <input class="codeEingabe" id="bCode" type="password" maxlength="7" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Code">
       <button class="knopf gold" id="bStart">▶ Spiel starten</button>
     </div>
     <p class="klein" id="bFehler"></p>
@@ -225,7 +225,7 @@
     <hr style="border:0;border-top:1px solid #334155;margin:18px 0">
     <div>Dein Partner hat schon ein Spiel gestartet? Code eingeben (oder seinen QR-Code scannen):</div>
     <div class="zeile" style="margin-top:8px">
-      <input class="codeEingabe" id="duoCode" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="••••••">
+      <input class="codeEingabe" id="duoCode" maxlength="7" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="•••••••">
       <button class="knopf gold" id="bDuoCodeA">Ich bin Spieler A</button>
       <button class="knopf gold" id="bDuoCodeB">Ich bin Spieler B</button>
       <button class="knopf" id="bDuoNurKarte">Nur meine Karte</button>
@@ -283,25 +283,28 @@
 const POOLS = {
   A: { name: 'Allgemein', gruppe: 'b', worte: `Hund Katze Schule Bank Schloss Bahn Feder Ball Brücke Turm Stern Mond Sonne Apfel Pizza Kuchen Schiff Flugzeug Auto Fahrrad Berg Meer Insel Wald Baum Blume König Königin Ritter Drache Pirat Detektiv Arzt Koch Feuer Wasser Eis Schnee Regen Wind Blitz Gold Diamant Ring Krone Schatz Schlüssel Tür Fenster Treppe Leiter Kerze Licht Schatten Geist Roboter Rakete Planet Erde Handy Computer Maus Spinne Biene Honig Löwe Elefant Pinguin Delfin Hai Fisch Schlange Frosch Adler Eule Fuchs Hase Pferd Kuh Musik Gitarre Klavier Trommel Theater Kino Film Buch Brief Zeitung Post Geschenk Party Fußball Tor Schuh Hut Brille Jacke Knopf Nadel Faden Schere Papier Stift Farbe Pinsel Rose Herz Kopf Hand Fuß Auge Zahn Nase Ohr Stuhl Tisch Bett Lampe Glas Flasche Tasse Löffel Gabel Messer Teller Pfanne Ofen Burg Kirche Museum Zoo Zirkus Hotel Strand Wüste Vulkan Höhle Brunnen Garten Hafen Kapitän Anker Segel Welle Paris Rom Berlin Amerika Afrika Ägypten Schokolade Zucker Salz Brot Käse Banane Zitrone Erdbeere Nuss Tee Kaffee Milch Ei Wolke Gewitter Nebel Regenbogen Krankenhaus Bahnhof Flughafen Polizei Feuerwehr Bauer Prinzessin Zauberer Hexe Märchen Riese Zwerg Kobold Ferien Reise Koffer Zelt Karte Kompass Taschenlampe Batterie Strom Kabel Magnet Motor Rad Lenkrad Ampel Straße Tunnel Kreuzung Taxi Bus Hubschrauber Kanone Schwert Schild Pfeil Bogen Helm Rüstung Mumie Dinosaurier Skelett Knochen Mantel Zylinder Kegel Kugel Würfel Netz Spiegel Uhr Kalender Münze Bruch Wurzel Zähler`.split(' ') },
   W: { name: 'Weihnachten', gruppe: 'b', worte: `Weihnachtsbaum Christbaum Stern Engel Krippe Kerze Adventskranz Adventskalender Türchen Plätzchen Lebkuchen Kinderpunsch Nikolaus Weihnachtsmann Christkind Rentier Schlitten Schneemann Schneeflocke Geschenk Geschenkpapier Schleife Glocke Lametta Christbaumkugel Lichterkette Tannenzapfen Mistelzweig Stollen Zimt Nuss Mandarine Marzipan Weihnachtsmarkt Krampus Stiefel Wunschzettel Bescherung Heiligabend Silvester Feuerwerk Kamin Socke Wichtel Elf Zuckerstange Hirte Schaf Esel Ochse Stall Gold Weihrauch Myrrhe Bethlehem Nordpol Schlittschuh Rodel Eiszapfen Frost Winter Mütze Schal Handschuh Fondue Raclette Karpfen Gans Bratapfel Spekulatius Vanillekipferl Keks Ausstechform Weihnachtslied Chor Orgel Kirche Krippenspiel Kranz Tanne Schneeball Iglu Eisbär Pinguin Pyramide Räuchermännchen Nussknacker Engelshaar Glühwürmchen Ferien Familie Kerzenschein Sternsinger Krone Kamel`.split(' ') },
-  M5: { name: '5', gruppe: 'm', worte: `Zahl Ziffer Million Milliarde Stellenwert Runden Diagramm Säule Strichliste Zahlenstrahl Minus Plus Summe Differenz Produkt Quotient Rest Term Klammer Rechenbaum Vorrang Null Negativ Temperatur Kontostand Gerade Strecke Strahl Punkt Kreis Radius Mittelpunkt Zirkel Lineal Geodreieck Senkrecht Parallel Abstand Quadrat Rechteck Fläche Umfang Würfel Quader Netz Kante Ecke Länge Meter Kilogramm Gramm Tonne Sekunde Stunde Euro Cent Maßstab Koordinate Achse Muster Teiler Vielfaches Überschlag`.split(' ') },
-  M6: { name: '6', gruppe: 'm', worte: `Bruch Zähler Nenner Bruchstrich Kürzen Erweitern Kehrwert Dezimalzahl Komma Prozent Anteil Primzahl Quersumme Teilbarkeit Gemischt Volumen Liter Kubikmeter Oberfläche Winkel Scheitel Schenkel Spitz Stumpf Rechter Vollwinkel Winkelmesser Kreisdiagramm Symmetrie Spiegelachse Drehung Zufall Häufigkeit Mittelwert Vergleichen Periode Doppelbruch Zahlenstrahl Sektor Quadrant`.split(' ') },
-  M7: { name: '7', gruppe: 'm', worte: `Variable Termwert Wertetabelle Gliederungsbaum Termart Potenz Basis Exponent Distributivgesetz Kommutativgesetz Assoziativgesetz Ausmultiplizieren Ausklammern Faktorisieren Binom Gleichung Lösung Äquivalenz Achsensymmetrie Punktsymmetrie Mittelsenkrechte Winkelhalbierende Lot Konstruktion Ortslinie Dreieck Kongruenz Gleichschenklig Gleichseitig Winkelsumme Umkreis Inkreis Raute Drachenviereck Trapez Parallelogramm Viereck Tarif Prozentsatz Grundwert`.split(' ') },
-  M8: { name: '8', gruppe: 'm', worte: `Funktion Graph Proportional Antiproportional Steigung Gerade Achsenabschnitt Nullstelle Schnittpunkt Gleichungssystem Einsetzen Bruchterm Definitionsmenge Bruchgleichung Wahrscheinlichkeit Laplace Ereignis Ergebnis Zufallsexperiment Kreiszahl Pi Kreisfläche Kreisumfang Kreisbogen Kreissektor Prisma Zylinder Mantelfläche Grundfläche Netz Ungleichung Intervall Betrag Hyperbel Zuordnung`.split(' ') },
-  M9: { name: '9', gruppe: 'm', worte: `Wurzel Quadratwurzel Radikand Irrational Reell Rational Intervallschachtelung Heron Parabel Scheitelpunkt Normalparabel Streckung Verschiebung Lösungsformel Diskriminante Nullstellenform Quadratische Ergänzung Pythagoras Kathete Hypotenuse Thaleskreis Sinus Kosinus Tangens Ankathete Gegenkathete Pyramide Kegel Baumdiagramm Pfadregel Mehrstufig Ähnlichkeit Strahlensatz Zentrische Streckung`.split(' ') },
-  M10: { name: '10', gruppe: 'm', worte: `Exponentialfunktion Wachstum Zerfall Halbwertszeit Zinseszins Logarithmus Kugel Kugelvolumen Kegelstumpf Bogenmaß Sinusfunktion Periode Amplitude Polynom Grad Asymptote Unendlich Vierfeldertafel Bedingt Unabhängig Ganzrational Symmetrie Verdopplung Prozentuale Abnahme Kapital Laufzeit Einheitskreis Phase Monotonie Grenzwert`.split(' ') },
-  P7: { name: '7', gruppe: 'p', worte: `Licht Lichtstrahl Lichtquelle Schatten Kernschatten Halbschatten Sonnenfinsternis Mondfinsternis Reflexion Brechung Einfallswinkel Linse Sammellinse Zerstreuungslinse Brennpunkt Brennweite Lupe Netzhaut Prisma Spektrum Lichtgeschwindigkeit Lichtjahr Bewegung Geschwindigkeit Kraft Gewichtskraft Masse Newton Federkraftmesser Reibung Trägheit Kraftpfeil Hebel Drehmoment Dichte Ortsfaktor Lochkamera Lichtbündel Totalreflexion`.split(' ') },
-  P8: { name: '8', gruppe: 'p', worte: `Energie Lageenergie Bewegungsenergie Spannenergie Energieerhaltung Arbeit Leistung Watt Joule Wirkungsgrad Flaschenzug Stromkreis Schalter Glühlampe Leitung Isolator Leiter Elektron Ladung Stromstärke Ampere Spannung Volt Widerstand Ohm Reihenschaltung Parallelschaltung Kurzschluss Sicherung Steckdose Multimeter Kennlinie Kraftwerk Solarzelle Temperatur Wärme Kelvin Thermometer Teilchenmodell Aggregatzustand`.split(' ') },
-  P9: { name: '9', gruppe: 'p', worte: `Nordpol Südpol Magnetfeld Feldlinie Spule Elektromagnet Relais Elektromotor Generator Induktion Transformator Wechselstrom Gleichstrom Atom Atomkern Proton Neutron Isotop Radioaktivität Strahlung Alphastrahlung Betastrahlung Gammastrahlung Halbwertszeit Zerfall Geigerzähler Kernspaltung Kernfusion Kettenreaktion Reaktor Abschirmung Ionisierung Nuklid Elementarladung Kraftfeld Dynamo`.split(' ') },
-  P10: { name: '10', gruppe: 'p', worte: `Beschleunigung Fallbeschleunigung Trägheitsgesetz Wechselwirkung Impuls Stoß Rückstoß Kreisbewegung Zentripetalkraft Umlaufdauer Frequenz Bahngeschwindigkeit Wurfparabel Luftwiderstand Gravitation Planetenbahn Kepler Satellit Schwerelosigkeit Schwingung Pendel Feder Amplitude Periodendauer Welle Wellenlänge Resonanz Schall Ultraschall Echo Dezibel Tonhöhe Lautstärke Raumfahrt Umlaufbahn`.split(' ') },
-  P11: { name: '11/12', gruppe: 'p', worte: `Feldstärke Kondensator Kapazität Coulomb Potenzial Lorentzkraft Magnetfluss Selbstinduktion Schwingkreis Interferenz Beugung Doppelspalt Gitter Photon Photoeffekt Quant Planck Unschärfe Dualismus Elektronenbeugung Orbital Energieniveau Spektrallinie Laser Röntgen Relativität Zeitdilatation Bindungsenergie Massendefekt Neutrino Teilchenbeschleuniger Quantenobjekt Superposition Fadenstrahlrohr Braunsche Röhre`.split(' ') },
+  M5: { name: '5', gruppe: 'm', worte: `Zahl Ziffer Million Milliarde Stellenwert Zehnersystem Römisch Zahlenstrahl Runden Betrag Gegenzahl Negativ Minus Plus Vorzeichen Summe Differenz Produkt Quotient Potenz Quadratzahl Term Klammer Überschlag Teilbarkeit Primzahl Primfaktor Baumdiagramm Zählprinzip Koordinatensystem Punkt Strecke Gerade Kreis Abstand Parallel Senkrecht Lot Winkel Geodreieck Quadrat Rechteck Raute Drachenviereck Trapez Parallelogramm Maßstab Dreisatz Euro Cent Kilometer Tonne Sekunde Umfang Flächeninhalt Hektar Quader Netz Schrägbild Oberfläche Kante Ecke Temperatur Kontostand Schätzen`.split(' ') },
+  M6: { name: '6', gruppe: 'm', worte: `Bruch Bruchteil Zähler Nenner Bruchstrich Kürzen Erweitern Hauptnenner Gemischt Kehrwert Dezimalbruch Komma Periode Rational Zahlengerade Doppelbruch Prozent Prozentsatz Grundwert Prozentwert Prozentpunkt Rabatt Zins Anteil Kreisdiagramm Säulendiagramm Häufigkeit Relativ Volumen Liter Milliliter Kubikmeter Würfel Quader Oberfläche Dreieck Grundseite Höhe Parallelogramm Trapez Flächeninhalt Zerlegen Stellenwerttafel Zehnerpotenz Rechengesetz Überschlag Vergleichen Ordnen`.split(' ') },
+  M7: { name: '7', gruppe: 'm', worte: `Variable Term Termwert Wertetabelle Potenz Basis Exponent Distributivgesetz Ausmultiplizieren Ausklammern Faktorisieren Binom Gleichung Lösungsmenge Äquivalenzumformung Probe Achsensymmetrie Punktsymmetrie Symmetrieachse Symmetriezentrum Spiegelpunkt Mittelsenkrechte Winkelhalbierende Lot Scheitelwinkel Nebenwinkel Stufenwinkel Wechselwinkel Innenwinkelsumme Prozentrechnung Mittelwert Median Spannweite Quartil Boxplot Datensatz Kongruenz Kongruenzsatz Gleichschenklig Gleichseitig Höhe Thaleskreis Tangente Umkreis Inkreis Konstruktion Zirkel`.split(' ') },
+  M8: { name: '8', gruppe: 'm', worte: `Funktion Funktionsterm Graph Definitionsmenge Wertemenge Nullstelle Schnittpunkt Proportional Antiproportional Gerade Steigung Steigungsdreieck Achsenabschnitt Ungleichung Asymptote Hyperbel Intervall Bruchterm Bruchgleichung Gleichungssystem Einsetzungsverfahren Additionsverfahren Ergebnis Ereignis Gegenereignis Laplace Wahrscheinlichkeit Zufallsexperiment Zählprinzip Baumdiagramm Kreiszahl Pi Kreisumfang Kreisfläche Kreissektor Kreisbogen Prisma Zylinder Mantelfläche Grundfläche Netz`.split(' ') },
+  M9: { name: '9', gruppe: 'm', worte: `Quadratwurzel Wurzel Radikand Radizieren Betrag Heron Irrational Reell Intervallschachtelung Parabel Normalparabel Scheitelpunkt Scheitelform Nullstellenform Lösungsformel Diskriminante Streckung Verschiebung Extremwert Vierfeldertafel Schnittmenge Vereinigungsmenge Mengendiagramm Ähnlichkeit Strahlensatz Vergrößerung Potenzfunktion Pythagoras Kathete Hypotenuse Sinus Kosinus Tangens Ankathete Gegenkathete Einheitskreis Sinussatz Kosinussatz Rechtwinklig`.split(' ') },
+  M10: { name: '10', gruppe: 'm', worte: `Exponentialfunktion Wachstum Zerfall Halbwertszeit Verdopplungszeit Wachstumsfaktor Logarithmus Exponentialgleichung Zinseszins Urne Pfadregel Simulation Zufallszahl Ziegenproblem Geburtstagsproblem Bogenmaß Gradmaß Sinusfunktion Kosinusfunktion Periode Amplitude Ganzrational Polynom Grad Vielfachheit Substitution Biquadratisch Symmetrie Pyramide Kegel Kugel Rotationskörper Cavalieri Schrägbild Volumen`.split(' ') },
+  M11: { name: '11', gruppe: 'm', worte: `Grenzwert Konvergenz Divergenz Stetigkeit Spiegelung Streckung Verschiebung Polstelle Asymptote Definitionslücke Linearfaktor Nennerpolynom Bedingt Unabhängigkeit Vierfeldertafel Stichprobe Korrelation Kausalität Differenzenquotient Sekante Tangente Änderungsrate Ableitung Differenzierbar Betragsfunktion Faktorregel Summenregel Steigungswinkel Monotonie Hochpunkt Tiefpunkt Wendepunkt Krümmung Extremstelle Terrassenpunkt Newtonverfahren`.split(' ') },
+  M12: { name: '12', gruppe: 'm', worte: `Stammfunktion Produktregel Kettenregel Quotientenregel Umkehrfunktion Euler Logarithmusfunktion Wurzelfunktion Funktionenschar Parameter Zufallsgröße Verteilung Erwartungswert Varianz Standardabweichung Binomialkoeffizient Binomialverteilung Bernoullikette Urnenmodell Zurücklegen Signifikanztest Nullhypothese Signifikanzniveau Ablehnungsbereich Fehler Vektor Skalarprodukt Vektorprodukt Koordinatenebene Ortsvektor Raum Gegenvektor Summenzeichen`.split(' ') },
+  P7: { name: '7', gruppe: 'p', worte: `Magnet Nordpol Südpol Elementarmagnet Erdmagnetfeld Kompass Dichte Masse Volumen Lichtquelle Lichtstrahl Sehvorgang Reflexion Absorption Farbe Schatten Kernschatten Halbschatten Mondphase Mondfinsternis Sonnenfinsternis Reibungselektrizität Ladung Atomkern Atomhülle Elektron Strom Stromkreis Glühlampe Wärmewirkung Elektromagnet Batterie Schalter`.split(' ') },
+  P8: { name: '8', gruppe: 'p', worte: `Stromstärke Stromrichtung Spannung Gleichstrom Wechselstrom Widerstand Ohm Kennlinie Leiter Isolator Kurzschluss Reihenschaltung Parallelschaltung Sicherung Reflexionsgesetz Spiegel Spiegelbild Brechung Sammellinse Zerstreuungslinse Totalreflexion Lichtleiter Auge Brille Lupe Dispersion Geschwindigkeit Beschleunigung Kraft Newton Trägheit Gewichtskraft Fallbeschleunigung Reibung Luftwiderstand Kräftegleichgewicht Kraftpfeil Kräftezerlegung Federkraftmesser Verformung Solarzelle`.split(' ') },
+  P9: { name: '9', gruppe: 'p', worte: `Energie Höhenenergie Bewegungsenergie Spannenergie Energieerhaltung Arbeit Hubarbeit Leistung Watt Joule Wirkungsgrad Elementarladung Potentialdifferenz Photon Spektrum Spektrallinie Energiestufe Emission Absorption Fluoreszenz Infrarot Ultraviolett Teilchenmodell Temperatur Kelvin Aggregatzustand Druck Wärme Wärmekapazität Wärmeleitung Konvektion Wärmestrahlung Treibhauseffekt Klima Albedo Kippelement Auftrieb Isolierung`.split(' ') },
+  P10: { name: '10', gruppe: 'p', worte: `Magnetfeld Feldlinie Lorentzkraft Dreifingerregel Elektromotor Induktion Generator Transformator Spule Impuls Impulserhaltung Stoß Rückstoß Wechselwirkung Bewegungsfunktion Beschleunigung Fallbeschleunigung Wurf Wurfparabel Radioaktivität Alphastrahlung Betastrahlung Gammastrahlung Zerfallsgleichung Proton Neutron Nukleon Quark Isotop Halbwertszeit Kernreaktor Kernspaltung Strahlenschutz Geigerzähler Halbleiter Diode Transistor`.split(' ') },
+  P11: { name: '11', gruppe: 'p', worte: `Kreisbewegung Zentripetalkraft Zentrifugalkraft Winkelgeschwindigkeit Gravitation Gravitationsgesetz Satellit Schwingung Fadenpendel Federpendel Amplitude Frequenz Periodendauer Welle Longitudinalwelle Transversalwelle Wellenlänge Beugung Interferenz Gangunterschied Superposition Knoten Doppelspalt Weltbild Geozentrisch Heliozentrisch Kepler Urknall Expansion Relativität Zeitdilatation Längenkontraktion Bezugssystem Gleichzeitigkeit Energieentwertung Resonanz Photovoltaik`.split(' ') },
+  P12: { name: '12', gruppe: 'p', worte: `Feldlinie Feldstärke Probeladung Kondensator Plattenkondensator Kapazität Dielektrikum Potential Äquipotentiallinie Flussdichte Lorentzkraft Hallsonde Massenspektrometer Teilchenbeschleuniger Fadenstrahlrohr Induktionsgesetz Selbstinduktion Induktivität Wechselspannung Schwingkreis Thomson Dipol Antenne Radiowelle Mikrowelle Polarisation Gitter Röntgenröhre Bremsstrahlung Spektrum Photon Interferenz Beugung`.split(' ') },
 };
 // Reihenfolge für den Code (Bitmaske) – nicht ändern, sonst passen alte Codes nicht mehr
-const POOL_KEYS = ['A', 'W', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'P7', 'P8', 'P9', 'P10', 'P11'];
+const POOL_KEYS = ['A', 'W', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12'];
 const DUO_BIT = 1 << POOL_KEYS.length;   // Code für das Spiel zu zweit
 const POOL_BITS = DUO_BIT - 1;
 
 /* ===================== Code → Spiel (ohne Verbindung) =====================
-   Code = 4 Zufallszeichen + 1 Ziffer für die Wortlisten (Bitmaske).
+   Code = 3 Zufallszeichen + 4 Zeichen für die Wortlisten (Bitmaske).
    Aus dem Code berechnet jedes Gerät genau dieselben Wörter und Farben. */
 const ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function hash(str){ let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
@@ -311,18 +314,18 @@ function hash(str){ let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.leng
 function zufall(seed){ let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function mischen(arr, r){ const a = arr.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-function neuerCode(maske){ let c = ''; const r = crypto.getRandomValues(new Uint32Array(3)); for(let i = 0; i < 3; i++) c += ZEICHEN[r[i] % ZEICHEN.length]; return c + ZEICHEN[(maske >> 10) & 31] + ZEICHEN[(maske >> 5) & 31] + ZEICHEN[maske & 31]; }
-function maskeAusCode(code){ return ZEICHEN.indexOf(code[3]) * 1024 + ZEICHEN.indexOf(code[4]) * 32 + ZEICHEN.indexOf(code[5]); }
+function neuerCode(maske){ let c = ''; const r = crypto.getRandomValues(new Uint32Array(3)); for(let i = 0; i < 3; i++) c += ZEICHEN[r[i] % ZEICHEN.length]; return c + ZEICHEN[(maske >> 15) & 31] + ZEICHEN[(maske >> 10) & 31] + ZEICHEN[(maske >> 5) & 31] + ZEICHEN[maske & 31]; }
+function maskeAusCode(code){ return ((ZEICHEN.indexOf(code[3]) * 32 + ZEICHEN.indexOf(code[4])) * 32 + ZEICHEN.indexOf(code[5])) * 32 + ZEICHEN.indexOf(code[6]); }
 const istDuoCode = code => !!(maskeAusCode(code) & DUO_BIT);
 function pruefeCode(code){
   code = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return null;
+  if(!/^[A-HJ-NP-Z2-9]{7}$/.test(code)) return null;
   const m = maskeAusCode(code);
   if((m & POOL_BITS) < 1 || m >= (DUO_BIT << 1)) return null;
   return code;
 }
 function spielAusCode(code){
-  const r = zufall(hash('agenten-v2-' + code));
+  const r = zufall(hash('agenten-v3-' + code));
   const maske = maskeAusCode(code);
   const gewaehlt = POOL_KEYS.filter((k, i) => maske & (1 << i));
   const gesehen = new Set();
@@ -398,7 +401,7 @@ function zeigeSchluessel(code){
 }
 
 $('bNeuKarte').onclick = () => { zeigeSchluessel(neuerCode(maskeAusWahl())); if(laptopModus && (!beamerFenster || beamerFenster.closed)) oeffneBeamerFenster(); };
-$('bCodeOeffnen').onclick = () => { const c = pruefeCode($('sCode').value); if(c && istDuoCode(c)){ $('sFehler').textContent = 'Das ist ein Code für das Spiel zu zweit. Bitte unter „👥 Zu zweit“ öffnen.'; return; } if(!c){ $('sFehler').textContent = 'Der Code hat 6 Zeichen (Buchstaben und Zahlen), z. B. K7MQAB.'; return; } zeigeSchluessel(c); };
+$('bCodeOeffnen').onclick = () => { const c = pruefeCode($('sCode').value); if(c && istDuoCode(c)){ $('sFehler').textContent = 'Das ist ein Code für das Spiel zu zweit. Bitte unter „👥 Zu zweit“ öffnen.'; return; } if(!c){ $('sFehler').textContent = 'Der Code hat 7 Zeichen (Buchstaben und Zahlen), z. B. K7MQABC.'; return; } zeigeSchluessel(c); };
 $('sCode').addEventListener('keydown', e => { if(e.key === 'Enter') $('bCodeOeffnen').click(); });
 $('bAndereKarte').onclick = () => { if(!confirm('Wirklich eine andere Schlüsselkarte? Das Spielbrett braucht dann den neuen Code.')) return; $('sKarte').classList.add('hidden'); $('sNeu').classList.remove('hidden'); };
 
@@ -528,7 +531,7 @@ function starteTimer(){
 $('bStart').onclick = () => {
   const c = pruefeCode($('bCode').value);
   if(c && istDuoCode(c)){ $('bFehler').textContent = 'Das ist ein Code für das Spiel zu zweit. Bitte im Menü „👥 Zu zweit“ wählen.'; return; }
-  if(!c){ $('bFehler').textContent = 'Der Code hat 6 Zeichen (Buchstaben und Zahlen), z. B. K7MQAB.'; return; }
+  if(!c){ $('bFehler').textContent = 'Der Code hat 7 Zeichen (Buchstaben und Zahlen), z. B. K7MQABC.'; return; }
   $('bFehler').textContent = ''; $('bCode').value = ''; starteSpiel(c);
 };
 $('bCode').addEventListener('keydown', e => { if(e.key === 'Enter') $('bStart').click(); });
@@ -722,7 +725,7 @@ function duoBeitreten(code, seite){
 }
 function duoCodeLesen(){
   const c = pruefeCode($('duoCode').value);
-  if(!c || !istDuoCode(c)){ $('duoFehler').textContent = c ? 'Das ist ein Code für das Teamspiel, nicht für das Spiel zu zweit.' : 'Der Code hat 6 Zeichen, z. B. K7MQAB.'; return null; }
+  if(!c || !istDuoCode(c)){ $('duoFehler').textContent = c ? 'Das ist ein Code für das Teamspiel, nicht für das Spiel zu zweit.' : 'Der Code hat 7 Zeichen, z. B. K7MQABC.'; return null; }
   $('duoFehler').textContent = ''; return c;
 }
 $('bDuoCodeA').onclick = () => { const c = duoCodeLesen(); if(c) duoBeitreten(c, 'A'); };
