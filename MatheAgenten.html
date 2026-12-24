@@ -102,6 +102,12 @@
   #duoGitter.zeigeKarte .wort.kX:not(.gefunden){ background:#111827; color:#fca5a5; }
   #duoGitter.zeigeKarte .wort.kN:not(.gefunden){ background:linear-gradient(180deg,#e7dcc0,#cbb98d); color:#6b5e3f; }
   .halten{ min-height:52px; padding:0 18px; border-radius:14px; font-weight:900; font-size:17px; color:#fff; background:#7c3aed; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  .namenZeile{ display:flex; gap:10px; flex-wrap:wrap; margin:6px 0 14px; }
+  .namenZeile label{ flex:1; min-width:180px; font-weight:800; color:#cbd5e1; }
+  .namenZeile input{ display:block; width:100%; margin-top:4px; font:inherit; font-size:18px; padding:10px 12px; border-radius:12px; border:2px solid #334155; background:#0b1120; color:#fff; min-height:48px; }
+  .syncAnz{ font-size:14px; font-weight:800; padding:4px 10px; border-radius:999px; background:#334155; color:#cbd5e1; }
+  .syncAnz.an{ background:#14532d; color:#bbf7d0; }
+  #duoQr{ position:fixed; inset:0; background:rgba(2,6,23,.85); display:flex; align-items:center; justify-content:center; z-index:40; }
   .halten.aktiv{ background:#a78bfa; outline:3px solid #fff; }
   .kfeld.G{ background:#16a34a; } 
   #frage{ position:fixed; left:50%; transform:translateX(-50%); bottom:84px; background:#0b1120; border:2px solid var(--gold); border-radius:16px; padding:12px; display:flex; gap:10px; align-items:center; z-index:20; box-shadow:0 10px 30px rgba(0,0,0,.5); }
@@ -206,14 +212,22 @@
   <h1 style="font-size:clamp(30px,5vw,48px);margin:0;text-align:center">👥 Zu zweit</h1>
   <p class="unter" style="text-align:center">Gemeinsam statt gegeneinander: Findet zusammen alle 15 Agenten in höchstens 9 Zügen.</p>
   <div class="karte">
+    <div>Wie heißt ihr?</div>
+    <div class="namenZeile">
+      <label>Spieler A<input id="nameA" maxlength="16" placeholder="Spieler A" autocomplete="off" autocorrect="off" spellcheck="false"></label>
+      <label>Spieler B<input id="nameB" maxlength="16" placeholder="Spieler B" autocomplete="off" autocorrect="off" spellcheck="false"></label>
+    </div>
     <div>Welche Begriffe sollen ins Spiel?</div>
     <div class="chips" id="duoChips"></div>
+    <div>Wofür ist dieses Gerät?</div>
+    <div class="zeile" id="duoGeraet" style="margin-top:6px"></div>
     <div class="zeile"><button class="knopf gold" id="bDuoNeu">✨ Neues Spiel zu zweit</button></div>
     <hr style="border:0;border-top:1px solid #334155;margin:18px 0">
-    <div>Spielt ihr mit zwei Geräten? Dann auf dem zweiten Gerät den Code eingeben:</div>
+    <div>Dein Partner hat schon ein Spiel gestartet? Code eingeben (oder seinen QR-Code scannen):</div>
     <div class="zeile" style="margin-top:8px">
       <input class="codeEingabe" id="duoCode" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="••••••">
-      <button class="knopf" id="bDuoCode">Spielbrett öffnen</button>
+      <button class="knopf gold" id="bDuoCodeA">Ich bin Spieler A</button>
+      <button class="knopf gold" id="bDuoCodeB">Ich bin Spieler B</button>
       <button class="knopf" id="bDuoNurKarte">Nur meine Karte</button>
     </div>
     <p class="klein" id="duoFehler"></p>
@@ -221,7 +235,8 @@
   <div class="regeln">
     <b>So geht's zu zweit:</b> Ihr seid ein Team. Jeder hat <b>seine eigene Seite</b> der Schlüsselkarte (A oder B) mit <b>9 Agenten</b> 🟩, <b>3 Bomben</b> 💣 und 13 neutralen Begriffen. Manche Agenten stehen auf beiden Seiten – insgesamt gibt es 15.
     Abwechselnd gibt einer einen Hinweis (ein Wort + eine Zahl), der andere tippt Begriffe an. Entscheidend ist immer die Karte des <b>Hinweisgebers</b>: Agent = weiterraten, neutral = Zug vorbei, Bombe = verloren.
-    Ihr habt nur <b>9 Züge</b>. Zum Nachschauen der eigenen Karte den Knopf <b>„👁 Karte A“</b> bzw. <b>„👁 Karte B“</b> gedrückt halten – der Partner schaut so lange weg.
+    Ihr habt nur <b>9 Züge</b>. Zum Nachschauen der eigenen Karte den Knopf <b>„👁 Karte …“</b> gedrückt halten – der Partner schaut so lange weg.<br>
+    <b>Mit zwei Geräten:</b> Jedes Gerät gehört einem Spieler und zeigt nur dessen Karte. Was auf einem Gerät aufgedeckt wird, erscheint automatisch auch auf dem anderen (braucht Internet). Klappt das nicht, deckt ihr einfach auf beiden Geräten auf.
   </div>
 </div>
 
@@ -229,7 +244,7 @@
   <div class="kopf">
     <div class="duoStand"><div id="duoGefunden">🟩 0 / 15</div><div class="zuege" id="duoZuege">⏳ 9 Züge</div></div>
     <div class="zug" id="duoZug"></div>
-    <div class="hinweisAnz" id="duoCodeAnz" style="font-size:16px;color:#94a3b8"></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><span class="syncAnz" id="duoSync"></span><span class="hinweisAnz" id="duoCodeAnz" style="font-size:16px;color:#94a3b8"></span></div>
   </div>
   <div class="gitter" id="duoGitter"></div>
   <div class="fuss">
@@ -237,9 +252,17 @@
     <button class="halten" id="bHaltB">👁 Karte B</button>
     <button class="knopf gold" id="bDuoZugEnde">⏭ Zug beenden</button>
     <button class="knopf" id="bDuoRueck">↶ Rückgängig</button>
+    <button class="knopf" id="bDuoWer">👤</button>
+    <button class="knopf" id="bDuoQr">📱 2. Gerät</button>
     <button class="knopf" id="bDuoNeuSpiel">Neues Spiel</button>
   </div>
 </div>
+<div id="duoQr" class="hidden"><div class="karte" style="text-align:center;max-width:420px">
+  <div style="font-weight:800;margin-bottom:6px" id="duoQrTitel"></div>
+  <div class="qrbox" id="duoQrBox"></div>
+  <p class="klein" id="duoQrTxt"></p>
+  <button class="knopf" id="bDuoQrZu">Schließen</button>
+</div></div>
 
 <div id="duoKarte" class="hidden" style="max-width:620px;margin:0 auto;padding:62px 14px 30px">
   <div class="zeile" style="justify-content:center;margin-bottom:10px"><button class="knopf" id="bSeiteA">Ich bin Spieler A</button><button class="knopf" id="bSeiteB">Ich bin Spieler B</button></div>
@@ -517,11 +540,60 @@ function speichereDuo(){ try{ localStorage.setItem(DUO_KEY(), JSON.stringify(D))
 const anderer = s => s === 'A' ? 'B' : 'A';
 function duoRest(seite){ return DSP.duo[seite].filter((k, i) => k === 'G' && !D.gef.includes(i)).length; }
 
-function starteDuo(code, alt){
+const NAME = s => (D && D.namen && D.namen[s]) || 'Spieler ' + s;
+let duoIch = (() => { try{ return localStorage.getItem('agenten-duo-ich') || ''; }catch(e){ return ''; } })();   // '' = Gerät für beide, 'A' oder 'B'
+function zeichneDuoGeraet(){
+  const a = $('nameA').value.trim() || 'Spieler A', b = $('nameB').value.trim() || 'Spieler B';
+  $('duoGeraet').innerHTML = [['', '👥 Für beide (ein Gerät)'], ['A', '📱 Nur für ' + a], ['B', '📱 Nur für ' + b]]
+    .map(([k, t]) => `<button class="knopf ${duoIch === k ? 'gold' : ''}" data-k="${k}">${t}</button>`).join('');
+  $('duoGeraet').querySelectorAll('button').forEach(el => el.onclick = () => { duoIch = el.dataset.k; try{ localStorage.setItem('agenten-duo-ich', duoIch); }catch(e){} zeichneDuoGeraet(); });
+}
+try{ const n = JSON.parse(localStorage.getItem('agenten-duo-namen') || '{}'); $('nameA').value = n.A || ''; $('nameB').value = n.B || ''; }catch(e){}
+['nameA', 'nameB'].forEach(id => $(id).oninput = () => { try{ localStorage.setItem('agenten-duo-namen', JSON.stringify({ A: $('nameA').value.trim(), B: $('nameB').value.trim() })); }catch(e){} zeichneDuoGeraet(); });
+
+/* ---- Abgleich zweier Geräte über das Internet (ntfy.sh, normaler HTTPS-Weg, klappt auch im Schul-WLAN) ---- */
+const RELAY = 'https://ntfy.sh/', RELAY_TAG = 'hrwimmer-agenten-';
+const GERAET = Math.random().toString(36).slice(2, 10);
+let duoQuelle = null, duoPartner = false;
+const online = () => location.protocol.startsWith('http') && typeof EventSource !== 'undefined';
+function duoSende(obj){ if(!online() || !D) return; try{ fetch(RELAY + RELAY_TAG + D.code, { method: 'POST', body: JSON.stringify(Object.assign({ von: GERAET }, obj)) }).catch(() => {}); }catch(e){} }
+function duoStand(){ const k = Object.assign({}, D); k.verlauf = D.verlauf.slice(-12); return k; }
+function duoVerteile(info){ D.rev = (D.rev || 0) + 1; speichereDuo(); duoSende({ t: 'stand', D: duoStand(), info: info || '' }); }
+function duoHoere(){
+  if(duoQuelle){ try{ duoQuelle.close(); }catch(e){} duoQuelle = null; }
+  duoPartner = false; zeichneSync();
+  if(!online()) return;
+  const code = D.code;
+  try{
+    duoQuelle = new EventSource(RELAY + RELAY_TAG + code + '/sse');
+    duoQuelle.onopen = () => duoSende({ t: 'hallo' });
+    duoQuelle.onmessage = ev => {
+      let m; try{ const x = JSON.parse(ev.data); if(x.event !== 'message' || !x.message) return; m = JSON.parse(x.message); }catch(e){ return; }
+      if(!m || m.von === GERAET || !D || D.code !== code) return;
+      if(!duoPartner){ duoPartner = true; zeichneSync(); }
+      if(m.t === 'hallo'){ duoSende({ t: 'stand', D: duoStand(), info: '' }); return; }
+      if(m.t === 'stand' && m.D && m.D.code === code && (m.D.rev || 0) > (D.rev || 0)){
+        const warEnde = !!D.ende; Object.assign(D, m.D); speichereDuo();
+        duoAuswahl = null; $('frage').classList.add('hidden');
+        zeichneDuo(); if(m.info) flash(m.info, '#7c3aed');
+        if(D.ende && !warEnde) setTimeout(zeigeDuoEnde, 600);
+        if(!D.ende) $('ende').classList.add('hidden');
+      }
+    };
+  }catch(e){}
+}
+function zeichneSync(){
+  const e = $('duoSync'); if(!e) return;
+  e.textContent = !online() ? '' : duoPartner ? '🔗 mit 2. Gerät verbunden' : (duoIch ? '⏳ warte auf 2. Gerät' : '');
+  e.className = 'syncAnz' + (duoPartner ? ' an' : ''); e.style.display = e.textContent ? '' : 'none';
+}
+
+function starteDuo(code, alt, namen){
   DSP = spielAusCode(code);
-  D = alt && alt.code === code ? alt : { code, gef: [], neu: { A: [], B: [] }, bombe: null, geber: 'A', zuege: 9, ende: null, verlauf: [] };
+  D = alt && alt.code === code ? alt : { code, gef: [], neu: { A: [], B: [] }, bombe: null, geber: 'A', zuege: 9, ende: null, verlauf: [], rev: namen ? 1 : 0, namen: namen || {} };
+  if(!D.namen) D.namen = {};
   duoAuswahl = null; haltSeite = null;
-  ansicht('duoBrett'); speichereDuo(); zeichneDuo();
+  ansicht('duoBrett'); speichereDuo(); zeichneDuo(); duoHoere();
 }
 
 function zeichneDuo(){
@@ -539,16 +611,21 @@ function zeichneDuo(){
   $('duoGefunden').textContent = `🟩 ${D.gef.length} / 15`;
   $('duoZuege').textContent = `⏳ ${D.zuege} ${D.zuege === 1 ? 'Zug' : 'Züge'} übrig`;
   $('duoZug').innerHTML = D.ende ? (D.ende.sieg ? '🎉 Geschafft!' : '😢 Leider verloren')
-    : haltSeite ? `👁 Karte von Spieler ${haltSeite}` : `💬 Hinweis von <span style="color:var(--gold)">Spieler ${D.geber}</span> – Spieler ${anderer(D.geber)} rät`;
+    : haltSeite ? `👁 Karte von ${NAME(haltSeite)}` : `💬 Hinweis von <span style="color:var(--gold)">${NAME(D.geber)}</span> – ${NAME(anderer(D.geber))} rät`;
   $('duoCodeAnz').textContent = `Code: ${D.code}`;
   $('bDuoRueck').disabled = !D.verlauf.length;
   $('bDuoZugEnde').disabled = !!D.ende;
   $('bHaltA').classList.toggle('aktiv', haltSeite === 'A'); $('bHaltB').classList.toggle('aktiv', haltSeite === 'B');
+  $('bHaltA').textContent = (duoIch === 'A' ? '👁 Meine Karte' : '👁 Karte') + ' · ' + NAME('A');
+  $('bHaltB').textContent = (duoIch === 'B' ? '👁 Meine Karte' : '👁 Karte') + ' · ' + NAME('B');
+  $('bHaltA').classList.toggle('hidden', duoIch === 'B'); $('bHaltB').classList.toggle('hidden', duoIch === 'A');
+  $('bDuoWer').textContent = duoIch ? '👤 ' + NAME(duoIch) : '👥 für beide';
+  zeichneSync();
 }
 
 function duoWaehle(i){
   if(D.ende || haltSeite || D.gef.includes(i)) return;
-  if(D.neu[D.geber].includes(i)){ flash(`Für Spieler ${D.geber} ist „${DSP.worte[i]}“ neutral`, '#8a7b56'); return; }
+  if(D.neu[D.geber].includes(i)){ flash(`Für ${NAME(D.geber)} ist „${DSP.worte[i]}“ neutral`, '#8a7b56'); return; }
   duoAuswahl = i; ton(520, .06);
   $('frageWort').textContent = `„${DSP.worte[i]}“`;
   $('frage').classList.remove('hidden');
@@ -565,18 +642,20 @@ function duoAufdecken(i){
   if(k === 'G'){
     D.gef.push(i); ton(784, .15);
     if(D.gef.length >= 15){ D.ende = { sieg: true, grund: `Alle 15 Agenten gefunden – mit ${D.zuege} ${D.zuege === 1 ? 'Zug' : 'Zügen'} Reserve!` }; ton(880, .3); setTimeout(() => ton(1175, .4), 150); }
-    else flash(duoRest(D.geber) ? '🟩 Agent gefunden! Weiterraten oder Zug beenden' : `🟩 Alle Agenten von Spieler ${D.geber} gefunden!`, '#15803d');
+    else flash(duoRest(D.geber) ? '🟩 Agent gefunden! Weiterraten oder Zug beenden' : `🟩 Alle Agenten von ${NAME(D.geber)} gefunden!`, '#15803d');
+    duoVerteile(`🟩 „${DSP.worte[i]}“ ist ein Agent!`);
   } else if(k === 'N'){
     D.neu[D.geber].push(i); ton(220, .25, 'square');
-    flash(`😐 Neutral für Spieler ${D.geber} – Zug vorbei`, '#8a7b56');
-    duoZugEnde(false);
+    flash(`😐 Neutral für ${NAME(D.geber)} – Zug vorbei`, '#8a7b56');
+    duoZugEnde(false, `😐 „${DSP.worte[i]}“ war neutral – Zug vorbei`);
   } else {
-    D.bombe = i; D.ende = { sieg: false, grund: `„${DSP.worte[i]}“ war eine 💣 Bombe auf der Karte von Spieler ${D.geber}.` }; ton(110, .6, 'sawtooth');
+    D.bombe = i; D.ende = { sieg: false, grund: `„${DSP.worte[i]}“ war eine 💣 Bombe auf der Karte von ${NAME(D.geber)}.` }; ton(110, .6, 'sawtooth');
+    duoVerteile('💣 Bombe!');
   }
   speichereDuo(); zeichneDuo();
   if(D.ende) zeigeDuoEnde();
 }
-function duoZugEnde(sichern = true){
+function duoZugEnde(sichern = true, info){
   if(D.ende) return;
   if(sichern) sicherungDuo();
   D.zuege--;
@@ -584,8 +663,9 @@ function duoZugEnde(sichern = true){
   else {
     const n = anderer(D.geber);
     if(duoRest(n) > 0) D.geber = n;                     // abwechselnd; wer keine Agenten mehr hat, gibt keinen Hinweis mehr
-    if(sichern) flash(`💬 Jetzt gibt Spieler ${D.geber} den Hinweis`, '#7c3aed');
+    if(sichern) flash(`💬 Jetzt gibt ${NAME(D.geber)} den Hinweis`, '#7c3aed');
   }
+  duoVerteile(info || `💬 Jetzt gibt ${NAME(D.geber)} den Hinweis`);
   speichereDuo(); zeichneDuo();
   if(D.ende) zeigeDuoEnde();
 }
@@ -593,17 +673,33 @@ function zeigeDuoEnde(){
   $('endeIcon').textContent = D.ende.sieg ? '🎉' : (D.bombe !== null ? '💣' : '⏳');
   $('endeText').textContent = D.ende.sieg ? 'Geschafft!' : 'Leider verloren';
   $('endeText').style.color = D.ende.sieg ? '#4ade80' : '#f87171'; $('endeText').style.filter = '';
-  $('endeSub').textContent = D.ende.grund + ' Haltet „👁 Karte A/B“ gedrückt, um die Lösung zu sehen.';
+  $('endeSub').textContent = D.ende.grund + ' Haltet „👁 Karte“ gedrückt, um die Lösung zu sehen.';
   $('bEndeNeu').onclick = duoNeuesSpiel;
   $('ende').classList.remove('hidden');
 }
 function duoNeuesSpiel(){
   if(D && !D.ende && D.gef.length && !confirm('Laufendes Spiel beenden?')) return;
-  $('ende').classList.add('hidden'); D = null; try{ localStorage.removeItem(DUO_KEY()); }catch(e){}
-  ansicht('duoStart'); zeichnePoolChips('duoChips', 'bDuoNeu');
+  $('ende').classList.add('hidden'); if(duoQuelle){ try{ duoQuelle.close(); }catch(e){} duoQuelle = null; } D = null; try{ localStorage.removeItem(DUO_KEY()); }catch(e){}
+  ansicht('duoStart'); zeichnePoolChips('duoChips', 'bDuoNeu'); zeichneDuoGeraet();
 }
 $('bDuoZugEnde').onclick = () => duoZugEnde(true);
-$('bDuoRueck').onclick = () => { const v = D.verlauf.pop(); if(!v) return; Object.assign(D, JSON.parse(v)); $('ende').classList.add('hidden'); speichereDuo(); zeichneDuo(); };
+$('bDuoRueck').onclick = () => { const v = D.verlauf.pop(); if(!v) return; Object.assign(D, JSON.parse(v)); $('ende').classList.add('hidden'); duoVerteile('↶ Letzter Schritt rückgängig gemacht'); zeichneDuo(); };
+$('bDuoWer').onclick = () => {
+  const reihe = ['', 'A', 'B'], nxt = reihe[(reihe.indexOf(duoIch) + 1) % 3];
+  const t = nxt ? `Dieses Gerät nur für ${NAME(nxt)} verwenden? (Dann wird nur diese Karte gezeigt.)` : 'Dieses Gerät für beide Spieler verwenden? (Beide Karten-Knöpfe werden gezeigt.)';
+  if(!confirm(t)) return; duoIch = nxt; try{ localStorage.setItem('agenten-duo-ich', duoIch); }catch(e){} zeichneDuo();
+};
+$('bDuoQr').onclick = () => {
+  const partner = duoIch ? anderer(duoIch) : 'B';
+  const url = location.origin + location.pathname + location.search + '#duo-' + D.code + '-' + partner;
+  $('duoQrTitel').textContent = `Zweites Gerät für ${NAME(partner)}`;
+  $('duoQrTxt').innerHTML = `QR-Code scannen – oder unter „👥 Zu zweit“ den Code <b>${D.code}</b> eingeben und „Ich bin Spieler ${partner}“ wählen.`;
+  const q = $('duoQrBox'); q.innerHTML = '';
+  if(window.QRCode && location.protocol.startsWith('http')) new QRCode(q, { text: url, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+  else q.innerHTML = '<div style="color:#333;font-size:12px;width:180px">QR-Code erscheint, sobald die Seite online ist.</div>';
+  $('duoQr').classList.remove('hidden');
+};
+$('bDuoQrZu').onclick = () => $('duoQr').classList.add('hidden');
 $('bDuoNeuSpiel').onclick = duoNeuesSpiel;
 // Karte nur zeigen, solange der Knopf gedrückt gehalten wird
 [['bHaltA', 'A'], ['bHaltB', 'B']].forEach(([id, seite]) => {
@@ -614,13 +710,23 @@ $('bDuoNeuSpiel').onclick = duoNeuesSpiel;
   el.addEventListener('contextmenu', e => e.preventDefault());
 });
 
-$('bDuoNeu').onclick = () => starteDuo(neuerCode(maskeAusWahl() | DUO_BIT));
+$('bDuoNeu').onclick = () => {
+  starteDuo(neuerCode(maskeAusWahl() | DUO_BIT), null, { A: $('nameA').value.trim(), B: $('nameB').value.trim() });
+  if(duoIch) setTimeout(() => $('bDuoQr').click(), 300);   // zwei Geräte: gleich den QR-Code für den Partner zeigen
+};
+function duoBeitreten(code, seite){
+  duoIch = seite; try{ localStorage.setItem('agenten-duo-ich', duoIch); }catch(e){}
+  let alt = null; try{ alt = JSON.parse(localStorage.getItem(DUO_KEY()) || 'null'); }catch(e){}
+  starteDuo(code, alt && alt.code === code ? alt : null);
+  flash(`Du bist ${NAME(seite)} – nur deine Karte wird gezeigt`, '#7c3aed');
+}
 function duoCodeLesen(){
   const c = pruefeCode($('duoCode').value);
   if(!c || !istDuoCode(c)){ $('duoFehler').textContent = c ? 'Das ist ein Code für das Teamspiel, nicht für das Spiel zu zweit.' : 'Der Code hat 6 Zeichen, z. B. K7MQAB.'; return null; }
   $('duoFehler').textContent = ''; return c;
 }
-$('bDuoCode').onclick = () => { const c = duoCodeLesen(); if(c) starteDuo(c); };
+$('bDuoCodeA').onclick = () => { const c = duoCodeLesen(); if(c) duoBeitreten(c, 'A'); };
+$('bDuoCodeB').onclick = () => { const c = duoCodeLesen(); if(c) duoBeitreten(c, 'B'); };
 $('bDuoNurKarte').onclick = () => { const c = duoCodeLesen(); if(c) zeigeDuoKarte(c, null); };
 
 /* Eigene Seite auf dem eigenen Handy */
@@ -653,10 +759,16 @@ function route(){
     if(window.QRCode && location.protocol.startsWith('http')) new QRCode(q, { text: url, width: 150, height: 150, correctLevel: QRCode.CorrectLevel.M });
     else q.innerHTML = '<div style="color:#333;font-size:12px;width:150px">QR-Code erscheint, sobald die Seite online ist.</div>';
   }
+  else if(h.startsWith('duo-')){
+    const [, c, seite] = h.split('-'); const code = pruefeCode(c || '');
+    history.replaceState(null, '', location.pathname + location.search + '#duo');
+    if(code && istDuoCode(code)) duoBeitreten(code, seite === 'A' ? 'A' : 'B');
+    else { ansicht('duoStart'); zeichnePoolChips('duoChips', 'bDuoNeu'); zeichneDuoGeraet(); }
+  }
   else if(h === 'duo'){
     let alt = null; try{ alt = JSON.parse(localStorage.getItem(DUO_KEY()) || 'null'); }catch(e){}
     if(alt && pruefeCode(alt.code) && istDuoCode(alt.code) && !alt.ende) starteDuo(alt.code, alt);
-    else { ansicht('duoStart'); zeichnePoolChips('duoChips', 'bDuoNeu'); }
+    else { ansicht('duoStart'); zeichnePoolChips('duoChips', 'bDuoNeu'); zeichneDuoGeraet(); }
   }
   else if(h === 'brettfenster'){ $('backToMenu').classList.add('hidden'); ansicht('brettStart'); $('brettStart').innerHTML = '<p class="unter" style="padding-top:30vh">Warte auf die Schlüsselkarte am Laptop …</p>'; if(window.opener) window.opener.postMessage({ agentenHallo: true }, location.origin); }
   else ansicht('start');
