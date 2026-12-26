@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Verbindungstest</title>
+<script src="lib/mqtt.min.js"></script>
+<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;padding:16px;max-width:640px;margin:auto}h1{font-size:22px}.z{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;margin:6px 0;border-radius:10px;background:#1e293b;font-size:16px}.ok{color:#4ade80;font-weight:800}.no{color:#f87171;font-weight:800}.wait{color:#facc15}</style></head><body>
+<h1>🔌 Verbindungstest</h1><p>Bitte warten, bis überall ✅ oder ❌ steht (ca. 15 Sekunden), dann einen Screenshot machen.</p>
+<div id="liste"></div><p id="info" style="font-size:13px;color:#94a3b8"></p>
+<script>
+const liste = document.getElementById('liste');
+function zeile(name){ const d = document.createElement('div'); d.className = 'z'; d.innerHTML = `<span>${name}</span><span class="wait">⏳</span>`; liste.appendChild(d); let fertig = false;
+  return (ok, txt) => { if(fertig) return; fertig = true; d.lastChild.className = ok ? 'ok' : 'no'; d.lastChild.textContent = (ok ? '✅ ' : '❌ ') + (txt || ''); }; }
+const id = Math.random().toString(36).slice(2, 8), T = 'https://ntfy.sh/hrwimmer-test-' + id;
+(async () => {
+  const a = zeile('ntfy: Senden'); try{ const r = await fetch(T, { method: 'POST', body: 'test' }); a(r.ok, r.status); }catch(e){ a(false, 'blockiert'); }
+  const b = zeile('ntfy: Empfangen'); try{ const r = await fetch(T + '/json?poll=1'); b(r.ok, r.status); }catch(e){ b(false, 'blockiert'); }
+  const c = zeile('ntfy: Dauerverbindung'); try{ const es = new EventSource(T + '/sse'); es.onopen = () => { c(true, 'offen'); es.close(); }; es.onerror = () => { c(false, 'Fehler'); es.close(); }; setTimeout(() => { c(false, 'Zeitüberschreitung'); es.close(); }, 10000); }catch(e){ c(false, 'Ausnahme'); }
+})();
+[['MQTT HiveMQ', 'wss://broker.hivemq.com:8884/mqtt'], ['MQTT EMQX', 'wss://broker.emqx.io:8084/mqtt'], ['MQTT Mosquitto', 'wss://test.mosquitto.org:8081/mqtt']].forEach(([name, url]) => {
+  const f = zeile(name); const topic = 'hrwimmer/test/' + id + '/' + name.length;
+  try{ const k = mqtt.connect(url, { connectTimeout: 9000, reconnectPeriod: 0 });
+    k.on('connect', () => k.subscribe(topic, () => k.publish(topic, 'ping')));
+    k.on('message', () => { f(true, 'senden + empfangen'); k.end(true); });
+    k.on('error', () => f(false, 'Fehler')); k.on('close', () => f(false, 'getrennt'));
+    setTimeout(() => { f(false, 'Zeitüberschreitung'); k.end(true); }, 12000);
+  }catch(e){ f(false, 'Ausnahme'); }
+});
+const g = zeile('Google Firebase (erreichbar?)'); fetch('https://firebaseio.com', { mode: 'no-cors' }).then(() => g(true, 'erreichbar')).catch(() => g(false, 'blockiert'));
+document.getElementById('info').textContent = 'Gerät: ' + navigator.userAgent;
+</script></body></html>
