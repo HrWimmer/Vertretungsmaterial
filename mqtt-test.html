@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><title>MQTT-Test</title><script src="lib/mqtt.min.js"></script></head><body>
+<pre id="out">läuft …</pre>
+<script>
+const out = document.getElementById('out'); const log = t => out.textContent += '\n' + t;
+const BROKER = [['HiveMQ 8884', 'wss://broker.hivemq.com:8884/mqtt'], ['EMQX 8084', 'wss://broker.emqx.io:8084/mqtt'], ['EMQX 443', 'wss://broker.emqx.io:443/mqtt'], ['Mosquitto 8081', 'wss://test.mosquitto.org:8081/mqtt']];
+const topic = 'hrwimmer/diagnose/' + Math.random().toString(36).slice(2, 8);
+BROKER.forEach(([name, url]) => {
+  const t0 = Date.now();
+  try {
+    const c = mqtt.connect(url, { connectTimeout: 8000, reconnectPeriod: 0, clean: true });
+    c.on('connect', () => { log(name + ': verbunden nach ' + (Date.now() - t0) + ' ms'); c.subscribe(topic, () => c.publish(topic, 'hallo von ' + name)); });
+    c.on('message', (t, m) => { log(name + ': Nachricht zurück: ' + m.toString()); c.end(); });
+    c.on('error', e => log(name + ': Fehler ' + e.message));
+    c.on('close', () => log(name + ': geschlossen'));
+  } catch (e) { log(name + ': Ausnahme ' + e); }
+});
+</script></body></html>
