@@ -6,6 +6,7 @@
 <title>Mathe-Agenten</title>
 <link rel="stylesheet" href="lib/fonts.css">
 <script src="qrcode.local.js"></script>
+<script src="lib/mqtt.min.js"></script>
 <style>
   :root{
     --bg:#0f172a; --panel:#1e293b; --text:#f1f5f9; --muted:#94a3b8; --gold:#fbbf24;
@@ -597,68 +598,68 @@ const namenEingabe = () => ({ A: $('nameA').value.trim(), B: $('nameB').value.tr
 ['nameA', 'nameB', 'nameC'].forEach(id => $(id).oninput = () => { try{ localStorage.setItem('agenten-duo-namen', JSON.stringify(namenEingabe())); }catch(e){} zeichneDuoGeraet(); });
 $('duoAnzahlWahl').querySelectorAll('button').forEach(b => b.onclick = () => { duoAnzahl = +b.dataset.n; try{ localStorage.setItem('agenten-duo-anzahl', duoAnzahl); }catch(e){} zeichneDuoGeraet(); });
 
-/* ---- Abgleich zweier Geräte über das Internet (ntfy.sh, normaler HTTPS-Weg, klappt auch im Schul-WLAN) ---- */
-const RELAY = 'https://ntfy.sh/', RELAY_TAG = 'hrwimmer-agenten-';
+/* ---- Abgleich der Geräte über das Internet (MQTT über WebSocket, Port 443/8084/8884) ----
+   Es werden nur Spielstände übertragen (welche Felder aufgedeckt sind, wer dran ist) – keine Namen.
+   Damit es auch klappt, wenn ein Server ausfällt, wird parallel über zwei öffentliche Server gesendet. */
+const BROKER = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const TOPIC = code => 'hrwimmer/agenten/v1/' + code;
 const GERAET = Math.random().toString(36).slice(2, 10);
-let duoQuelle = null, duoPartner = new Set();
-const online = () => location.protocol.startsWith('http') && typeof EventSource !== 'undefined';
-function duoSende(obj){
+let duoClients = [], duoPartner = new Set(), duoGesehen = new Set(), duoGestoert = false, duoPruefTimer = null, duoCode = null;
+const online = () => location.protocol.startsWith('http') && !!window.mqtt;
+const duoVerbunden = () => duoClients.some(c => c.connected);
+function duoSende(obj, behalten){
   if(!online() || !D) return;
-  try{ fetch(RELAY + RELAY_TAG + D.code, { method: 'POST', body: JSON.stringify(Object.assign({ von: GERAET }, obj)) })
-    .then(r => { const g = !r.ok; if(g !== duoGestoert){ duoGestoert = g; zeichneSync(); } })
-    .catch(() => { if(!duoGestoert){ duoGestoert = true; zeichneSync(); } }); }catch(e){}
+  const m = JSON.stringify(Object.assign({ von: GERAET, id: GERAET + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), zeit: Date.now() }, obj));
+  const t = TOPIC(D.code) + (obj.t === 'stand' ? '/stand' : '/hallo');
+  duoClients.forEach(c => { if(c.connected){ try{ c.publish(t, m, { qos: 1, retain: !!behalten }); }catch(e){} } });
 }
 function duoStand(){ const k = Object.assign({}, D); k.verlauf = D.verlauf.slice(-8); delete k.namen; return k; }   // Namen gehen NICHT über den Internetdienst (nur im QR-Code)
-function duoVerteile(info){ D.rev = (D.rev || 0) + 1; speichereDuo(); duoSende({ t: 'stand', D: duoStand(), info: info || '' }); }
-let duoLetzteId = '', duoSseLebt = 0, duoGesehen = new Set(), duoPollTimer = null, duoGestoert = false;
+function duoVerteile(info){ D.rev = (D.rev || 0) + 1; speichereDuo(); duoSende({ t: 'stand', D: duoStand(), info: info || '' }, true); }
 function duoVerarbeite(roh, code){
-  let x; try{ x = typeof roh === 'string' ? JSON.parse(roh) : roh; }catch(e){ return; }
-  if(!x || x.event !== 'message' || !x.message) return;
-  if(x.id){ if(duoGesehen.has(x.id)) return; duoGesehen.add(x.id); duoLetzteId = x.id; }
-  let m; try{ m = JSON.parse(x.message); }catch(e){ return; }
-  if(!m || m.von === GERAET || !D || D.code !== code) return;
-  if(!duoPartner.has(m.von)){ duoPartner.add(m.von); zeichneSync(); }
-  if(m.t === 'hallo'){ duoSende({ t: 'stand', D: duoStand(), info: '' }); return; }
+  let m; try{ m = JSON.parse(roh); }catch(e){ return; }
+  if(!m || !D || D.code !== code) return;
+  if(m.id){ if(duoGesehen.has(m.id)) return; duoGesehen.add(m.id); }   // kommt über beide Server – nur einmal verarbeiten
+  if(m.von === GERAET) return;
+  const frisch = Date.now() - (m.zeit || 0) < 120000;
+  if(frisch && !duoPartner.has(m.von) && (m.t === 'hallo' || m.t === 'da' || m.t === 'stand')){ duoPartner.add(m.von); zeichneSync(); }
+  if(m.t === 'hallo'){ duoSende({ t: 'da' }); return; }
   if(m.t === 'stand' && m.D && m.D.code === code && (m.D.rev || 0) > (D.rev || 0)){
     const warEnde = !!D.ende; Object.assign(D, m.D); speichereDuo();
     duoAuswahl = null; $('frage').classList.add('hidden');
-    zeichneDuo(); if(m.info && Date.now() - (x.time || 0) * 1000 < 60000) flash(m.info, '#7c3aed');
+    zeichneDuo(); if(m.info && frisch) flash(m.info, '#7c3aed');
     if(D.ende && !warEnde) setTimeout(zeigeDuoEnde, 600);
     if(!D.ende) $('ende').classList.add('hidden');
   }
 }
-// Ersatz, falls die Dauerverbindung (SSE) im Netz nicht klappt: regelmäßig nachfragen
-async function duoAbfragen(){
-  if(!online() || !D) return;
-  const code = D.code;
-  try{
-    const r = await fetch(RELAY + RELAY_TAG + code + '/json?poll=1&since=' + (duoLetzteId || 'all'), { cache: 'no-store' });
-    if(r.status === 429) return;                                   // kurz zu viele Anfragen – einfach später wieder
-    if(!r.ok) throw new Error(r.status);
-    (await r.text()).split('\n').forEach(z => { if(z.trim()) duoVerarbeite(z, code); });
-    if(duoGestoert){ duoGestoert = false; zeichneSync(); }
-  }catch(e){ if(!duoGestoert){ duoGestoert = true; zeichneSync(); } }
+function duoTrennen(){
+  duoClients.forEach(c => { try{ c.end(true); }catch(e){} }); duoClients = [];
+  if(duoPruefTimer){ clearInterval(duoPruefTimer); duoPruefTimer = null; }
 }
 function duoHoere(){
-  if(duoQuelle){ try{ duoQuelle.close(); }catch(e){} duoQuelle = null; }
-  if(duoPollTimer){ clearInterval(duoPollTimer); duoPollTimer = null; }
-  duoPartner = new Set(); duoGesehen = new Set(); duoLetzteId = ''; duoSseLebt = 0; duoGestoert = false; zeichneSync();
+  duoTrennen(); duoPartner = new Set(); duoGesehen = new Set(); duoGestoert = false; zeichneSync();
   if(!online()) return;
-  const code = D.code;
-  try{
-    duoQuelle = new EventSource(RELAY + RELAY_TAG + code + '/sse');
-    const lebt = () => { duoSseLebt = Date.now(); };
-    duoQuelle.addEventListener('open', lebt); duoQuelle.addEventListener('keepalive', lebt);
-    duoQuelle.onopen = lebt;
-    duoQuelle.onmessage = ev => { lebt(); duoVerarbeite(ev.data, code); };
-  }catch(e){}
-  duoAbfragen().then(() => duoSende({ t: 'hallo' }));        // einmal alten Stand holen, dann melden
-  duoPollTimer = setInterval(() => {
-    if(!D || D.code !== code){ clearInterval(duoPollTimer); return; }
-    if(!duoSseLebt || Date.now() - duoSseLebt > 75000) duoAbfragen();   // nur wenn die Dauerverbindung nie aufging oder verstummt ist (ntfy sendet alle 45 s ein Lebenszeichen)
-  }, 8000);
+  const code = D.code; duoCode = code;
+  BROKER.forEach(url => {
+    let c; try{ c = mqtt.connect(url, { clientId: 'agt-' + GERAET + '-' + duoClients.length, clean: true, connectTimeout: 10000, reconnectPeriod: 4000, keepalive: 30 }); }catch(e){ return; }
+    duoClients.push(c);
+    c.on('connect', () => {
+      c.subscribe(TOPIC(code) + '/#', { qos: 1 }, () => { duoSende({ t: 'hallo' }); if((D.rev || 0) > 0) duoSende({ t: 'stand', D: duoStand(), info: '' }, true); });
+      if(duoGestoert){ duoGestoert = false; } zeichneSync();
+    });
+    c.on('message', (t, buf) => duoVerarbeite(buf.toString(), code));
+    ['close', 'offline', 'error'].forEach(ev => c.on(ev, () => zeichneSync()));
+  });
+  // erst nach einer Weile „gestört“ melden, wenn kein einziger Server erreichbar ist
+  duoPruefTimer = setInterval(() => {
+    if(!D || D.code !== code){ duoTrennen(); return; }
+    const g = !duoVerbunden(); if(g !== duoGestoert){ duoGestoert = g; zeichneSync(); }
+  }, 12000);
 }
-document.addEventListener('visibilitychange', () => { if(!document.hidden && D) duoAbfragen(); });
+document.addEventListener('visibilitychange', () => {   // nach dem Aufwecken des Handys: Verbindung prüfen und Stand anfragen
+  if(document.hidden || !D || !online()) return;
+  if(!duoVerbunden()) duoClients.forEach(c => { try{ c.reconnect(); }catch(e){} });
+  else duoSende({ t: 'hallo' });
+});
 function zeichneSync(){
   const e = $('duoSync'); if(!e) return;
   const n = duoPartner.size, soll = DSP ? SEITEN().length - 1 : 1;
@@ -773,7 +774,7 @@ function zeigeDuoEnde(){
 }
 function duoNeuesSpiel(){
   if(D && !D.ende && D.gef.length && !confirm('Laufendes Spiel beenden?')) return;
-  $('ende').classList.add('hidden'); if(duoQuelle){ try{ duoQuelle.close(); }catch(e){} duoQuelle = null; } if(duoPollTimer){ clearInterval(duoPollTimer); duoPollTimer = null; } D = null; try{ localStorage.removeItem(DUO_KEY()); }catch(e){}
+  $('ende').classList.add('hidden'); duoTrennen(); D = null; try{ localStorage.removeItem(DUO_KEY()); }catch(e){}
   ansicht('duoStart'); zeichnePoolChips('duoChips', 'bDuoNeu'); zeichneDuoGeraet();
 }
 $('bDuoZugEnde').onclick = () => duoZugEnde(true);
