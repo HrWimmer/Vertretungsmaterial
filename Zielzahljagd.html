@@ -169,6 +169,9 @@
     <!-- 0. SCHWIERIGKEITSGRAD -->
     <div class="w-full flex items-center gap-2 bg-slate-900/80 border border-slate-800 rounded-2xl p-2 shadow-xl">
       <span class="hidden sm:inline text-[11px] font-bold text-slate-400 uppercase tracking-wider pl-2 pr-1">Schwierigkeit:</span>
+      <button onclick="setDifficulty(3)" id="diffBtn3" class="flex-1 py-2.5 bg-slate-800 border border-slate-700 rounded-xl font-bold hover:border-amber-400 text-slate-300 text-xs transition">
+        Einstieg <span class="font-normal opacity-70">(3 Zahlen)</span>
+      </button>
       <button onclick="setDifficulty(4)" id="diffBtn4" class="flex-1 py-2.5 bg-slate-800 border border-slate-700 rounded-xl font-bold hover:border-amber-400 text-slate-300 text-xs transition">
         Leicht <span class="font-normal opacity-70">(4 Zahlen)</span>
       </button>
@@ -304,7 +307,7 @@
         <!-- Custom Target Number Input -->
         <div>
           <label class="block text-xs font-bold text-slate-300 mb-1">Eigene Zielzahl vorgeben (optional):</label>
-          <input type="number" id="customTargetInput" min="100" max="999" placeholder="z. B. 250 (leer lassen für Zufall 150–350)" class="w-full text-sm p-3 bg-slate-950 border border-slate-700 rounded-xl font-mono text-amber-400 outline-none focus:border-amber-400">
+          <input type="number" id="customTargetInput" min="1" max="999" placeholder="z. B. 250 (leer = Zufall; Einstieg 10–60, sonst 150–350)" class="w-full text-sm p-3 bg-slate-950 border border-slate-700 rounded-xl font-mono text-amber-400 outline-none focus:border-amber-400">
         </div>
       </div>
 
@@ -365,7 +368,7 @@
     let targetNumber = 342;
     let currentCards = [2, 5, 7, 10, 25, 50];
     let currentSolution = null; // { diff, val, distinctOps, tree }
-    let numCount = 6; // Schwierigkeitsgrad: 4 = leicht, 5 = mittel, 6 = schwer
+    let numCount = 6; // Schwierigkeitsgrad: 3 = Einstieg, 4 = leicht, 5 = mittel, 6 = schwer
     let currentRbSteps = []; // flattened Rechenbaum steps for the currently rendered solution
 
     let timerDuration = 180; // default 3 min
@@ -407,7 +410,7 @@
     function generateNewGame() {
       const customTarget = parseInt(document.getElementById('customTargetInput').value);
 
-      if (!isNaN(customTarget) && customTarget >= 100 && customTarget <= 999) {
+      if (!isNaN(customTarget) && customTarget >= 1 && customTarget <= 999) {
         // Custom target given
         targetNumber = customTarget;
         currentCards = generateRandomCards();
@@ -429,6 +432,11 @@
     }
 
     function generateRandomCards() {
+      if (numCount === 3) {                       // Einstieg: nur kleine Zahlen von 1 bis 10, keine doppelt
+        const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], cards = [];
+        while (cards.length < 3) { const z = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; if (z !== 1 || Math.random() < .3) cards.push(z); }
+        return cards.sort((a, b) => a - b);
+      }
       const largePool = [25, 50, 75, 100];
       const smallPool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
       const cards = [];
@@ -445,6 +453,7 @@
 
     /* Fallback card sets per difficulty, in case no guaranteed game is found in time */
     const FALLBACK_CARDS = {
+      3: [3, 4, 6],
       4: [4, 7, 10, 25],
       5: [3, 6, 9, 10, 25],
       6: [2, 5, 7, 10, 25, 50]
@@ -454,12 +463,12 @@
     function generateGuaranteedGame() {
       for (let attempt = 0; attempt < 250; attempt++) {
         let cards = generateRandomCards();
-        // Pick a target between 150 and 350
-        let testTarget = Math.floor(Math.random() * 201) + 150;
+        // Zielzahl: Einstieg 10–60 (muss genau aufgehen), sonst 150–350
+        let testTarget = numCount === 3 ? Math.floor(Math.random() * 51) + 10 : Math.floor(Math.random() * 201) + 150;
         let sol = solveTargetWithAllNumbers(cards, testTarget);
 
         // Prefer exact or very close match (diff <= 5) AND at least 2 distinct math operators (+, -, *, /)
-        if (sol.diff <= 5 && sol.distinctOps >= 2) {
+        if (sol.diff <= (numCount === 3 ? 0 : 5) && sol.distinctOps >= 2) {
           return {
             cards: cards,
             target: testTarget,
@@ -470,7 +479,7 @@
 
       // Fallback
       let cards = FALLBACK_CARDS[numCount] || FALLBACK_CARDS[6];
-      let fallbackTarget = 250;
+      let fallbackTarget = numCount === 3 ? 18 : 250;
       let sol = solveTargetWithAllNumbers(cards, fallbackTarget);
       return { cards, target: fallbackTarget, solution: sol };
     }
@@ -745,7 +754,7 @@
 
       // 2. Render Cards
       const container = document.getElementById('cardsContainer');
-      const mobileCols = numCount <= 4 ? 2 : 3;
+      const mobileCols = numCount === 4 ? 2 : 3;
       container.className = `grid grid-cols-${mobileCols} sm:grid-cols-${numCount} gap-3 w-full`;
       container.innerHTML = '';
 
@@ -806,7 +815,7 @@
     function setDifficulty(count) {
       const changed = numCount !== count;
       numCount = count;
-      [4, 5, 6].forEach(c => {
+      [3, 4, 5, 6].forEach(c => {
         const btn = document.getElementById(`diffBtn${c}`);
         if (c === count) {
           btn.className = 'flex-1 py-2.5 bg-amber-500 border border-amber-400 rounded-xl font-bold text-slate-950 text-xs transition';
