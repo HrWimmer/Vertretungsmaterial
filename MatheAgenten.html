@@ -210,7 +210,7 @@
 <!-- ===================== Zu zweit (Duo) ===================== -->
 <div id="duoStart" class="hidden" style="max-width:760px;margin:0 auto;padding:64px 18px">
   <h1 style="font-size:clamp(30px,5vw,48px);margin:0;text-align:center" id="duoTitel">👥 Zu zweit</h1>
-  <p class="unter" style="text-align:center" id="duoUnter">Gemeinsam statt gegeneinander: Findet zusammen alle 15 Agenten in höchstens 9 Zügen.</p>
+  <p class="unter" style="text-align:center" id="duoUnter">Gemeinsam statt gegeneinander: Findet zusammen alle 15 Agenten – jeder hat 5 Hinweise.</p>
   <div class="karte">
     <div>Wie viele spielen mit?</div>
     <div class="zeile" id="duoAnzahlWahl" style="margin:6px 0 12px"><button class="knopf" data-n="2">👥 Zu zweit</button><button class="knopf" data-n="3">👥👤 Zu dritt (Trio)</button></div>
@@ -239,15 +239,15 @@
   <div class="regeln">
     <b>So geht's zu zweit:</b> Ihr seid ein Team. Jeder hat <b>seine eigene Seite</b> der Schlüsselkarte (A oder B) mit <b>9 Agenten</b> 🟩, <b>3 Bomben</b> 💣 und 13 neutralen Begriffen. Manche Agenten stehen auf beiden Seiten – insgesamt gibt es 15.
     Abwechselnd gibt einer einen Hinweis (ein Wort + eine Zahl), der andere tippt Begriffe an. Entscheidend ist immer die Karte des <b>Hinweisgebers</b>: Agent = weiterraten, neutral = Zug vorbei, Bombe = verloren.
-    Ihr habt nur <b>9 Züge</b>. Zum Nachschauen der eigenen Karte den Knopf <b>„👁 Karte …“</b> gedrückt halten – der Partner schaut so lange weg.<br>
-    <b>Zu dritt (Trio):</b> Jeder der drei hat seine eigene Karte mit <b>8 Agenten</b> und <b>3 Bomben</b>, zusammen gibt es <b>19 Agenten</b>. Reihum gibt einer den Hinweis (A → B → C), die <b>anderen beiden beraten sich</b> und tippen. Ihr habt <b>12 Züge</b>. Wer keine Agenten mehr hat, gibt keine Hinweise mehr.<br>
+    Jeder hat <b>5 Hinweise</b> (zusammen 10 Züge). Zum Nachschauen der eigenen Karte den Knopf <b>„👁 Karte …“</b> gedrückt halten – der Partner schaut so lange weg.<br>
+    <b>Zu dritt (Trio):</b> Jeder der drei hat seine eigene Karte mit <b>8 Agenten</b> und <b>3 Bomben</b>, zusammen gibt es <b>19 Agenten</b>. Reihum gibt einer den Hinweis (A → B → C), die <b>anderen beiden beraten sich</b> und tippen. Auch hier hat jeder <b>5 Hinweise</b> (zusammen 15 Züge). Wer keine Agenten oder keine Hinweise mehr hat, wird übersprungen.<br>
     <b>Mit mehreren Geräten:</b> Jedes Gerät gehört einem Spieler und zeigt nur dessen Karte. Was auf einem Gerät aufgedeckt wird, erscheint automatisch auch auf dem anderen (braucht Internet). Klappt das nicht, deckt ihr einfach auf beiden Geräten auf.
   </div>
 </div>
 
 <div id="duoBrett" class="hidden">
   <div class="kopf">
-    <div class="duoStand"><div id="duoGefunden">🟩 0 / 15</div><div class="zuege" id="duoZuege">⏳ 9 Züge</div></div>
+    <div class="duoStand"><div id="duoGefunden">🟩 0 / 15</div><div class="zuege" id="duoZuege">💬 5 · 5</div></div>
     <div class="zug" id="duoZug"></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><span class="syncAnz" id="duoSync"></span><span class="hinweisAnz" id="duoCodeAnz" style="font-size:16px;color:#94a3b8"></span></div>
   </div>
@@ -558,9 +558,10 @@ const DUO_KEY = () => 'agenten-duo-' + SET;
 function speichereDuo(){ try{ localStorage.setItem(DUO_KEY(), JSON.stringify(D)); }catch(e){} }
 const anderer = s => s === 'A' ? 'B' : 'A';
 const SEITEN = () => Object.keys(DSP.duo);
+const HINWEISE = 5;
 const ZIEL = () => DSP.worte.filter((w, i) => SEITEN().some(s => DSP.duo[s][i] === 'G')).length;
 function duoRest(seite){ return DSP.duo[seite].filter((k, i) => k === 'G' && !D.gef.includes(i)).length; }
-function naechster(s){ const L = SEITEN(); for(let k = 1; k <= L.length; k++){ const n = L[(L.indexOf(s) + k) % L.length]; if(duoRest(n) > 0) return n; } return s; }
+function naechster(s){ const L = SEITEN(); for(let k = 1; k <= L.length; k++){ const n = L[(L.indexOf(s) + k) % L.length]; if(duoRest(n) > 0 && D.hinweise[n] > 0) return n; } return null; }
 const RATER = () => SEITEN().filter(s => s !== D.geber).map(NAME).join(' und ');
 let duoAnzahl = (() => { try{ return +localStorage.getItem('agenten-duo-anzahl') || 2; }catch(e){ return 2; } })();
 
@@ -571,7 +572,7 @@ function zeichneDuoGeraet(){
   if(!trio && duoIch === 'C') duoIch = '';
   $('lblC').classList.toggle('hidden', !trio);
   $('duoTitel').textContent = trio ? '👥👤 Zu dritt (Trio)' : '👥 Zu zweit';
-  $('duoUnter').textContent = trio ? 'Gemeinsam statt gegeneinander: Findet zu dritt alle 19 Agenten in höchstens 12 Zügen.' : 'Gemeinsam statt gegeneinander: Findet zusammen alle 15 Agenten in höchstens 9 Zügen.';
+  $('duoUnter').textContent = trio ? 'Gemeinsam statt gegeneinander: Findet zu dritt alle 19 Agenten – jeder hat 5 Hinweise.' : 'Gemeinsam statt gegeneinander: Findet zusammen alle 15 Agenten – jeder hat 5 Hinweise.';
   $('duoAnzahlWahl').querySelectorAll('button').forEach(b => b.className = 'knopf' + (+b.dataset.n === duoAnzahl ? ' gold' : ''));
   const nm = k => $('name' + k).value.trim() || 'Spieler ' + k;
   $('duoGeraet').innerHTML = [['', trio ? '👥 Für alle (ein Gerät)' : '👥 Für beide (ein Gerät)'], ['A', '📱 Nur für ' + nm('A')], ['B', '📱 Nur für ' + nm('B')], ...(trio ? [['C', '📱 Nur für ' + nm('C')]] : [])]
@@ -655,8 +656,10 @@ function zeichneSync(){
 function starteDuo(code, alt, namen){
   DSP = spielAusCode(code);
   const leer = {}; Object.keys(DSP.duo).forEach(k => leer[k] = []);
-  D = alt && alt.code === code ? alt : { code, gef: [], neu: leer, bombe: null, geber: 'A', zuege: DSP.duo.C ? 12 : 9, ende: null, verlauf: [], rev: namen ? 1 : 0, namen: namen || {} };
+  D = alt && alt.code === code ? alt : { code, gef: [], neu: leer, bombe: null, geber: 'A', zuege: 0, hinweise: null, ende: null, verlauf: [], rev: namen ? 1 : 0, namen: namen || {} };
   if(!D.namen) D.namen = {};
+  if(!D.hinweise){ D.hinweise = {}; SEITEN().forEach(k => D.hinweise[k] = HINWEISE); }   // jeder Spieler 5 Hinweise
+  D.zuege = SEITEN().reduce((a, k) => a + D.hinweise[k], 0);
   duoAuswahl = null; haltSeite = null;
   ansicht('duoBrett'); speichereDuo(); zeichneDuo(); duoHoere();
 }
@@ -674,7 +677,8 @@ function zeichneDuo(){
   grid.classList.toggle('zeigeKarte', !!haltSeite);
   grid.querySelectorAll('.wort').forEach(el => el.onclick = () => duoWaehle(+el.dataset.i));
   $('duoGefunden').textContent = `🟩 ${D.gef.length} / ${ZIEL()}`;
-  $('duoZuege').textContent = `⏳ ${D.zuege} ${D.zuege === 1 ? 'Zug' : 'Züge'} übrig`;
+  $('duoZuege').textContent = '💬 ' + SEITEN().map(k => `${NAME(k)} ${D.hinweise[k]}`).join(' · ');
+  $('duoZuege').title = 'Übrige Hinweise je Spieler';
   $('duoZug').innerHTML = D.ende ? (D.ende.sieg ? '🎉 Geschafft!' : '😢 Leider verloren')
     : haltSeite ? `👁 Karte von ${NAME(haltSeite)}` : `💬 Hinweis von <span style="color:var(--gold)">${NAME(D.geber)}</span> – ${RATER()} ${SEITEN().length > 2 ? 'raten' : 'rät'}`;
   $('duoCodeAnz').textContent = `Code: ${D.code}`;
@@ -701,14 +705,14 @@ function duoWaehle(i){
   zeichneDuo();
 }
 
-function sicherungDuo(){ D.verlauf.push(JSON.stringify({ gef: D.gef, neu: D.neu, bombe: D.bombe, geber: D.geber, zuege: D.zuege, ende: D.ende })); }
+function sicherungDuo(){ D.verlauf.push(JSON.stringify({ gef: D.gef, neu: D.neu, bombe: D.bombe, geber: D.geber, zuege: D.zuege, hinweise: Object.assign({}, D.hinweise), ende: D.ende })); }
 function duoAufdecken(i){
   $('frage').classList.add('hidden'); duoAuswahl = null;
   sicherungDuo();
   const k = DSP.duo[D.geber][i];
   if(k === 'G'){
     D.gef.push(i); ton(784, .15);
-    if(D.gef.length >= ZIEL()){ D.ende = { sieg: true, grund: `Alle ${ZIEL()} Agenten gefunden – mit ${D.zuege} ${D.zuege === 1 ? 'Zug' : 'Zügen'} Reserve!` }; ton(880, .3); setTimeout(() => ton(1175, .4), 150); }
+    if(D.gef.length >= ZIEL()){ D.ende = { sieg: true, grund: `Alle ${ZIEL()} Agenten gefunden – mit ${D.zuege} ${D.zuege === 1 ? 'Hinweis' : 'Hinweisen'} Reserve!` }; ton(880, .3); setTimeout(() => ton(1175, .4), 150); }
     else flash(duoRest(D.geber) ? '🟩 Agent gefunden! Weiterraten oder Zug beenden' : `🟩 Alle Agenten von ${NAME(D.geber)} gefunden!`, '#15803d');
     duoVerteile(`🟩 „${DSP.worte[i]}“ ist ein Agent!`);
   } else if(k === 'N'){
@@ -725,10 +729,12 @@ function duoAufdecken(i){
 function duoZugEnde(sichern = true, info){
   if(D.ende) return;
   if(sichern) sicherungDuo();
-  D.zuege--;
-  if(D.zuege <= 0 && D.gef.length < ZIEL()){ D.ende = { sieg: false, grund: `Die Züge sind aufgebraucht – ${D.gef.length} von ${ZIEL()} Agenten gefunden.` }; }
+  D.hinweise[D.geber] = Math.max(0, D.hinweise[D.geber] - 1);
+  D.zuege = SEITEN().reduce((a, k) => a + D.hinweise[k], 0);
+  const n = naechster(D.geber);                         // reihum; übersprungen wird, wer keine Agenten oder keine Hinweise mehr hat
+  if(!n && D.gef.length < ZIEL()){ D.ende = { sieg: false, grund: `Keine Hinweise mehr übrig – ${D.gef.length} von ${ZIEL()} Agenten gefunden.` }; }
   else {
-    D.geber = naechster(D.geber);                       // reihum; wer keine Agenten mehr hat, gibt keinen Hinweis mehr
+    D.geber = n;
     if(sichern) flash(`💬 Jetzt gibt ${NAME(D.geber)} den Hinweis`, '#7c3aed');
   }
   duoVerteile(info || `💬 Jetzt gibt ${NAME(D.geber)} den Hinweis`);
