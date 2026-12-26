@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><title>ntfy-Test</title></head><body>
+<pre id="out">läuft …</pre>
+<script>
+const out = document.getElementById('out'); const log = t => out.textContent += '\n' + t;
+const T = 'https://ntfy.sh/hrwimmer-diagnose-' + Math.random().toString(36).slice(2, 8);
+(async () => {
+  try { const r = await fetch(T, { method: 'POST', body: '{"test":1}' }); log('POST: ' + r.status + ' ' + (await r.text()).slice(0, 200)); } catch (e) { log('POST Fehler: ' + e); }
+  try { const r = await fetch(T + '/json?poll=1&since=all', { cache: 'no-store' }); log('POLL: ' + r.status + ' ' + (await r.text()).slice(0, 300)); } catch (e) { log('POLL Fehler: ' + e); }
+  try { const r = await fetch(T + '/json?poll=1&since=all'); log('POLL2 (ohne no-store): ' + r.status); } catch (e) { log('POLL2 Fehler: ' + e); }
+  try { const es = new EventSource(T + '/sse'); es.onopen = () => log('SSE offen'); es.onerror = e => log('SSE Fehler, readyState=' + es.readyState); setTimeout(() => es.close(), 6000); } catch (e) { log('SSE Ausnahme: ' + e); }
+  log('fertig');
+})();
+</script></body></html>
