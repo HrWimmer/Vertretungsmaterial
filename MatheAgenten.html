@@ -588,37 +588,67 @@ const RELAY = 'https://ntfy.sh/', RELAY_TAG = 'hrwimmer-agenten-';
 const GERAET = Math.random().toString(36).slice(2, 10);
 let duoQuelle = null, duoPartner = new Set();
 const online = () => location.protocol.startsWith('http') && typeof EventSource !== 'undefined';
-function duoSende(obj){ if(!online() || !D) return; try{ fetch(RELAY + RELAY_TAG + D.code, { method: 'POST', body: JSON.stringify(Object.assign({ von: GERAET }, obj)) }).catch(() => {}); }catch(e){} }
-function duoStand(){ const k = Object.assign({}, D); k.verlauf = D.verlauf.slice(-12); return k; }
+function duoSende(obj){
+  if(!online() || !D) return;
+  try{ fetch(RELAY + RELAY_TAG + D.code, { method: 'POST', body: JSON.stringify(Object.assign({ von: GERAET }, obj)) })
+    .then(r => { const g = !r.ok; if(g !== duoGestoert){ duoGestoert = g; zeichneSync(); } })
+    .catch(() => { if(!duoGestoert){ duoGestoert = true; zeichneSync(); } }); }catch(e){}
+}
+function duoStand(){ const k = Object.assign({}, D); k.verlauf = D.verlauf.slice(-8); return k; }
 function duoVerteile(info){ D.rev = (D.rev || 0) + 1; speichereDuo(); duoSende({ t: 'stand', D: duoStand(), info: info || '' }); }
+let duoLetzteId = '', duoSseLebt = 0, duoGesehen = new Set(), duoPollTimer = null, duoGestoert = false;
+function duoVerarbeite(roh, code){
+  let x; try{ x = typeof roh === 'string' ? JSON.parse(roh) : roh; }catch(e){ return; }
+  if(!x || x.event !== 'message' || !x.message) return;
+  if(x.id){ if(duoGesehen.has(x.id)) return; duoGesehen.add(x.id); duoLetzteId = x.id; }
+  let m; try{ m = JSON.parse(x.message); }catch(e){ return; }
+  if(!m || m.von === GERAET || !D || D.code !== code) return;
+  if(!duoPartner.has(m.von)){ duoPartner.add(m.von); zeichneSync(); }
+  if(m.t === 'hallo'){ duoSende({ t: 'stand', D: duoStand(), info: '' }); return; }
+  if(m.t === 'stand' && m.D && m.D.code === code && (m.D.rev || 0) > (D.rev || 0)){
+    const warEnde = !!D.ende; Object.assign(D, m.D); speichereDuo();
+    duoAuswahl = null; $('frage').classList.add('hidden');
+    zeichneDuo(); if(m.info && Date.now() - (x.time || 0) * 1000 < 60000) flash(m.info, '#7c3aed');
+    if(D.ende && !warEnde) setTimeout(zeigeDuoEnde, 600);
+    if(!D.ende) $('ende').classList.add('hidden');
+  }
+}
+// Ersatz, falls die Dauerverbindung (SSE) im Netz nicht klappt: regelmäßig nachfragen
+async function duoAbfragen(){
+  if(!online() || !D) return;
+  const code = D.code;
+  try{
+    const r = await fetch(RELAY + RELAY_TAG + code + '/json?poll=1&since=' + (duoLetzteId || 'all'), { cache: 'no-store' });
+    if(!r.ok) throw new Error(r.status);
+    (await r.text()).split('\n').forEach(z => { if(z.trim()) duoVerarbeite(z, code); });
+    if(duoGestoert){ duoGestoert = false; zeichneSync(); }
+  }catch(e){ if(!duoGestoert){ duoGestoert = true; zeichneSync(); } }
+}
 function duoHoere(){
   if(duoQuelle){ try{ duoQuelle.close(); }catch(e){} duoQuelle = null; }
-  duoPartner = new Set(); zeichneSync();
+  if(duoPollTimer){ clearInterval(duoPollTimer); duoPollTimer = null; }
+  duoPartner = new Set(); duoGesehen = new Set(); duoLetzteId = ''; duoSseLebt = 0; duoGestoert = false; zeichneSync();
   if(!online()) return;
   const code = D.code;
   try{
     duoQuelle = new EventSource(RELAY + RELAY_TAG + code + '/sse');
-    duoQuelle.onopen = () => duoSende({ t: 'hallo' });
-    duoQuelle.onmessage = ev => {
-      let m; try{ const x = JSON.parse(ev.data); if(x.event !== 'message' || !x.message) return; m = JSON.parse(x.message); }catch(e){ return; }
-      if(!m || m.von === GERAET || !D || D.code !== code) return;
-      if(!duoPartner.has(m.von)){ duoPartner.add(m.von); zeichneSync(); }
-      if(m.t === 'hallo'){ duoSende({ t: 'stand', D: duoStand(), info: '' }); return; }
-      if(m.t === 'stand' && m.D && m.D.code === code && (m.D.rev || 0) > (D.rev || 0)){
-        const warEnde = !!D.ende; Object.assign(D, m.D); speichereDuo();
-        duoAuswahl = null; $('frage').classList.add('hidden');
-        zeichneDuo(); if(m.info) flash(m.info, '#7c3aed');
-        if(D.ende && !warEnde) setTimeout(zeigeDuoEnde, 600);
-        if(!D.ende) $('ende').classList.add('hidden');
-      }
-    };
+    const lebt = () => { duoSseLebt = Date.now(); };
+    duoQuelle.addEventListener('open', lebt); duoQuelle.addEventListener('keepalive', lebt);
+    duoQuelle.onopen = lebt;
+    duoQuelle.onmessage = ev => { lebt(); duoVerarbeite(ev.data, code); };
   }catch(e){}
+  duoAbfragen().then(() => duoSende({ t: 'hallo' }));        // alten Stand holen, dann melden
+  duoPollTimer = setInterval(() => {
+    if(!D || D.code !== code){ clearInterval(duoPollTimer); return; }
+    if(Date.now() - duoSseLebt > 40000) duoAbfragen();          // nur wenn die Dauerverbindung schweigt
+  }, 4000);
 }
+document.addEventListener('visibilitychange', () => { if(!document.hidden && D) duoAbfragen(); });
 function zeichneSync(){
   const e = $('duoSync'); if(!e) return;
   const n = duoPartner.size, soll = DSP ? SEITEN().length - 1 : 1;
-  e.textContent = !online() ? '' : n ? (soll > 1 ? `🔗 ${Math.min(n, soll)} von ${soll} Geräten verbunden` : '🔗 mit 2. Gerät verbunden') : (duoIch ? '⏳ warte auf die anderen Geräte' : '');
-  e.className = 'syncAnz' + (n ? ' an' : ''); e.style.display = e.textContent ? '' : 'none';
+  e.textContent = !online() ? '' : duoGestoert ? '⚠️ Abgleich gestört – notfalls auf beiden Geräten aufdecken' : n ? (soll > 1 ? `🔗 ${Math.min(n, soll)} von ${soll} Geräten verbunden` : '🔗 mit 2. Gerät verbunden') : (duoIch ? '⏳ warte auf die anderen Geräte' : '');
+  e.className = 'syncAnz' + (n && !duoGestoert ? ' an' : ''); e.style.display = e.textContent ? '' : 'none';
 }
 
 function starteDuo(code, alt, namen){
@@ -714,7 +744,7 @@ function zeigeDuoEnde(){
 }
 function duoNeuesSpiel(){
   if(D && !D.ende && D.gef.length && !confirm('Laufendes Spiel beenden?')) return;
-  $('ende').classList.add('hidden'); if(duoQuelle){ try{ duoQuelle.close(); }catch(e){} duoQuelle = null; } D = null; try{ localStorage.removeItem(DUO_KEY()); }catch(e){}
+  $('ende').classList.add('hidden'); if(duoQuelle){ try{ duoQuelle.close(); }catch(e){} duoQuelle = null; } if(duoPollTimer){ clearInterval(duoPollTimer); duoPollTimer = null; } D = null; try{ localStorage.removeItem(DUO_KEY()); }catch(e){}
   ansicht('duoStart'); zeichnePoolChips('duoChips', 'bDuoNeu'); zeichneDuoGeraet();
 }
 $('bDuoZugEnde').onclick = () => duoZugEnde(true);
