@@ -619,6 +619,7 @@ async function duoAbfragen(){
   const code = D.code;
   try{
     const r = await fetch(RELAY + RELAY_TAG + code + '/json?poll=1&since=' + (duoLetzteId || 'all'), { cache: 'no-store' });
+    if(r.status === 429) return;                                   // kurz zu viele Anfragen – einfach später wieder
     if(!r.ok) throw new Error(r.status);
     (await r.text()).split('\n').forEach(z => { if(z.trim()) duoVerarbeite(z, code); });
     if(duoGestoert){ duoGestoert = false; zeichneSync(); }
@@ -637,11 +638,11 @@ function duoHoere(){
     duoQuelle.onopen = lebt;
     duoQuelle.onmessage = ev => { lebt(); duoVerarbeite(ev.data, code); };
   }catch(e){}
-  duoAbfragen().then(() => duoSende({ t: 'hallo' }));        // alten Stand holen, dann melden
+  duoAbfragen().then(() => duoSende({ t: 'hallo' }));        // einmal alten Stand holen, dann melden
   duoPollTimer = setInterval(() => {
     if(!D || D.code !== code){ clearInterval(duoPollTimer); return; }
-    if(Date.now() - duoSseLebt > 40000) duoAbfragen();          // nur wenn die Dauerverbindung schweigt
-  }, 4000);
+    if(!duoSseLebt || Date.now() - duoSseLebt > 75000) duoAbfragen();   // nur wenn die Dauerverbindung nie aufging oder verstummt ist (ntfy sendet alle 45 s ein Lebenszeichen)
+  }, 8000);
 }
 document.addEventListener('visibilitychange', () => { if(!document.hidden && D) duoAbfragen(); });
 function zeichneSync(){
