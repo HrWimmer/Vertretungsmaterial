@@ -107,6 +107,14 @@
   .namenZeile input{ display:block; width:100%; margin-top:4px; font:inherit; font-size:18px; padding:10px 12px; border-radius:12px; border:2px solid #334155; background:#0b1120; color:#fff; min-height:48px; }
   .syncAnz{ font-size:14px; font-weight:800; padding:4px 10px; border-radius:999px; background:#334155; color:#cbd5e1; }
   .syncAnz.an{ background:#14532d; color:#bbf7d0; }
+  #duoAlle{ position:fixed; inset:0; background:rgba(2,6,23,.95); z-index:45; overflow:auto; padding:16px 16px 16px 120px; }
+  @media (max-width:700px){ #duoAlle{ padding:62px 10px 16px; } }
+  #duoAlle .reihe{ display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+  #duoAlle .sp{ flex:1 1 300px; max-width:460px; }
+  #duoAlle .sp h3{ margin:4px 0 6px; text-align:center; font-size:18px; }
+  #duoAlle .kfeld{ font-size:clamp(8px,1.5vw,13px); }
+  #duoAlle .kfeld.gef{ outline:3px solid #fff; }
+  #duoAlle .kfeld.gef::after{ content:'✓'; position:absolute; top:1px; right:3px; font-size:11px; }
   #duoQr{ position:fixed; inset:0; background:rgba(2,6,23,.85); display:flex; align-items:center; justify-content:center; z-index:40; }
   .halten.aktiv{ background:#a78bfa; outline:3px solid #fff; }
   .kfeld.G{ background:#16a34a; } 
@@ -257,6 +265,7 @@
     <button class="halten" id="bHaltB">👁 Karte B</button>
     <button class="halten hidden" id="bHaltC">👁 Karte C</button>
     <button class="knopf gold" id="bDuoZugEnde">⏭ Zug beenden</button>
+    <button class="knopf gold hidden" id="bDuoAlle">🗺️ Alle Karten</button>
     <button class="knopf" id="bDuoRueck">↶ Rückgängig</button>
     <button class="knopf" id="bDuoWer">👤</button>
     <button class="knopf" id="bDuoQr">📱 Geräte koppeln</button>
@@ -279,7 +288,11 @@
 </div>
 
 <div id="frage" class="hidden"><b id="frageWort"></b><button class="knopf gold" id="bAufdecken">Aufdecken</button><button class="knopf" id="bAbbrechen">Abbrechen</button></div>
-<div id="ende" class="hidden"><div class="box"><div style="font-size:60px" id="endeIcon">🏆</div><h2 id="endeText"></h2><p id="endeSub" style="color:#cbd5e1"></p><div class="zeile" style="justify-content:center"><button class="knopf" id="bEndeBrett">Spielbrett ansehen</button><button class="knopf gold" id="bEndeNeu">Neues Spiel</button></div></div></div>
+<div id="ende" class="hidden"><div class="box"><div style="font-size:60px" id="endeIcon">🏆</div><h2 id="endeText"></h2><p id="endeSub" style="color:#cbd5e1"></p><div class="zeile" style="justify-content:center"><button class="knopf hidden" id="bEndeAlle">🗺️ Alle Karten ansehen</button><button class="knopf" id="bEndeBrett">Spielbrett ansehen</button><button class="knopf gold" id="bEndeNeu">Neues Spiel</button></div></div></div>
+<div id="duoAlle" class="hidden"><div style="max-width:1400px;margin:0 auto">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><b style="font-size:20px">🗺️ Die Karten aller Spieler</b><button class="knopf" id="bDuoAlleZu">Schließen</button></div>
+  <p class="klein" style="margin:0 0 10px">🟩 Agent · 💣 Bombe · beige neutral · weiß umrandet mit ✓ = gefunden</p>
+  <div class="reihe" id="duoAlleBox"></div></div></div>
 <div id="flash"></div>
 
 <script>
@@ -521,7 +534,7 @@ function zeigeEnde(){
   $('endeText').style.color = g.farbe; $('endeText').style.filter = 'brightness(1.5)';
   $('endeSub').textContent = S.ende.grund;
   $('bEndeNeu').onclick = neuesSpiel;
-  $('ende').classList.remove('hidden');
+  $('bEndeAlle').classList.add('hidden'); $('ende').classList.remove('hidden');
 }
 $('bEndeBrett').onclick = () => $('ende').classList.add('hidden');
 const neuesSpiel = () => { if(S && !S.ende && S.auf.length && !confirm('Laufendes Spiel beenden?')) return; $('ende').classList.add('hidden'); stoppeTimer(); S = null; try{ localStorage.removeItem('agenten-brett-' + SET); }catch(e){} $('bCode').value = ''; ansicht('brettStart'); };
@@ -684,6 +697,7 @@ function zeichneDuo(){
   $('duoCodeAnz').textContent = `Code: ${D.code}`;
   $('bDuoRueck').disabled = !D.verlauf.length;
   $('bDuoZugEnde').disabled = !!D.ende;
+  $('bDuoAlle').classList.toggle('hidden', !D.ende); if(!D.ende) $('duoAlle').classList.add('hidden');
   $('bHaltA').classList.toggle('aktiv', haltSeite === 'A'); $('bHaltB').classList.toggle('aktiv', haltSeite === 'B');
   $('bHaltA').textContent = (duoIch === 'A' ? '👁 Meine Karte' : '👁 Karte') + ' · ' + NAME('A');
   $('bHaltB').textContent = (duoIch === 'B' ? '👁 Meine Karte' : '👁 Karte') + ' · ' + NAME('B');
@@ -741,12 +755,20 @@ function duoZugEnde(sichern = true, info){
   speichereDuo(); zeichneDuo();
   if(D.ende) zeigeDuoEnde();
 }
+function zeigeAlleKarten(){
+  $('duoAlleBox').innerHTML = SEITEN().map(sp => `<div class="sp"><h3>${NAME(sp)}</h3><div class="kgitter" style="border-color:#16a34a">` +
+    DSP.worte.map((w, i) => `<div class="kfeld ${DSP.duo[sp][i]} ${D.gef.includes(i) ? 'gef' : ''}">${DSP.duo[sp][i] === 'X' ? '💣<br>' : ''}${w}</div>`).join('') + '</div></div>').join('');
+  $('ende').classList.add('hidden'); $('duoAlle').classList.remove('hidden');
+}
+$('bDuoAlle').onclick = zeigeAlleKarten;
+$('bDuoAlleZu').onclick = () => $('duoAlle').classList.add('hidden');
 function zeigeDuoEnde(){
   $('endeIcon').textContent = D.ende.sieg ? '🎉' : (D.bombe !== null ? '💣' : '⏳');
   $('endeText').textContent = D.ende.sieg ? 'Geschafft!' : 'Leider verloren';
   $('endeText').style.color = D.ende.sieg ? '#4ade80' : '#f87171'; $('endeText').style.filter = '';
-  $('endeSub').textContent = D.ende.grund + ' Haltet „👁 Karte“ gedrückt, um die Lösung zu sehen.';
+  $('endeSub').textContent = D.ende.grund + ' Unter „🗺️ Alle Karten“ seht ihr die Karten aller Spieler.';
   $('bEndeNeu').onclick = duoNeuesSpiel;
+  $('bEndeAlle').classList.remove('hidden'); $('bEndeAlle').onclick = zeigeAlleKarten;
   $('ende').classList.remove('hidden');
 }
 function duoNeuesSpiel(){
