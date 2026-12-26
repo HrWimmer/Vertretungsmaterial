@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mathe-Agenten</title>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/fonts.css">
 <script src="qrcode.local.js"></script>
 <style>
   :root{
@@ -594,7 +594,7 @@ function duoSende(obj){
     .then(r => { const g = !r.ok; if(g !== duoGestoert){ duoGestoert = g; zeichneSync(); } })
     .catch(() => { if(!duoGestoert){ duoGestoert = true; zeichneSync(); } }); }catch(e){}
 }
-function duoStand(){ const k = Object.assign({}, D); k.verlauf = D.verlauf.slice(-8); return k; }
+function duoStand(){ const k = Object.assign({}, D); k.verlauf = D.verlauf.slice(-8); delete k.namen; return k; }   // Namen gehen NICHT über den Internetdienst (nur im QR-Code)
 function duoVerteile(info){ D.rev = (D.rev || 0) + 1; speichereDuo(); duoSende({ t: 'stand', D: duoStand(), info: info || '' }); }
 let duoLetzteId = '', duoSseLebt = 0, duoGesehen = new Set(), duoPollTimer = null, duoGestoert = false;
 function duoVerarbeite(roh, code){

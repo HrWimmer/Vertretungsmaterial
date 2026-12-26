@@ -6,13 +6,11 @@
   <title>Die Zielzahl-Jagd - Kopfrechnen mit allen Zahlen</title>
 
   <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="lib/tailwind.js"></script>
 
   <!-- FontAwesome Icons & Google Fonts -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="lib/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="lib/fonts.css">
 
   <script>
     tailwind.config = {
@@ -128,6 +126,7 @@
       color: #f87171;
     }
   </style>
+<script src="lib/qrcode.js"></script>
 </head>
 <body class="h-full text-slate-100 flex flex-col min-h-screen bg-slate-950">
   <a href="index.html" style="position:fixed;top:12px;left:12px;z-index:9999;background:rgba(15,23,42,0.85);color:#fff;padding:8px 14px;border-radius:999px;font-family:sans-serif;font-size:14px;text-decoration:none;border:1px solid rgba(255,255,255,0.25);box-shadow:0 2px 8px rgba(0,0,0,0.3);">← Menü</a>
@@ -934,7 +933,7 @@
     function updateQRCode(url) {
       const qrImg = document.getElementById('qrCodeImg');
       const encoded = encodeURIComponent(url);
-      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encoded}`;
+      qrImg.src = lokalerQr(url);   // QR-Code wird im Browser erzeugt, nichts geht an fremde Server
     }
 
     function copyQRUrl() {
@@ -986,5 +985,11 @@
       generateNewGame();
     };
   </script>
+<script>
+function lokalerQr(text){
+  try{ const box = document.createElement('div'); new QRCode(box, { text, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M });
+    const c = box.querySelector('canvas'); if(c) return c.toDataURL('image/png'); const i = box.querySelector('img'); return i ? i.src : ''; }catch(e){ return ''; }
+}
+</script>
 </body>
 </html>
